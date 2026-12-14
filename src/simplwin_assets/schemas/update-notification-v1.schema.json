@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/update-notification-v1.schema.json",
+  "title": "SimplWinCLI update notification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "notification_id",
+    "run_id",
+    "created_utc",
+    "kind",
+    "subject",
+    "detail"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.asset-update-notification/v1"},
+    "notification_id": {"$ref": "#/$defs/digest"},
+    "run_id": {"$ref": "#/$defs/digest"},
+    "created_utc": {"type": "string", "format": "date-time", "maxLength": 64},
+    "kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+    "subject": {"type": "string", "minLength": 1, "maxLength": 192},
+    "detail": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "integer", "boolean", "null"]
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

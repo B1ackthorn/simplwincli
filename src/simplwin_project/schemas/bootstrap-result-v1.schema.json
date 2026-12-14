@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/project-bootstrap-v1.schema.json",
+  "title": "SimplWinCLI exact-lock bootstrap result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "offline_ready",
+    "project_id",
+    "project_sha256",
+    "lock_sha256",
+    "target_profile",
+    "closure",
+    "mirror",
+    "local_store",
+    "automatic_remote_fallback"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.project-bootstrap/v1"},
+    "success": {"const": true},
+    "offline_ready": {"const": true},
+    "project_id": {"$ref": "#/$defs/id"},
+    "project_sha256": {"$ref": "#/$defs/digest"},
+    "lock_sha256": {"$ref": "#/$defs/digest"},
+    "target_profile": {"$ref": "#/$defs/id"},
+    "closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "snapshots", "source_files"],
+      "properties": {
+        "assets": {"type": "integer", "minimum": 1},
+        "snapshots": {"type": "integer", "minimum": 0},
+        "source_files": {"type": "integer", "minimum": 1}
+      }
+    },
+    "mirror": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "assets_imported",
+        "assets_present",
+        "snapshots_imported",
+        "channels_updated",
+        "bytes_downloaded"
+      ],
+      "properties": {
+        "schema_version": {"const": "simplwin.asset-mirror-result/v1"},
+        "assets_imported": {"type": "integer", "minimum": 0},
+        "assets_present": {"type": "integer", "minimum": 0},
+        "snapshots_imported": {"type": "integer", "minimum": 0},
+        "channels_updated": {"const": 0},
+        "bytes_downloaded": {"type": "integer", "minimum": 0}
+      }
+    },
+    "local_store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "snapshots", "full_integrity_verified"],
+      "properties": {
+        "assets": {"type": "integer", "minimum": 1},
+        "snapshots": {"type": "integer", "minimum": 0},
+        "full_integrity_verified": {"const": true}
+      }
+    },
+    "automatic_remote_fallback": {"const": false}
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

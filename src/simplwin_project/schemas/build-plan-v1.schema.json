@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/build-plan-v1.schema.json",
+  "title": "SimplWinCLI immutable build plan v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "project_sha256", "lock_sha256", "operation", "execution", "asset_digests", "source_digests", "target_profile", "risk_class"],
+  "properties": {
+    "schema_version": {"const": "simplwin.build-plan/v1"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "project_sha256": {"$ref": "#/$defs/digest"},
+    "lock_sha256": {"$ref": "#/$defs/digest"},
+    "operation": {"$ref": "#/$defs/id"},
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "worker_id", "automatic_fallback"],
+      "properties": {
+        "mode": {"enum": ["local", "local-offline", "remote", "hil"]},
+        "worker_id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
+        "automatic_fallback": {"const": false}
+      }
+    },
+    "asset_digests": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/digest"}},
+    "source_digests": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/digest"}},
+    "target_profile": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
+    "risk_class": {"enum": ["read-only", "build", "reversible", "destructive"]}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

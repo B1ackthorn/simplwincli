@@ -1,0 +1,591 @@
+{
+  "admitted_key_set_sha256": "6bc49f3eee0a447f619cc63352bb8759f5f7c7e510f5fdc15ecaafebf94b6817",
+  "closure_identity_sha256": "2a86f458220836e2a60e8f0ee0100f90dbf9068bcb6e500ec17bf27a2d2b4985",
+  "co_sign_authority": true,
+  "contract_sha256": "b0373975cd5031a5dce5255b5c37f8aab908616e8ab8af8f604b73269d7a21cc",
+  "extended_reference_tree_sha256": "4bea968d7bf7bf9dd7dbe3a24482ee94945c681222a83a60cd47b9a03a2b28d5",
+  "family_reference_tree_sha256": "4a053b0932b69750a73a91dcacb756a547dae6d394e2dc13cc801697f5f358f9",
+  "historical_catalog_sha256": "d220d8d459e9c9b115054ca1e7319ac0ee4b9af79b0c0cf89f8ceff3a2eee778",
+  "name_envelope": {
+    "codepoint_max": 83,
+    "codepoint_min": 45,
+    "length_max_units": 12,
+    "length_min_units": 3
+  },
+  "non_claims": [
+    "processor runtime semantics",
+    "processor acceptance",
+    "parameter suffixes or values outside each row's explicit transform domain",
+    "parameter shapes other than those listed in rows",
+    "publisher authority"
+  ],
+  "pin_order_authority_identities": [
+    "a02b79f50b82a8ef4a19de91fe1c83711dfd8da92f2082da93bf93c36f3a621c"
+  ],
+  "publisher_authority": false,
+  "reference_tree_sha256": "cf84feb9f2fde252fbdb024112fec3570d0031d581dbb88bf60472f8a2cc644e",
+  "replay_report_sha256": "0207c7ff099420025e062ec0a7db69657a4248c75e6427f16b6eae141dab0774",
+  "rows": [
+    {
+      "discovery_observations": 4,
+      "evidence_identities": [
+        "24ef5742725245fd47223b2021793cbc506db1c67296518557381746ef4d96ee",
+        "39fe16c946c03d737cccd04430bf36e8a7be17dddddae988fee3ef0d1b1c7f8b",
+        "6683bb7f982256814ee23b6d5fb59a9f4c050c6924484abc1b6f76037d2248e7",
+        "69bd2d256faed456ad7a5a4d2396ced7a6585692f779b278fa583217aae3b611",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "89b868337d87d396f3fdea6086a38676e36ee2817d107f55489de69d285620f0",
+        "9384263da882bc2098be67f58bed6155cea29801026942c1a6cfe3c52bdf204f",
+        "c7f5aa396efbdbe1a4d061937ab0c04a7cb5925cde15cb16cff8579886a382ee",
+        "d8a3ac15fa42a5b1cc06a6dd0cb2b16e159563eb886dd68e72c702148c8d58eb",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ],
+      "evidence_provenance": "FIRST_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 31,
+      "input_order_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order": [
+        2
+      ],
+      "input_pin_order_rule": "NOT_APPLICABLE",
+      "inputs": [
+        2
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 10,
+      "name_length_min_units": 3,
+      "output_order_status": "DEGENERATE_SINGLE_PIN",
+      "output_pin_order": [
+        1
+      ],
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "outputs": [
+        1
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": null,
+      "record_kind": 29,
+      "reference_build_observations": 8,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        },
+        {
+          "allowed_encoded_values": [
+            1
+          ],
+          "rounding": "exact-integer-only",
+          "rule_digest": "e823614048601d9f8e2b3e8e1ea395d20754f4fbcc87dc982931c66fd412a124",
+          "scale_denominator": 1,
+          "scale_numerator": 1,
+          "suffix": "t"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "0c6516271b51a8d81ca099d84fd1fdbb199ba0033754246f35c16c6113822525",
+        "2337b089692ec2e6a4f51e8a2c63068aeadc995ae6d239012986b13be927e56c",
+        "2523f87aa75d4c5d3ad5eb2d178bd9f6032787e2e2f1801e1033a49ecfc3f6e2",
+        "2ce7875a4cdf3735288202b6844345548bc7e8fd3f0be31d828b38a194b994d3",
+        "31acae0f9d877c844e80fa85723bcb9445db89ee3e5ee1c41d150efb0e497087",
+        "45e534b302a1af5d3f9a1ce75e2689634fd8675812cdb5e019bc6358d9848403",
+        "4bea968d7bf7bf9dd7dbe3a24482ee94945c681222a83a60cd47b9a03a2b28d5",
+        "5dec1f9c41c4cfa71ced1c45d9ee0045d85fbaa3999684c49383afc186d68205",
+        "65ead676ffbb5c11de093bc9f25d44136a315ebff94b4cc2e2ca28f7027a5758",
+        "745813637fc5ed7909582e23156ff65360a38432db4b8622fd8e444ed9550f3d",
+        "74ac2ae4ebcd9f54f376f0ca763e6a62e7f142f8c3a4e231c6669d425df4cdac",
+        "751d6ef31d9951a2aff9a2b5314f0a4fadfe00b1743d77cdec55640672c86853",
+        "81ed68b43c959265fe04e5d79d8cae3190355ebeca7e966b75f8aad3336b2237",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "bede8a99f5361c249b1142b21b7aca9f440ca23ba854e6fa203d87f5bce65d0f",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37",
+        "efefc0208b138cd6cc86d0db22536ff53be3a5a3f1e27c82d8bcce62a651be05"
+      ],
+      "evidence_provenance": "SECOND_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 1,
+      "input_order_status": "PROVEN_DISCRIMINATING",
+      "input_pin_order": [
+        2,
+        3,
+        4
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 5,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_DISCRIMINATING",
+      "output_pin_order": [
+        1,
+        2,
+        3
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": null,
+      "record_kind": 29,
+      "reference_build_observations": 14,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "1bb7f16c5e08cc2b823a60734934761ea8068fdbf8e859d1b110eec977aec5fc",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ],
+      "evidence_provenance": "FAMILY_21_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 1,
+      "input_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "input_pin_order": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 9,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "output_pin_order": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": "a02b79f50b82a8ef4a19de91fe1c83711dfd8da92f2082da93bf93c36f3a621c",
+      "record_kind": 29,
+      "reference_build_observations": 2,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "6eab7eea7ddf7fe509f23d880a100b5f4241ffe0ff5a76a53390bf762777691e",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ],
+      "evidence_provenance": "FAMILY_21_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 29,
+      "input_order_status": "PROVEN_DISCRIMINATING",
+      "input_pin_order": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 12,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_DISCRIMINATING",
+      "output_pin_order": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": null,
+      "record_kind": 29,
+      "reference_build_observations": 2,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "3b816dca17287ffdc12b18291c1df09a37a50e92ce7715706299b27f755ea91a",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ],
+      "evidence_provenance": "FAMILY_21_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 1,
+      "input_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "input_pin_order": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 7,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "output_pin_order": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": "a02b79f50b82a8ef4a19de91fe1c83711dfd8da92f2082da93bf93c36f3a621c",
+      "record_kind": 29,
+      "reference_build_observations": 2,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "d5776a8510e093448f2290d4fcb174fbf12f6a789cf4423c46417f6cf4c03bdc",
+          "scale_denominator": 1,
+          "scale_numerator": 1,
+          "suffix": "t"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "3d97600e269674a3dcbe1c2212a638c246b1f7564e2acfc4d654d45349491a29",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de"
+      ],
+      "evidence_provenance": "FAMILY_21_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 1,
+      "input_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "input_pin_order": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 8,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "output_pin_order": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": "a02b79f50b82a8ef4a19de91fe1c83711dfd8da92f2082da93bf93c36f3a621c",
+      "record_kind": 29,
+      "reference_build_observations": 2,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        }
+      ]
+    },
+    {
+      "discovery_observations": 1,
+      "evidence_identities": [
+        "1e996e4f0074d6bbf962d9dd736849a63074e686aa89d5d464616ae9ba694bd1",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ],
+      "evidence_provenance": "FAMILY_21_REFERENCE_SET",
+      "family": 21,
+      "field_type_ids": [
+        4,
+        15,
+        2
+      ],
+      "holdout_observations": 1,
+      "input_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "input_pin_order": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "inputs": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "name_codepoint_max": 83,
+      "name_codepoint_min": 45,
+      "name_length_max_units": 9,
+      "name_length_min_units": 3,
+      "output_order_status": "PROVEN_BY_FAMILY_KIND_CONTROL",
+      "output_pin_order": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "output_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "outputs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "parameters": [
+        1
+      ],
+      "pin_order_control_identity": "a02b79f50b82a8ef4a19de91fe1c83711dfd8da92f2082da93bf93c36f3a621c",
+      "record_kind": 29,
+      "reference_build_observations": 2,
+      "trailing_input_words": [
+        0
+      ],
+      "transforms": [
+        {
+          "allowed_encoded_values": null,
+          "rounding": "exact-integer-only",
+          "rule_digest": "05957c2e435d6e595ed07136317068bda3c820658f3fa4ea9dfb35980732c42d",
+          "scale_denominator": 1,
+          "scale_numerator": 100,
+          "suffix": "s"
+        }
+      ]
+    }
+  ],
+  "schema_version": "simplwin.parameter-record-profile-cosign/v3",
+  "source_comparison_catalog_sha256": "b4a750e4c70ba5a9baf3d792ac7b734dc208b70f8890725603960830ead17ba0"
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwin.dev/schemas/semantic-entity-identities-v1.schema.json",
+  "title": "SimplWin semantic entity identities v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "path",
+    "semantic_program",
+    "digest_domain",
+    "digest_algorithm",
+    "symbol_count",
+    "symbols"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "simplwin.semantic-entity-identities/v1"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "semantic_program": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "source_sha256", "model_sha256"],
+      "properties": {
+        "schema_version": {
+          "const": "simplwin.semantic-program/v1"
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "model_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "digest_domain": {
+      "const": "simplwin.semantic-entity/v1"
+    },
+    "digest_algorithm": {
+      "const": "sha256"
+    },
+    "symbol_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handle",
+          "name",
+          "symbol_class",
+          "parent_handle",
+          "carriage",
+          "expected_symbol_semantic_sha256"
+        ],
+        "properties": {
+          "handle": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol_class": {
+            "type": "integer"
+          },
+          "parent_handle": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "carriage": {
+            "enum": [
+              "builtin",
+              "container",
+              "device",
+              "simpl-plus",
+              "simpl-sharp",
+              "user-macro"
+            ]
+          },
+          "expected_symbol_semantic_sha256": {
+            "$ref": "#/$defs/digest"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-result-v10.schema.json",
+  "title": "SimplWinCLI exact existing-parameter literal replacement result v10",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "success", "mode", "transaction_id", "project", "edit_plan_sha256", "source", "operations", "build_analysis", "semantic", "validation", "catalog_policy", "publication"],
+  "properties": {
+    "schema_version": {"const": "simplwin.program-edit-result/v10"},
+    "success": {"const": true},
+    "mode": {"enum": ["planned", "applied", "bundled"]},
+    "transaction_id": {"$ref": "#/$defs/digest"},
+    "project": {"$ref": "#/$defs/project"},
+    "edit_plan_sha256": {"$ref": "#/$defs/digest"},
+    "source": {"$ref": "#/$defs/source"},
+    "operations": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"$ref": "#/$defs/parameterEdit"}},
+    "build_analysis": {"type": "object"},
+    "semantic": {"type": "object"},
+    "validation": {"$ref": "#/$defs/validation"},
+    "catalog_policy": {"$ref": "#/$defs/catalogPolicy"},
+    "publication": {"$ref": "#/$defs/publication"},
+    "bundle": {"$ref": "#/$defs/bundle"},
+    "remaining_gates": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}}
+  },
+  "allOf": [
+    {"if": {"properties": {"mode": {"const": "planned"}}}, "then": {"not": {"required": ["bundle"]}, "properties": {"publication": {"properties": {"performed": {"const": false}, "output_filename": {"type": "null"}, "lock_status": {"const": "requires-resolve-after-adoption"}}}}}},
+    {"if": {"properties": {"mode": {"const": "applied"}}}, "then": {"not": {"required": ["bundle"]}, "properties": {"publication": {"properties": {"performed": {"const": true}, "output_filename": {"type": "string", "minLength": 1}, "lock_status": {"const": "requires-resolve-after-adoption"}}}}}},
+    {"if": {"properties": {"mode": {"const": "bundled"}}}, "then": {"required": ["bundle"], "properties": {"publication": {"properties": {"performed": {"const": true}, "output_filename": {"type": "string", "minLength": 1}, "lock_status": {"const": "locked"}}}}}}
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "project": {"type": "object", "additionalProperties": false, "required": ["project_id", "project_sha256", "lock_sha256", "entrypoint"], "properties": {"project_id": {"$ref": "#/$defs/identifier"}, "project_sha256": {"$ref": "#/$defs/digest"}, "lock_sha256": {"$ref": "#/$defs/digest"}, "entrypoint": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024}}},
+    "source": {"type": "object", "additionalProperties": false, "required": ["before_sha256", "after_sha256", "size", "source_replaced"], "properties": {"before_sha256": {"$ref": "#/$defs/digest"}, "after_sha256": {"$ref": "#/$defs/digest"}, "size": {"type": "integer", "minimum": 1, "maximum": 268435456}, "source_replaced": {"const": false}}},
+    "catalog": {"type": "object", "additionalProperties": false, "required": ["role", "asset_id", "version", "sha256", "entry_digest", "shape_digest"], "properties": {"role": {"enum": ["override", "user", "official"]}, "asset_id": {"$ref": "#/$defs/identifier"}, "version": {"type": "string", "minLength": 1, "maxLength": 128}, "sha256": {"$ref": "#/$defs/digest"}, "entry_digest": {"$ref": "#/$defs/digest"}, "shape_digest": {"$ref": "#/$defs/digest"}}},
+    "decodedLiteral": {"type": "object", "additionalProperties": false, "required": ["schema_version", "literal", "ticks"], "properties": {"schema_version": {"const": "simpl-compiler.stock-symbol-duration-literal/v1"}, "literal": {"type": "string", "minLength": 1, "maxLength": 128}, "ticks": {"type": "integer", "minimum": 0, "maximum": 4294967295}}},
+    "parameterEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "op", "symbol_handle", "parent_handle", "symbol_code", "symbol_semantic_sha256", "parameter", "cue", "current", "replacement", "encoder_profile", "catalog", "untouched_raw_block_ledger_sha256"],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/identifier"}, "op": {"const": "edit-parameter-value"},
+        "symbol_handle": {"type": "integer", "minimum": 1}, "parent_handle": {"type": "integer", "minimum": 1},
+        "symbol_code": {"type": "integer", "minimum": 0}, "symbol_semantic_sha256": {"$ref": "#/$defs/digest"},
+        "parameter": {"type": "integer", "minimum": 1}, "cue": {"type": "string", "minLength": 1, "maxLength": 512},
+        "current": {"$ref": "#/$defs/decodedLiteral"}, "replacement": {"$ref": "#/$defs/decodedLiteral"},
+        "encoder_profile": {"type": "string", "minLength": 1, "maxLength": 128},
+        "catalog": {"$ref": "#/$defs/catalog"}, "untouched_raw_block_ledger_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "validation": {"type": "object", "additionalProperties": false, "required": ["input_roundtrip", "strict_output_reparse", "handle_uniqueness", "catalog_identity", "parameter_domain_and_shape", "operation_kind_validation", "parameter_value_decoding", "untouched_raw_blocks", "native_build_analysis", "semantic_precondition", "semantic_delta", "candidate_semantic_ir_identity"], "properties": {"input_roundtrip": {"const": "passed"}, "strict_output_reparse": {"const": "passed"}, "handle_uniqueness": {"const": "passed"}, "catalog_identity": {"const": "passed"}, "parameter_domain_and_shape": {"const": "passed"}, "operation_kind_validation": {"const": "passed"}, "parameter_value_decoding": {"const": "passed"}, "untouched_raw_blocks": {"const": "passed"}, "native_build_analysis": {"const": "passed"}, "semantic_precondition": {"const": "passed"}, "semantic_delta": {"const": "passed"}, "candidate_semantic_ir_identity": {"const": "passed"}}},
+    "catalogPolicy": {"type": "object", "additionalProperties": false, "required": ["stock_symbol_precedence", "donor_program_consulted", "source_directory_module_fallback"], "properties": {"stock_symbol_precedence": {"const": ["override", "user", "official"]}, "donor_program_consulted": {"const": false}, "source_directory_module_fallback": {"const": false}}},
+    "publication": {"type": "object", "additionalProperties": false, "required": ["performed", "output_filename", "existing_source_modified", "lock_status"], "properties": {"performed": {"type": "boolean"}, "output_filename": {"type": ["string", "null"], "maxLength": 512}, "existing_source_modified": {"const": false}, "lock_status": {"enum": ["requires-resolve-after-adoption", "locked"]}}},
+    "bundle": {"type": "object", "additionalProperties": false, "required": ["root_name", "manifest_path", "lock_path", "source_path", "artifacts_directory", "compile_result_path", "evidence_path", "evidence_sha256", "artifact_filenames"], "properties": {"root_name": {"type": "string", "minLength": 1, "maxLength": 512}, "manifest_path": {"const": "simplwin.project.json"}, "lock_path": {"const": "simplwin.lock.json"}, "source_path": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024}, "artifacts_directory": {"const": "artifacts"}, "compile_result_path": {"const": "artifacts/compile-result.json"}, "evidence_path": {"const": "workflow-evidence.json"}, "evidence_sha256": {"$ref": "#/$defs/digest"}, "artifact_filenames": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 512}}}}
+  }
+}

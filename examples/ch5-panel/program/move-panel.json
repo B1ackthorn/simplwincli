@@ -1,0 +1,9 @@
+[
+  {
+    "op": "set-ethernet-ip-id",
+    "operation_id": "move-studio-panel",
+    "model": "TSW-1070",
+    "current_ip_id": "03",
+    "new_ip_id": "50"
+  }
+]

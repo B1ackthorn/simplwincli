@@ -1,0 +1,24 @@
+.env
+programs/
+assets/
+crestron/
+outputs/
+catalogs/
+lessons/
+artifacts/
+lib/
+__pycache__/
+*.pyc
+
+# Keep deployment state from older installations out of Git.
+/access/*
+!/access/*.py
+/audit/
+/identity/
+/site/
+/socket/
+/processor/
+/field/
+/update-secrets/
+/update-extraction/
+/net472/

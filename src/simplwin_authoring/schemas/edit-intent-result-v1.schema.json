@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-intent-result-v1.schema.json",
+  "title": "SimplWinCLI bounded stock-operation intent result (v1)",
+  "description": "The deterministic result of lowering a simplwin.program-edit-intent/v1 document to a validated edit-plan/v6 and handing it to exactly one unchanged executor selected by the caller's separate plan/apply/bundle action, including every step's observed catalog/entity/reference resolution, ordered created/deleted entity lifecycle evidence, the complete emitted v6 document, and the authoritative v6 executor result -- whose own mode/publication evidence states exactly which publication, if any, occurred and is bound here to the published_source/published_bundle facts. Lowering itself never publishes and never authorizes: a write requires the caller's explicit action and output. Carries no timestamp, host path, user identity, credential, network fact, or provider dependency. The v6_plan/v6_result shapes are inlined here (not cross-referenced by URL) so validation never requires network schema retrieval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "success", "intent_sha256", "before", "steps", "lifecycle", "v6_plan", "v6_plan_sha256", "v6_result", "v6_result_sha256", "final", "nonclaims"],
+  "allOf": [
+    {
+      "if": {"required": ["v6_result"], "properties": {"v6_result": {"required": ["mode"], "properties": {"mode": {"const": "planned"}}}}},
+      "then": {"properties": {"nonclaims": {"properties": {"published_source": {"const": false}, "published_bundle": {"const": false}}}}}
+    },
+    {
+      "if": {"required": ["v6_result"], "properties": {"v6_result": {"required": ["mode"], "properties": {"mode": {"const": "applied"}}}}},
+      "then": {"properties": {"nonclaims": {"properties": {"published_source": {"const": true}, "published_bundle": {"const": false}}}}}
+    },
+    {
+      "if": {"required": ["v6_result"], "properties": {"v6_result": {"required": ["mode"], "properties": {"mode": {"const": "bundled"}}}}},
+      "then": {"properties": {"nonclaims": {"properties": {"published_source": {"const": false}, "published_bundle": {"const": true}}}}}
+    }
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.program-edit-intent-result/v1"},
+    "success": {"const": true},
+    "intent_sha256": {"$ref": "#/$defs/digest"},
+    "before": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_id", "entrypoint", "lock_sha256", "source_sha256", "semantic_ir_sha256"],
+      "properties": {
+        "project_id": {"$ref": "#/$defs/id"},
+        "entrypoint": {"type": "string", "minLength": 1},
+        "lock_sha256": {"$ref": "#/$defs/digest"},
+        "source_sha256": {"$ref": "#/$defs/digest"},
+        "semantic_ir_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "steps": {"type": "array", "minItems": 2, "maxItems": 32, "items": {"$ref": "#/$defs/stepReport"}},
+    "lifecycle": {
+      "type": "object", "additionalProperties": false,
+      "required": ["created", "deleted"],
+      "properties": {
+        "created": {"type": "array", "items": {"$ref": "#/$defs/lifecycleCreatedEntity"}},
+        "deleted": {"type": "array", "items": {"$ref": "#/$defs/lifecycleDeletedEntity"}}
+      }
+    },
+    "v6_plan": {"$ref": "#/$defs/v6Plan"},
+    "v6_plan_sha256": {"$ref": "#/$defs/digest"},
+    "v6_result": {"$ref": "#/$defs/v6Result"},
+    "v6_result_sha256": {"$ref": "#/$defs/digest"},
+    "final": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_sha256", "semantic_ir_sha256", "native_build"],
+      "properties": {
+        "source_sha256": {"$ref": "#/$defs/digest"},
+        "semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "native_build": {"const": "passed"}
+      }
+    },
+    "nonclaims": {
+      "type": "object", "additionalProperties": false,
+      "required": ["published_source", "published_bundle", "processor_runtime_proven", "inferred_conflict_resolution", "inferred_orphan_cleanup", "new_catalog_or_compiler_support", "authorized_by_intent_alone"],
+      "properties": {
+        "published_source": {"type": "boolean"},
+        "published_bundle": {"type": "boolean"},
+        "processor_runtime_proven": {"const": false},
+        "inferred_conflict_resolution": {"const": false},
+        "inferred_orphan_cleanup": {"const": false},
+        "new_catalog_or_compiler_support": {"const": false},
+        "authorized_by_intent_alone": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signalType": {"enum": ["digital", "analog", "serial"]},
+    "createdSymbolEntity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "handle"],
+      "properties": {"kind": {"const": "symbol"}, "handle": {"type": "integer", "minimum": 1}}
+    },
+    "deletedSymbolEntity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "handle"],
+      "properties": {"kind": {"const": "symbol"}, "handle": {"type": "integer", "minimum": 1}}
+    },
+    "createdInsertSignalEntity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "signal_id", "handle", "name", "signal_type"],
+      "properties": {
+        "kind": {"const": "signal"},
+        "signal_id": {"$ref": "#/$defs/id"},
+        "handle": {"type": "integer", "minimum": 1},
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "signal_type": {"$ref": "#/$defs/signalType"}
+      }
+    },
+    "createdRebindSignalEntity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "signal_id", "handle", "name", "signal_type", "semantic_sha256"],
+      "properties": {
+        "kind": {"const": "signal"},
+        "signal_id": {"$ref": "#/$defs/id"},
+        "handle": {"type": "integer", "minimum": 1},
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "signal_type": {"$ref": "#/$defs/signalType"},
+        "semantic_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "deletedSignalEntity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "handle", "name", "signal_type", "semantic_sha256"],
+      "properties": {
+        "kind": {"const": "signal"},
+        "handle": {"type": "integer", "minimum": 1},
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "signal_type": {"$ref": "#/$defs/signalType"},
+        "semantic_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "stepCreatedEntity": {
+      "oneOf": [
+        {"$ref": "#/$defs/createdSymbolEntity"},
+        {"$ref": "#/$defs/createdInsertSignalEntity"},
+        {"$ref": "#/$defs/createdRebindSignalEntity"}
+      ]
+    },
+    "stepDeletedEntity": {
+      "oneOf": [
+        {"$ref": "#/$defs/deletedSymbolEntity"},
+        {"$ref": "#/$defs/deletedSignalEntity"}
+      ]
+    },
+    "lifecycleCreatedEntity": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["step_id", "kind", "handle"],
+          "properties": {"step_id": {"$ref": "#/$defs/id"}, "kind": {"const": "symbol"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["step_id", "kind", "signal_id", "handle", "name", "signal_type"],
+          "properties": {
+            "step_id": {"$ref": "#/$defs/id"},
+            "kind": {"const": "signal"},
+            "signal_id": {"$ref": "#/$defs/id"},
+            "handle": {"type": "integer", "minimum": 1},
+            "name": {"type": "string", "minLength": 1, "maxLength": 512},
+            "signal_type": {"$ref": "#/$defs/signalType"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["step_id", "kind", "signal_id", "handle", "name", "signal_type", "semantic_sha256"],
+          "properties": {
+            "step_id": {"$ref": "#/$defs/id"},
+            "kind": {"const": "signal"},
+            "signal_id": {"$ref": "#/$defs/id"},
+            "handle": {"type": "integer", "minimum": 1},
+            "name": {"type": "string", "minLength": 1, "maxLength": 512},
+            "signal_type": {"$ref": "#/$defs/signalType"},
+            "semantic_sha256": {"$ref": "#/$defs/digest"}
+          }
+        }
+      ]
+    },
+    "lifecycleDeletedEntity": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["step_id", "kind", "handle"],
+          "properties": {"step_id": {"$ref": "#/$defs/id"}, "kind": {"const": "symbol"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["step_id", "kind", "handle", "name", "signal_type", "semantic_sha256"],
+          "properties": {
+            "step_id": {"$ref": "#/$defs/id"},
+            "kind": {"const": "signal"},
+            "handle": {"type": "integer", "minimum": 1},
+            "name": {"type": "string", "minLength": 1, "maxLength": 512},
+            "signal_type": {"$ref": "#/$defs/signalType"},
+            "semantic_sha256": {"$ref": "#/$defs/digest"}
+          }
+        }
+      ]
+    },
+    "stepReport": {
+      "type": "object", "additionalProperties": false,
+      "required": ["step_id", "operation_id", "op", "child_schema_version", "child_edit_plan_sha256", "before_lock_sha256", "after_lock_sha256", "before_source_sha256", "after_source_sha256", "before_semantic_ir_sha256", "after_semantic_ir_sha256", "operations", "created_entities", "deleted_entities"],
+      "properties": {
+        "step_id": {"$ref": "#/$defs/id"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "op": {"enum": ["insert-stock-symbol", "rebind-stock-pin", "remove-stock-symbol"]},
+        "child_schema_version": {"enum": ["simplwin.program-edit/v2", "simplwin.program-edit/v4", "simplwin.program-edit/v5"]},
+        "child_edit_plan_sha256": {"$ref": "#/$defs/digest"},
+        "before_lock_sha256": {"$ref": "#/$defs/digest"},
+        "after_lock_sha256": {"$ref": "#/$defs/digest"},
+        "before_source_sha256": {"$ref": "#/$defs/digest"},
+        "after_source_sha256": {"$ref": "#/$defs/digest"},
+        "before_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "after_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "operations": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "object"}},
+        "created_entities": {"type": "array", "items": {"$ref": "#/$defs/stepCreatedEntity"}},
+        "deleted_entities": {"type": "array", "items": {"$ref": "#/$defs/stepDeletedEntity"}}
+      }
+    },
+    "v6PlanChildPlan": {
+      "type": "object",
+      "required": ["schema_version", "project_id", "expected_lock_sha256", "entrypoint", "expected_source_sha256", "expected_semantic_ir_sha256", "operations"],
+      "properties": {
+        "schema_version": {"enum": ["simplwin.program-edit/v1", "simplwin.program-edit/v2", "simplwin.program-edit/v3", "simplwin.program-edit/v4", "simplwin.program-edit/v5"]},
+        "project_id": {"$ref": "#/$defs/id"},
+        "expected_lock_sha256": {"$ref": "#/$defs/digest"},
+        "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"},
+        "expected_source_sha256": {"$ref": "#/$defs/digest"},
+        "expected_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "operations": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "object"}}
+      }
+    },
+    "v6PlanStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step_id", "depends_on", "edit_plan", "expected_after_source_sha256", "expected_after_semantic_ir_sha256"],
+      "properties": {
+        "step_id": {"$ref": "#/$defs/id"},
+        "depends_on": {"type": "array", "minItems": 0, "maxItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "edit_plan": {"$ref": "#/$defs/v6PlanChildPlan"},
+        "expected_after_source_sha256": {"$ref": "#/$defs/digest"},
+        "expected_after_semantic_ir_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "v6Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "project_id", "expected_lock_sha256", "entrypoint", "expected_source_sha256", "expected_semantic_ir_sha256", "steps"],
+      "properties": {
+        "schema_version": {"const": "simplwin.program-edit/v6"},
+        "project_id": {"$ref": "#/$defs/id"},
+        "expected_lock_sha256": {"$ref": "#/$defs/digest"},
+        "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"},
+        "expected_source_sha256": {"$ref": "#/$defs/digest"},
+        "expected_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "steps": {"type": "array", "minItems": 2, "maxItems": 32, "items": {"$ref": "#/$defs/v6PlanStep"}}
+      }
+    },
+    "v6ResultProject": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_id", "project_sha256", "lock_sha256", "entrypoint"],
+      "properties": {
+        "project_id": {"$ref": "#/$defs/id"},
+        "project_sha256": {"$ref": "#/$defs/digest"},
+        "lock_sha256": {"$ref": "#/$defs/digest"},
+        "entrypoint": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024}
+      }
+    },
+    "v6ResultSource": {
+      "type": "object", "additionalProperties": false,
+      "required": ["before_sha256", "after_sha256", "size", "source_replaced"],
+      "properties": {
+        "before_sha256": {"$ref": "#/$defs/digest"},
+        "after_sha256": {"$ref": "#/$defs/digest"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 268435456},
+        "source_replaced": {"const": false}
+      }
+    },
+    "v6ResultStep": {
+      "type": "object", "additionalProperties": false,
+      "required": ["index", "step_id", "depends_on", "child_schema_version", "child_edit_plan_sha256", "before_lock_sha256", "after_lock_sha256", "before_source_sha256", "after_source_sha256", "before_semantic_ir_sha256", "after_semantic_ir_sha256", "semantic_delta_sha256", "raw_transition_sha256", "operations", "native_build", "ordered_raw_ledger_sha256"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 1, "maximum": 32},
+        "step_id": {"$ref": "#/$defs/id"},
+        "depends_on": {"type": "array", "minItems": 0, "maxItems": 1, "items": {"$ref": "#/$defs/id"}},
+        "child_schema_version": {"enum": ["simplwin.program-edit/v1", "simplwin.program-edit/v2", "simplwin.program-edit/v3", "simplwin.program-edit/v4", "simplwin.program-edit/v5"]},
+        "child_edit_plan_sha256": {"$ref": "#/$defs/digest"},
+        "before_lock_sha256": {"$ref": "#/$defs/digest"},
+        "after_lock_sha256": {"$ref": "#/$defs/digest"},
+        "before_source_sha256": {"$ref": "#/$defs/digest"},
+        "after_source_sha256": {"$ref": "#/$defs/digest"},
+        "before_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "after_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+        "semantic_delta_sha256": {"$ref": "#/$defs/digest"},
+        "raw_transition_sha256": {"$ref": "#/$defs/digest"},
+        "operations": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "object"}},
+        "native_build": {"const": "deferred"},
+        "ordered_raw_ledger_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "v6ResultValidation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["input_roundtrip", "strict_output_reparse", "linear_dependencies", "intermediate_lock_identity", "intermediate_source_identity", "intermediate_semantic_identity", "primitive_raw_validation", "primitive_semantic_delta", "composite_semantic_chain", "exactly_one_final_native_build", "candidate_semantic_ir_identity"],
+      "properties": {
+        "input_roundtrip": {"const": "passed"},
+        "strict_output_reparse": {"const": "passed"},
+        "linear_dependencies": {"const": "passed"},
+        "intermediate_lock_identity": {"const": "passed"},
+        "intermediate_source_identity": {"const": "passed"},
+        "intermediate_semantic_identity": {"const": "passed"},
+        "primitive_raw_validation": {"const": "passed"},
+        "primitive_semantic_delta": {"const": "passed"},
+        "composite_semantic_chain": {"const": "passed"},
+        "exactly_one_final_native_build": {"const": "passed"},
+        "candidate_semantic_ir_identity": {"const": "passed"}
+      }
+    },
+    "v6ResultCatalogPolicy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["module_precedence", "stock_symbol_precedence", "donor_program_consulted", "source_directory_module_fallback"],
+      "properties": {
+        "module_precedence": {"const": ["override", "user", "official"]},
+        "stock_symbol_precedence": {"const": ["override", "user", "official"]},
+        "donor_program_consulted": {"const": false},
+        "source_directory_module_fallback": {"const": false}
+      }
+    },
+    "v6ResultPublication": {
+      "type": "object", "additionalProperties": false,
+      "required": ["performed", "output_filename", "existing_source_modified", "lock_status"],
+      "properties": {
+        "performed": {"type": "boolean"},
+        "output_filename": {"type": ["string", "null"], "maxLength": 512},
+        "existing_source_modified": {"const": false},
+        "lock_status": {"enum": ["requires-resolve-after-adoption", "locked"]}
+      }
+    },
+    "v6ResultBundle": {
+      "type": "object", "additionalProperties": false,
+      "required": ["root_name", "manifest_path", "lock_path", "source_path", "artifacts_directory", "compile_result_path", "evidence_path", "evidence_sha256", "artifact_filenames"],
+      "properties": {
+        "root_name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "manifest_path": {"const": "simplwin.project.json"},
+        "lock_path": {"const": "simplwin.lock.json"},
+        "source_path": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024},
+        "artifacts_directory": {"const": "artifacts"},
+        "compile_result_path": {"const": "artifacts/compile-result.json"},
+        "evidence_path": {"const": "workflow-evidence.json"},
+        "evidence_sha256": {"$ref": "#/$defs/digest"},
+        "artifact_filenames": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 512}}
+      }
+    },
+    "v6Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "success", "mode", "transaction_id", "project", "edit_plan_sha256", "source", "steps", "build_analysis", "semantic", "validation", "catalog_policy", "publication"],
+      "properties": {
+        "schema_version": {"const": "simplwin.program-edit-result/v6"},
+        "success": {"const": true},
+        "mode": {"enum": ["planned", "applied", "bundled"]},
+        "transaction_id": {"$ref": "#/$defs/digest"},
+        "project": {"$ref": "#/$defs/v6ResultProject"},
+        "edit_plan_sha256": {"$ref": "#/$defs/digest"},
+        "source": {"$ref": "#/$defs/v6ResultSource"},
+        "steps": {"type": "array", "minItems": 2, "maxItems": 32, "items": {"$ref": "#/$defs/v6ResultStep"}},
+        "build_analysis": {"type": "object"},
+        "semantic": {"type": "object"},
+        "validation": {"$ref": "#/$defs/v6ResultValidation"},
+        "catalog_policy": {"$ref": "#/$defs/v6ResultCatalogPolicy"},
+        "publication": {"$ref": "#/$defs/v6ResultPublication"},
+        "bundle": {"$ref": "#/$defs/v6ResultBundle"},
+        "remaining_gates": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["mode"], "properties": {"mode": {"const": "planned"}}},
+          "then": {
+            "not": {"required": ["bundle"]},
+            "properties": {"publication": {"properties": {"performed": {"const": false}, "output_filename": {"type": "null"}, "lock_status": {"const": "requires-resolve-after-adoption"}}}}
+          }
+        },
+        {
+          "if": {"required": ["mode"], "properties": {"mode": {"const": "applied"}}},
+          "then": {
+            "not": {"required": ["bundle"]},
+            "properties": {"publication": {"properties": {"performed": {"const": true}, "output_filename": {"type": "string", "minLength": 1}, "lock_status": {"const": "requires-resolve-after-adoption"}}}}
+          }
+        },
+        {
+          "if": {"required": ["mode"], "properties": {"mode": {"const": "bundled"}}},
+          "then": {
+            "required": ["bundle"],
+            "properties": {"publication": {"properties": {"performed": {"const": true}, "output_filename": {"type": "string", "minLength": 1}, "lock_status": {"const": "locked"}}}}
+          }
+        }
+      ]
+    }
+  }
+}

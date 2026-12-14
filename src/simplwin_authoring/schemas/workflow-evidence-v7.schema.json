@@ -1,0 +1,495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/workflow-evidence-v7.schema.json",
+  "title": "SimplWinCLI exact module-pin rebind workflow evidence v7",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "original",
+    "edit",
+    "candidate",
+    "module",
+    "rebind",
+    "untouched_raw_block_ledger_sha256",
+    "compiler",
+    "artifacts",
+    "evidence_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "simplwin.workflow-evidence/v7"
+    },
+    "original": {
+      "$ref": "#/$defs/original"
+    },
+    "edit": {
+      "$ref": "#/$defs/edit"
+    },
+    "candidate": {
+      "$ref": "#/$defs/candidate"
+    },
+    "rebind": {
+      "$ref": "#/$defs/rebind"
+    },
+    "untouched_raw_block_ledger_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "compiler": {
+      "$ref": "#/$defs/compiler"
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "evidence_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "module": {
+      "$ref": "#/$defs/moduleEntry"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+    },
+    "signalType": {
+      "enum": [
+        "digital",
+        "analog",
+        "serial"
+      ]
+    },
+    "original": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "project_sha256",
+        "lock_sha256",
+        "entrypoint",
+        "source_sha256"
+      ],
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "project_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "entrypoint": {
+          "type": "string",
+          "pattern": ".+\\.smw$",
+          "maxLength": 1024
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edit_plan_sha256",
+        "transaction_id"
+      ],
+      "properties": {
+        "edit_plan_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_sha256",
+        "lock_sha256",
+        "entrypoint",
+        "source_sha256",
+        "semantic_ir_sha256"
+      ],
+      "properties": {
+        "manifest_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "entrypoint": {
+          "type": "string",
+          "pattern": ".+\\.smw$",
+          "maxLength": 1024
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "semantic_ir_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "signalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "name",
+        "signal_type",
+        "semantic_sha256"
+      ],
+      "properties": {
+        "handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signal_type": {
+          "$ref": "#/$defs/signalType"
+        },
+        "semantic_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "replacementEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "handle",
+        "name",
+        "signal_type",
+        "before_semantic_sha256",
+        "after_semantic_sha256"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "existing",
+            "create"
+          ]
+        },
+        "handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signal_type": {
+          "$ref": "#/$defs/signalType"
+        },
+        "before_semantic_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after_semantic_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "create"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "before_semantic_sha256": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "existing"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "before_semantic_sha256": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rebind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "direction",
+        "pin",
+        "cue",
+        "before_signal_handle",
+        "after_signal_handle",
+        "current_signal",
+        "replacement_signal",
+        "created_signal",
+        "deleted_signal"
+      ],
+      "properties": {
+        "direction": {
+          "enum": [
+            "input",
+            "output"
+          ]
+        },
+        "pin": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "before_signal_handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "after_signal_handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "current_signal": {
+          "$ref": "#/$defs/signalEvidence"
+        },
+        "replacement_signal": {
+          "$ref": "#/$defs/replacementEvidence"
+        },
+        "created_signal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/signalEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deleted_signal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/signalEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "compiler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "profile",
+        "closure_ledger_sha256",
+        "build_graph_key",
+        "build_graph_component_digests"
+      ],
+      "properties": {
+        "provider": {
+          "const": "cleanroom-native"
+        },
+        "profile": {
+          "const": "simpl-native/logic-micro-v1"
+        },
+        "closure_ledger_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "build_graph_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "build_graph_component_digests": {
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/digest"
+          }
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "moduleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "action",
+        "role",
+        "asset_id",
+        "version",
+        "sha256",
+        "interface_sha256",
+        "module_identity_sha256",
+        "format",
+        "declared_input_pins",
+        "declared_output_pins",
+        "declared_parameters",
+        "symbol_code",
+        "symbol_semantic_sha256"
+      ],
+      "properties": {
+        "operation_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "action": {
+          "const": "module-pin-rebound"
+        },
+        "role": {
+          "enum": [
+            "override",
+            "user",
+            "official"
+          ]
+        },
+        "asset_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "interface_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "module_identity_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "format": {
+          "const": "umc"
+        },
+        "declared_input_pins": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declared_output_pins": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declared_parameters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "symbol_code": {
+          "const": 155
+        },
+        "symbol_semantic_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "pin_groups": {
+          "$ref": "#/$defs/pinGroups"
+        }
+      }
+    },
+    "pinGroups": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "output"
+      ],
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/pinGroupDirection"
+        },
+        "output": {
+          "$ref": "#/$defs/pinGroupDirection"
+        }
+      }
+    },
+    "pinGroupDirection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slots",
+        "groups",
+        "collapsed_groups"
+      ],
+      "properties": {
+        "slots": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collapsed_groups": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

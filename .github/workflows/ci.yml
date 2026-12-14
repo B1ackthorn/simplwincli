@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    # Ubuntu and Windows failures fail the run; macOS results are advisory.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Include macOS on public repositories.
+        os: ${{ fromJSON(github.event.repository.private && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        python-version: ["3.12", "3.13"]
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_SDK_VERSION: "8.0.416"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Configure Roslyn and install digest-pinned net472 references
+        run: |
+          python - <<'PY'
+          import hashlib
+          import io
+          import os
+          from pathlib import Path
+          import shutil
+          from urllib.request import urlopen
+          import zipfile
+
+          name = "microsoft.netframework.referenceassemblies.net472"
+          version = "1.0.3"
+          expected = "ffa0a5570a39f911399164d0581ffddef99b5e3dfbaa5f220e5ce22969bcf57c"
+          url = f"https://api.nuget.org/v3-flatcontainer/{name}/{version}/{name}.{version}.nupkg"
+          with urlopen(url, timeout=120) as response:
+              payload = response.read()
+          if hashlib.sha256(payload).hexdigest() != expected:
+              raise SystemExit("net472 reference pack checksum mismatch")
+          output = Path(os.environ["RUNNER_TEMP"]) / "net472"
+          with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+              archive.extractall(output)
+          references = output / "build" / ".NETFramework" / "v4.7.2"
+          dotnet = Path(shutil.which("dotnet")).resolve()
+          # Hosted runners may also have newer SDKs installed alongside .NET 8.
+          csc = dotnet.parent / "sdk" / os.environ["DOTNET_SDK_VERSION"] / "Roslyn" / "bincore" / "csc.dll"
+          if not csc.is_file() or not (references / "mscorlib.dll").is_file():
+              raise SystemExit("Roslyn or the net472 reference assemblies are missing")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              print(f"SIMPLWIN_OPEN_DOTNET={dotnet}", file=env)
+              print(f"SIMPLWIN_OPEN_CSC={csc}", file=env)
+              print(f"SIMPLWIN_NET472_REFERENCE_DIR={references}", file=env)
+          PY
+      - name: Verify standalone MCP dependency resolution on Windows
+        if: runner.os == 'Windows'
+        run: python -m pip install --dry-run --ignore-installed --require-hashes -r src/mcp_server/requirements.lock
+      - name: Install hash-locked dependencies and project
+        run: |
+          python -m pip install --require-hashes -r requirements/requirements-product.lock -r requirements/requirements-ci.lock \
+            -r src/mcp_server/requirements.lock
+          python -m pip install --no-deps --no-build-isolation -e .
+      - name: Check references, documented commands, versions, vocabulary and the registry
+        if: runner.os == 'Linux'
+        run: python release/export_check.py .
+      - name: Keep test credentials in a private Windows directory
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "simplwin-tests")
+          $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          icacls $dir.FullName /inheritance:r /grant:r "*${sid}:(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot restrict test directory access" }
+          "SIMPLWIN_TEST_TEMP=$($dir.FullName)" >> $env:GITHUB_ENV
+      - name: Run the public test suite
+        # MCP tests need room for Unix socket paths under their temporary directories.
+        run: python -m pytest -q --basetemp "${SIMPLWIN_TEST_TEMP:-$RUNNER_TEMP}/pytest"
+      - name: Build the product wheel
+        run: python release/build_reproducible_wheel.py . "$RUNNER_TEMP/ci-wheel"

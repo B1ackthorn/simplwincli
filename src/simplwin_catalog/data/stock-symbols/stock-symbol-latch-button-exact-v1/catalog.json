@@ -1,0 +1,63 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 12,
+      "canonical_name": "set-reset-latch-2x2",
+      "display_name": "Set Reset Latch",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 2, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 99,
+      "canonical_name": "button-presser-1",
+      "display_name": "Button Presser",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 1, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 99,
+      "canonical_name": "button-presser-6",
+      "display_name": "Button Presser",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 1, "fixed_outputs": 6, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "O3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "O4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "O5", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 6, "cue": "O6", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    }
+  ]
+}

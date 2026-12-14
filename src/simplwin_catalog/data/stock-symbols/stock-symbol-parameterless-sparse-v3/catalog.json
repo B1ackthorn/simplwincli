@@ -1,0 +1,65 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol", "code": 12, "canonical_name": "set-reset-latch-2x1-sparse", "display_name": "Set Reset Latch",
+      "database_version": "228.35.001.00", "device_database_version": "200.435.001.00", "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 2, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "absent"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol", "code": 13, "canonical_name": "toggle-i3-o1-sparse", "display_name": "Toggle",
+      "database_version": "228.35.001.00", "device_database_version": "200.435.001.00", "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 3, "fixed_outputs": 2, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "absent"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol", "code": 13, "canonical_name": "toggle-i3-o1o2-sparse", "display_name": "Toggle",
+      "database_version": "228.35.001.00", "device_database_version": "200.435.001.00", "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 3, "fixed_outputs": 2, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol", "code": 19, "canonical_name": "interlock-i1i3i4", "display_name": "Interlock",
+      "database_version": "228.35.001.00", "device_database_version": "200.435.001.00", "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 4, "fixed_outputs": 2, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    }
+  ]
+}

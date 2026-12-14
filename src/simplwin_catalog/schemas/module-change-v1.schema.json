@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "simplwin.module-change/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "comparison_sha256", "before", "after", "classification", "binding_compatibility", "changes", "requirements", "claims", "donor_program_consulted"],
+  "properties": {
+    "schema_version": {"const": "simplwin.module-change/v1"},
+    "comparison_sha256": {"$ref": "#/$defs/digest"},
+    "before": {"$ref": "#/$defs/asset"},
+    "after": {"$ref": "#/$defs/asset"},
+    "classification": {"enum": ["content-identical", "implementation-only", "positional-pin-cue-change", "migration-required", "unverifiable"]},
+    "binding_compatibility": {"enum": ["exact", "positional", "requires-migration", "unverifiable"]},
+    "changes": {
+      "type": "array",
+      "maxItems": 19,
+      "uniqueItems": true,
+      "items": {"enum": ["asset-reference", "content", "asset-kind", "format", "descriptor-policy", "interface-unavailable", "interface-completeness", "module-identity", "input-count", "output-count", "input-order-or-type", "output-order-or-type", "input-cue", "output-cue", "parameter-cue-or-count", "shape", "dependencies", "database-profile", "interface-issues"]}
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lock_update", "native_rebuild", "instance_migration", "explicit_review"],
+      "properties": {
+        "lock_update": {"type": "boolean"},
+        "native_rebuild": {"type": "boolean"},
+        "instance_migration": {"type": "boolean"},
+        "explicit_review": {"type": "boolean"}
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["positional_binding_preserved", "behavioral_equivalence_proven", "runtime_equivalence_proven", "automatic_promotion_allowed"],
+      "properties": {
+        "positional_binding_preserved": {"type": "boolean"},
+        "behavioral_equivalence_proven": {"const": false},
+        "runtime_equivalence_proven": {"const": false},
+        "automatic_promotion_allowed": {"const": false}
+      }
+    },
+    "donor_program_consulted": {"const": false}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullable_digest": {"oneOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "version", "kind", "content_sha256", "content_bytes", "interface_sha256", "module_identity_sha256", "interface_complete"],
+      "properties": {
+        "asset_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+        "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+        "content_sha256": {"$ref": "#/$defs/digest"},
+        "content_bytes": {"type": "integer", "minimum": 0, "maximum": 4194304},
+        "interface_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "module_identity_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "interface_complete": {"type": "boolean"}
+      }
+    }
+  }
+}

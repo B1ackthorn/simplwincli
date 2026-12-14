@@ -1,0 +1,967 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-2out-2param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 2,
+        "fixed_parameters": 2
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5ac3a6b664efa351c53c477bbc27f6a1fecf174cc47b8932d23156907cef11d5"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5ac3a6b664efa351c53c477bbc27f6a1fecf174cc47b8932d23156907cef11d5"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-2out-4param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 2,
+        "fixed_parameters": 4
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:7e85453457d9a57f58013adba0328a627d4718e48348accf3a5721d9861c1b77"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:7e85453457d9a57f58013adba0328a627d4718e48348accf3a5721d9861c1b77"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:7e85453457d9a57f58013adba0328a627d4718e48348accf3a5721d9861c1b77"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:7e85453457d9a57f58013adba0328a627d4718e48348accf3a5721d9861c1b77"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-4out-6param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 4,
+        "fixed_parameters": 6
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 3,
+          "cue": "o2",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 4,
+          "cue": "o3",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        },
+        {
+          "index": 5,
+          "cue": "delay3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        },
+        {
+          "index": 6,
+          "cue": "len3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:26f7540aafeedb57cd7854a6dc9664b198729c2b65c1274015d6480d2e5ad174"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-5out-8param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 5,
+        "fixed_parameters": 8
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 3,
+          "cue": "o2",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 4,
+          "cue": "o3",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 5,
+          "cue": "o4",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 5,
+          "cue": "delay3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 6,
+          "cue": "len3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 7,
+          "cue": "delay4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        },
+        {
+          "index": 8,
+          "cue": "len4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:ac393b4b6f0a43c5327fcf368d002c67e32134da9910dea202456e445aff3061"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-6out-10param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 6,
+        "fixed_parameters": 10
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 3,
+          "cue": "o2",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 4,
+          "cue": "o3",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 5,
+          "cue": "o4",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 6,
+          "cue": "o5",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 5,
+          "cue": "delay3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 6,
+          "cue": "len3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 7,
+          "cue": "delay4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 8,
+          "cue": "len4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 9,
+          "cue": "delay5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        },
+        {
+          "index": 10,
+          "cue": "len5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:c4e46ab1944b734c83d023daf4aaa4c675371636fa92222c764366cce3064601"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-7out-12param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 7,
+        "fixed_parameters": 12
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 3,
+          "cue": "o2",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 4,
+          "cue": "o3",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 5,
+          "cue": "o4",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 6,
+          "cue": "o5",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 7,
+          "cue": "o6",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 5,
+          "cue": "delay3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 6,
+          "cue": "len3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 7,
+          "cue": "delay4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 8,
+          "cue": "len4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 9,
+          "cue": "delay5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 10,
+          "cue": "len5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 11,
+          "cue": "delay6",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        },
+        {
+          "index": 12,
+          "cue": "len6",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:5097c282f545a32b1c601d8102836fcb193f790664c38db971ec6d61897e0f4f"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 98,
+      "canonical_name": "stepper-11out-20param",
+      "display_name": "Stepper",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {
+        "fixed_inputs": 1,
+        "fixed_outputs": 11,
+        "fixed_parameters": 20
+      },
+      "inputs": [
+        {
+          "index": 1,
+          "cue": "trig",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "outputs": [
+        {
+          "index": 1,
+          "cue": "busy",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 2,
+          "cue": "o1",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 3,
+          "cue": "o2",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 4,
+          "cue": "o3",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 5,
+          "cue": "o4",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 6,
+          "cue": "o5",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 7,
+          "cue": "o6",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 8,
+          "cue": "o7",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 9,
+          "cue": "o8",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 10,
+          "cue": "o9",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        },
+        {
+          "index": 11,
+          "cue": "o10",
+          "signal_type": "digital",
+          "binding_policy": "required"
+        }
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "delay1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 2,
+          "cue": "len1",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 3,
+          "cue": "delay2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 4,
+          "cue": "len2",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 5,
+          "cue": "delay3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 6,
+          "cue": "len3",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 7,
+          "cue": "delay4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 8,
+          "cue": "len4",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 9,
+          "cue": "delay5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 10,
+          "cue": "len5",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 11,
+          "cue": "delay6",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 12,
+          "cue": "len6",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 13,
+          "cue": "delay7",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 14,
+          "cue": "len7",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 15,
+          "cue": "delay8",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 16,
+          "cue": "len8",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 17,
+          "cue": "delay9",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 18,
+          "cue": "len9",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 19,
+          "cue": "delay10",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        },
+        {
+          "index": 20,
+          "cue": "len10",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-139-record sha256:73adffca225c195277bbb3a5e2f9c239698e5be1d94b033af31773ce62f892b2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+fastmcp==3.4.15
+mcp==1.30.0
+jsonschema==4.26.0
+paramiko==5.0.0

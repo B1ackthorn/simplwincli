@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/project-v1.schema.json",
+  "title": "SimplWinCLI project manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "project_type", "entrypoints", "target_profile", "asset_snapshots", "overrides", "credential_refs", "scenarios", "policy"],
+  "properties": {
+    "schema_version": {"const": "simplwin.project/v1"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "project_type": {"enum": ["smw", "simplplus", "simplsharp", "mixed", "home-driver"]},
+    "entrypoints": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}},
+    "target_profile": {"$ref": "#/$defs/id"},
+    "asset_snapshots": {"type": "array", "items": {"$ref": "#/$defs/selector"}},
+    "overrides": {"type": "object", "additionalProperties": {"$ref": "#/$defs/assetRef"}},
+    "credential_refs": {"type": "array", "items": {"type": "string", "pattern": "^(vault|keyring|env-dev):[A-Za-z0-9][A-Za-z0-9._/-]{0,190}$"}},
+    "scenarios": {"type": "array", "items": {"$ref": "#/$defs/path"}},
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default_execution", "risk_ceiling"],
+      "properties": {
+        "default_execution": {"enum": ["local", "local-offline"]},
+        "risk_ceiling": {"enum": ["read-only", "build", "reversible", "destructive"]}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\).+$"},
+    "assetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "version", "sha256"],
+      "properties": {
+        "asset_id": {"$ref": "#/$defs/id"},
+        "version": {"$ref": "#/$defs/version"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "snapshot_id"],
+      "properties": {
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+        "snapshot_id": {"$ref": "#/$defs/id"},
+        "version": {"$ref": "#/$defs/version"},
+        "channel": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"}
+      },
+      "oneOf": [
+        {"required": ["version"], "not": {"required": ["channel"]}},
+        {"required": ["channel"], "not": {"required": ["version"]}}
+      ]
+    }
+  }
+}

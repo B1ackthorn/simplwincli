@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/processor-diagnostics-v1.schema.json",
+  "title": "Bounded processor diagnostic report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target", "status", "failure", "observations", "transport_factory_attempts", "session_ready", "commands_planned", "commands_attempted"],
+  "properties": {
+    "schema_version": {"const": "simplwin.processor-diagnostics/v1"},
+    "target": {
+      "type": "object", "additionalProperties": false,
+      "required": ["host", "port", "slot"],
+      "properties": {
+        "host": {"type": "string", "minLength": 1, "maxLength": 255},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "slot": {"type": "integer", "minimum": 1, "maximum": 10}
+      }
+    },
+    "status": {"enum": ["complete", "incomplete"]},
+    "failure": {"enum": [null, "authentication_refused", "session_already_owned", "transport_failed", "prompt_failed", "console_failure", "output_limit", "command_timeout", "command_cancelled", "command_disconnected", "command_unavailable"]},
+    "observations": {
+      "type": "array", "maxItems": 5,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["command", "status", "output", "truncated", "duration_ms", "data_available"],
+        "properties": {
+          "command": {"type": "string", "maxLength": 32},
+          "status": {"enum": ["ok", "timeout", "cancelled", "disconnected"]},
+          "output": {"type": "string", "maxLength": 2048},
+          "truncated": {"type": "boolean"},
+          "duration_ms": {"type": "integer", "minimum": 0},
+          "data_available": {
+            "type": "boolean",
+            "description": "False for a non-ok status, an empty reply, or a content-level refusal (usage banner or anchored rejection phrase)."
+          }
+        }
+      }
+    },
+    "transport_factory_attempts": {"type": "integer", "minimum": 0, "maximum": 1},
+    "session_ready": {"type": "boolean"},
+    "commands_planned": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "string"}},
+    "commands_attempted": {"type": "integer", "minimum": 0, "maximum": 5},
+    "program": {
+      "type": "object", "additionalProperties": false,
+      "required": ["command", "status", "output", "truncated"],
+      "description": "Present with either log read: the slot's progcomments, which answers for SIMPL Windows and SIMPL# programs.",
+      "properties": {
+        "command": {"type": "string", "maxLength": 32},
+        "status": {"enum": ["ok", "unavailable", "timeout", "cancelled", "disconnected", "console_failure"]},
+        "output": {"type": "string", "maxLength": 2048},
+        "truncated": {"type": "boolean"}
+      }
+    },
+    "error_log": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "command"],
+      "description": "Present when the error log was asked for: one page of the entries that name the slot, newest last.",
+      "properties": {
+        "status": {"enum": ["ok", "unavailable", "timeout", "cancelled", "disconnected", "console_failure", "output_limit"]},
+        "command": {"enum": [null, "err all", "err"]},
+        "whole": {"type": "boolean", "description": "False when the reply did not end with the processor's count line: the log may be cut off, with newer entries missing."},
+        "entries_read": {"type": "integer", "minimum": 0},
+        "total_matching": {"type": "integer", "minimum": 0},
+        "offset": {"type": "integer", "minimum": 0, "description": "Matching entries skipped, counted from the newest."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+        "next_offset": {"type": ["integer", "null"], "description": "The offset of the next older page, or null at the oldest."},
+        "entries": {
+          "type": "array", "maxItems": 100,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["index", "severity", "text", "truncated"],
+            "properties": {
+              "index": {"type": "integer", "minimum": 0},
+              "severity": {"type": "string", "maxLength": 32},
+              "text": {"type": "string", "maxLength": 1024},
+              "truncated": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "console": {
+      "type": "object", "additionalProperties": false,
+      "required": ["seconds", "lines_seen", "lines_dropped", "lines"],
+      "description": "Present when a console watch was asked for: lines the processor printed unprompted. The processor does not say which program printed a line.",
+      "properties": {
+        "seconds": {"type": "integer", "minimum": 1, "maximum": 30},
+        "lines_seen": {"type": "integer", "minimum": 0},
+        "lines_dropped": {"type": "integer", "minimum": 0},
+        "lines": {
+          "type": "array", "maxItems": 200,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["elapsed_ms", "text", "truncated"],
+            "properties": {
+              "elapsed_ms": {"type": "integer", "minimum": 0},
+              "text": {"type": "string", "maxLength": 512},
+              "truncated": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

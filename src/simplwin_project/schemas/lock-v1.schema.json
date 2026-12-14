@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/lock-v1.schema.json",
+  "title": "SimplWinCLI resolved project lock v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "project_sha256", "target_profile", "snapshots", "assets", "overrides", "sources", "created_utc"],
+  "properties": {
+    "schema_version": {"const": "simplwin.lock/v1"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "project_sha256": {"$ref": "#/$defs/digest"},
+    "target_profile": {"$ref": "#/$defs/id"},
+    "snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "snapshot_id", "version", "sha256"],
+        "properties": {
+          "role": {"type": "string"},
+          "snapshot_id": {"$ref": "#/$defs/id"},
+          "version": {"$ref": "#/$defs/version"},
+          "sha256": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "assets": {"type": "array", "minItems": 0, "items": {"$ref": "#/$defs/assetRef"}},
+    "overrides": {"type": "object", "additionalProperties": {"$ref": "#/$defs/assetRef"}},
+    "sources": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/path"},
+      "additionalProperties": {"$ref": "#/$defs/digest"}
+    },
+    "created_utc": {"type": "string", "format": "date-time", "pattern": "Z$"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\).+$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "assetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "version", "sha256"],
+      "properties": {
+        "asset_id": {"$ref": "#/$defs/id"},
+        "version": {"$ref": "#/$defs/version"},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

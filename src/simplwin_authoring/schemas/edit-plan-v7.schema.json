@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-plan-v7.schema.json",
+  "title": "SimplWinCLI catalog-first SMW edit plan (v7: exact module-pin rebind)",
+  "description": "A one-operation contract that atomically replaces one exact pin binding of one locked SmC=155 user-module instance, with the pin's index, cue and signal type resolved from that module's own content-locked interface rather than from a stock-symbol catalog row.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "expected_lock_sha256",
+    "entrypoint",
+    "expected_source_sha256",
+    "operations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "simplwin.program-edit/v7"
+    },
+    "project_id": {
+      "$ref": "#/$defs/id"
+    },
+    "expected_lock_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "entrypoint": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"
+    },
+    "expected_source_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "expected_semantic_ir_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "$ref": "#/$defs/rebindModulePin"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "signalType": {
+      "enum": [
+        "digital",
+        "analog",
+        "serial"
+      ]
+    },
+    "signalIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "name",
+        "signal_type",
+        "expected_semantic_sha256"
+      ],
+      "properties": {
+        "handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signal_type": {
+          "$ref": "#/$defs/signalType"
+        },
+        "expected_semantic_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "replacementSignal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "handle",
+        "name",
+        "signal_type",
+        "expected_semantic_sha256"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "existing",
+            "create"
+          ]
+        },
+        "handle": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "signal_type": {
+          "$ref": "#/$defs/signalType"
+        },
+        "expected_semantic_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "create"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "handle": {
+                "type": "null"
+              },
+              "expected_semantic_sha256": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "existing"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "handle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "expected_semantic_sha256": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "moduleSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query",
+        "version",
+        "expected_asset_id",
+        "expected_sha256",
+        "expected_interface_sha256"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"
+        },
+        "expected_asset_id": {
+          "$ref": "#/$defs/id"
+        },
+        "expected_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "expected_interface_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "rebindModulePin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "operation_id",
+        "module",
+        "symbol_handle",
+        "parent_handle",
+        "expected_symbol_semantic_sha256",
+        "direction",
+        "pin",
+        "cue",
+        "current_signal",
+        "replacement_signal",
+        "delete_old_signal"
+      ],
+      "properties": {
+        "op": {
+          "const": "rebind-module-pin"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "module": {
+          "$ref": "#/$defs/moduleSelector"
+        },
+        "symbol_handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent_handle": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_symbol_semantic_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "direction": {
+          "enum": [
+            "input",
+            "output"
+          ]
+        },
+        "pin": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "current_signal": {
+          "$ref": "#/$defs/signalIdentity"
+        },
+        "replacement_signal": {
+          "$ref": "#/$defs/replacementSignal"
+        },
+        "delete_old_signal": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": "simplwin.project/v1",
+  "project_id": "example/home-driver/examplehome",
+  "project_type": "home-driver",
+  "entrypoints": [
+    "ExampleHome/ExampleHome.csproj",
+    "ExampleHome/ExampleHome.json",
+    "ExampleHome/IncludeInPkg/Translations/en-US.json",
+    "ExampleHome/IncludeInPkg/UiDefinitions/ExampleHome.xml",
+    "ExampleHome/packages.lock.json",
+    "ExampleHome/src/ExampleHomeDriver.cs",
+    "home-package.json"
+  ],
+  "target_profile": "home-extension/net472",
+  "asset_snapshots": [],
+  "overrides": {
+    "Crestron.DeviceDrivers.ProgramInterface": {
+      "asset_id": "nuget/crestron.devicedrivers.programinterface",
+      "version": "27.0.24",
+      "sha256": "8e9ed596852ad3fe135db942cbd974600cee8373ee362fd9f721f0c2da2fc68d"
+    },
+    "Crestron.SimplSharp.SDK.Library": {
+      "asset_id": "nuget/crestron.simplsharp.sdk.library",
+      "version": "2.21.157",
+      "sha256": "08f092f59ac8a190a8201c837b082710e3ea7c8fc94486d67a223128ef844642"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies": {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies",
+      "version": "1.0.3",
+      "sha256": "141a093f90c7645d101ccd312e6f727781c965540eb92a52280f95411a698441"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies.net472": {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies.net472",
+      "version": "1.0.3",
+      "sha256": "ffa0a5570a39f911399164d0581ffddef99b5e3dfbaa5f220e5ce22969bcf57c"
+    }
+  },
+  "credential_refs": [],
+  "scenarios": [],
+  "policy": {
+    "default_execution": "local",
+    "risk_ceiling": "build"
+  }
+}

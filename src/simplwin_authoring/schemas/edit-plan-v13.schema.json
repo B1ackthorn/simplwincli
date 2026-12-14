@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-plan-v13.schema.json",
+  "title": "SimplWinCLI SIMPL+ wrapper insertion plan",
+  "description": "One ide-only insertion of a fixed, lock-verified SmC=103 SIMPL+ wrapper with total typed wiring and parameter bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "expected_lock_sha256", "entrypoint", "expected_source_sha256", "signals", "operations"],
+  "properties": {
+    "schema_version": {"const": "simplwin.program-edit/v13"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "expected_lock_sha256": {"$ref": "#/$defs/digest"},
+    "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"},
+    "expected_source_sha256": {"$ref": "#/$defs/digest"},
+    "expected_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+    "signals": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/signal"}},
+    "operations": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"$ref": "#/$defs/insertSimplPlusModule"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal_id", "mode", "name", "signal_type", "handle"],
+      "properties": {
+        "signal_id": {"$ref": "#/$defs/id"},
+        "mode": {"enum": ["create", "existing"]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "signal_type": {"enum": ["digital", "analog", "serial"]},
+        "handle": {"type": ["integer", "null"], "minimum": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"mode": {"const": "create"}}},
+          "then": {"properties": {"handle": {"type": "null"}}},
+          "else": {"properties": {"handle": {"type": "integer", "minimum": 1}}}
+        }
+      ]
+    },
+    "bindingMap": {
+      "type": "object",
+      "propertyNames": {"minLength": 1, "maxLength": 512},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 2048}
+    },
+    "parameterMap": {
+      "type": "object",
+      "propertyNames": {"minLength": 1, "maxLength": 512},
+      "additionalProperties": {"type": "string", "maxLength": 2048}
+    },
+    "library": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "container", "sha256"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 256},
+        "container": {"type": "string", "pattern": "^[^/\\\\]+\\.clz$", "maxLength": 256},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query", "version", "expected_asset_id", "expected_usp_sha256", "expected_ush_sha256", "expected_interface_sha256", "simplsharp_library"],
+      "properties": {
+        "query": {"type": "string", "pattern": "^[^/\\\\]+\\.usp$", "maxLength": 512},
+        "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+        "expected_asset_id": {"$ref": "#/$defs/id"},
+        "expected_usp_sha256": {"$ref": "#/$defs/digest"},
+        "expected_ush_sha256": {"$ref": "#/$defs/digest"},
+        "expected_interface_sha256": {"$ref": "#/$defs/digest"},
+        "simplsharp_library": {"$ref": "#/$defs/library"}
+      }
+    },
+    "insertSimplPlusModule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "operation_id", "module", "parent_handle", "comment", "input_bindings", "output_bindings", "parameters"],
+      "properties": {
+        "op": {"const": "insert-simplplus-module"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "module": {"$ref": "#/$defs/selector"},
+        "parent_handle": {"type": "integer", "minimum": 1},
+        "comment": {"type": "string", "maxLength": 2048},
+        "input_bindings": {"$ref": "#/$defs/bindingMap"},
+        "output_bindings": {"$ref": "#/$defs/bindingMap"},
+        "parameters": {"$ref": "#/$defs/parameterMap"}
+      }
+    }
+  }
+}

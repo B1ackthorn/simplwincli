@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/room-template-map-v1.schema.json",
+  "title": "simplwin.room-template-map/v1",
+  "description": "One room template (logic subtrees and Ethernet devices of the target program or of an explicitly supplied donor .smw) and the per-instance values that stamp it N times. Cresnet/IR port assignments and EISC join offsets are not part of v1 and are refused by name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "template",
+    "instances"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "simplwin.room-template-map/v1"
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "room_name",
+        "logic_subtrees",
+        "ethernet_devices",
+        "module_parameters",
+        "unmatched_signals",
+        "invariant_parameters",
+        "placeholders",
+        "uniqueness_domains",
+        "shared_signals"
+      ],
+      "properties": {
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "target"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "label"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "donor"
+                },
+                "label": {
+                  "$ref": "#/$defs/smw_filename"
+                }
+              }
+            }
+          ]
+        },
+        "room_name": {
+          "$ref": "#/$defs/line"
+        },
+        "logic_subtrees": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "donor_symbol_handle",
+              "parent_handle"
+            ],
+            "properties": {
+              "donor_symbol_handle": {
+                "$ref": "#/$defs/handle"
+              },
+              "parent_handle": {
+                "$ref": "#/$defs/handle"
+              }
+            }
+          }
+        },
+        "ethernet_devices": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "donor_symbol_handle",
+              "donor_ip_id",
+              "model"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/key"
+              },
+              "donor_symbol_handle": {
+                "$ref": "#/$defs/handle"
+              },
+              "donor_ip_id": {
+                "$ref": "#/$defs/ip_id"
+              },
+              "model": {
+                "$ref": "#/$defs/line"
+              }
+            }
+          }
+        },
+        "module_parameters": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "donor_symbol_handle",
+              "parameter",
+              "domain"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/key"
+              },
+              "donor_symbol_handle": {
+                "$ref": "#/$defs/handle"
+              },
+              "parameter": {
+                "$ref": "#/$defs/handle"
+              },
+              "domain": {
+                "enum": [
+                  "text-literal",
+                  "ipv4-address-literal",
+                  "tcp-port-literal",
+                  "byte-sequence-literal",
+                  "constant-literal"
+                ]
+              },
+              "allow_duplicates": {
+                "type": "boolean",
+                "description": "Instances may share a value; by default every instance's value must differ from every other instance's and from the same module parameter elsewhere in the target."
+              }
+            }
+          },
+          "description": "Parameters mapped per instance: a logic SmC=155 module parameter (edit-plan/v12 domains, typed by its locked interface cue) a SIMPL+ SmC=103 STRING_PARAMETER (text or IPv4 domain, typed by the module's locked .ush), or a fixed-profile device-symbol parameter (constant-literal, typed by the locked device-symbol catalog)."
+        },
+        "unmatched_signals": {
+          "description": "A signal the template drives that no rename rule matches: 'shared' keeps its name (a second driver is refused); 'refuse' fails the map. Signals the template only reads are never renamed by rules: they stay shared unless an instance binds them.",
+          "enum": [
+            "shared",
+            "refuse"
+          ]
+        },
+        "invariant_parameters": {
+          "description": "Every parameter of every parameter-bearing template symbol that is not mapped per instance must be listed here, parameter by parameter; it is copied unchanged into every instance and listed in the result.",
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "donor_symbol_handle",
+              "parameters"
+            ],
+            "properties": {
+              "donor_symbol_handle": {
+                "$ref": "#/$defs/handle"
+              },
+              "parameters": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 512,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/handle"
+                }
+              }
+            }
+          }
+        },
+        "placeholders": {
+          "description": "Template signals each instance may deliberately leave undriven or without a destination. Listed per instance in the result.",
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "uniqueness_domains": {
+          "description": "Mapped keys whose values share one ID space across keys and module versions. Every value in a domain must differ from every other instance's and key's value and from the same parameter of any same-family module in the target, compared case- and whitespace-insensitively. A key in no domain is its own domain unless it allows duplicates.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "keys"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/key"
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              }
+            }
+          }
+        },
+        "shared_signals": {
+          "description": "Template signals the room only reads that every instance shares with the target as they are (e.g. a system-initialised flag). Every other non-commented signal the template only reads must be bound per instance; there is no blanket.",
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instance_id",
+          "room_name",
+          "rename_rules",
+          "devices",
+          "parameters",
+          "signal_bindings"
+        ],
+        "properties": {
+          "instance_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "room_name": {
+            "$ref": "#/$defs/line"
+          },
+          "rename_rules": {
+            "description": "Ordered; the first rule that matches renames a signal the template drives, or a symbol comment. 'prefix' matches the start of the name (after any leading '//'), case-insensitively; 'substring' replaces every case-insensitive occurrence. The room name is replaced in comments as a whole token.",
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "prefix",
+                    "substring"
+                  ]
+                },
+                "from": {
+                  "$ref": "#/$defs/line"
+                },
+                "to": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              }
+            }
+          },
+          "devices": {
+            "type": "object",
+            "maxProperties": 64,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ip_id",
+                "name",
+                "address"
+              ],
+              "properties": {
+                "ip_id": {
+                  "$ref": "#/$defs/ip_id"
+                },
+                "name": {
+                  "$ref": "#/$defs/line"
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
+                },
+                "panel_project": {
+                  "description": "Target panel-project paths for this device's VTP record (null clears a field). Required when a donor-sourced device carries panel-project files.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "vtp_file",
+                    "sgd_file"
+                  ],
+                  "properties": {
+                    "vtp_file": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/$defs/line"
+                        }
+                      ]
+                    },
+                    "sgd_file": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/$defs/line"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "parameters": {
+            "type": "object",
+            "maxProperties": 256,
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "literal"
+                  ],
+                  "properties": {
+                    "literal": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bytes_hex"
+                  ],
+                  "properties": {
+                    "bytes_hex": {
+                      "type": "string",
+                      "maxLength": 256
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "signal_bindings": {
+            "description": "Template signal name -> existing target signal name, for this instance. A bound input must be driven in the target unless it is a placeholder.",
+            "type": "object",
+            "maxProperties": 4096,
+            "additionalProperties": {
+              "$ref": "#/$defs/line"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "handle": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ip_id": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{2}$"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^\\r\\n\\u0000]*$"
+    },
+    "smw_filename": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 255,
+      "pattern": "^[^/\\\\\\r\\n\\u0000]+\\.[sS][mM][wW]$"
+    }
+  }
+}

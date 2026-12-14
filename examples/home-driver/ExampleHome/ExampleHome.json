@@ -1,0 +1,67 @@
+{
+  "CrestronSerialDeviceApi": {
+    "GeneralInformation": {
+      "DeviceType": "Extension Devices",
+      "Manufacturer": "Example",
+      "BaseModel": "Example Home",
+      "VersionDate": "2026-01-01 00:00:00.000",
+      "DriverVersion": "1.0.0.0",
+      "SdkVersion": "27.0.24",
+      "Description": "A synthetic extension driver with one status tile and one command.",
+      "Guid": "5d0f2c5e-9b1a-4c0e-8f3a-2f6f1c7a9b10",
+      "SupportedSeries": [
+        "Example"
+      ],
+      "SupportedModels": [
+        "Example Home"
+      ],
+      "DependencyGroup": "",
+      "Developer": {
+        "Name": "Example",
+        "Contact": "",
+        "Phone": "",
+        "Email": "",
+        "Address": "",
+        "Website": ""
+      },
+      "ExtensionDeviceData": {
+        "IsExtensionDevice": true,
+        "IsMediaDevice": false,
+        "IsMediaSource": false
+      }
+    },
+    "Api": {
+      "Communication": {
+        "CommunicationType": 5,
+        "Protocol": -1,
+        "Baud": -1,
+        "Parity": -1,
+        "HwHandshake": -1,
+        "SwHandshake": -1,
+        "DataBits": 0,
+        "StopBits": -1,
+        "Port": 80,
+        "EnableAutoPolling": true,
+        "EnableAutoReconnect": false,
+        "TimeBetweenCommands": 250,
+        "ResponseTimeout": 3000,
+        "WaitForResponse": false,
+        "IpProtocol": 0,
+        "IsUserAdjustable": false,
+        "IsSecure": false,
+        "UserAdjustableProperties": [],
+        "DeviceId": 0,
+        "Authentication": {
+          "Type": "None",
+          "Required": false
+        }
+      }
+    },
+    "DeviceSupport": {},
+    "DeviceSupport2": [],
+    "UserAttributes": [],
+    "Dependencies": [
+      ""
+    ]
+  }
+}

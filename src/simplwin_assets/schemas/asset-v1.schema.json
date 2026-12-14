@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/asset-v1.schema.json",
+  "title": "SimplWinCLI immutable asset descriptor v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "asset_id", "version", "kind", "logical_path", "content", "source", "license", "media_type", "compatibility", "metadata", "created_utc"],
+  "properties": {
+    "schema_version": {"const": "simplwin.asset/v1"},
+    "asset_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+    "kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+    "logical_path": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\).+$"},
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "size"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "size": {"type": "integer", "minimum": 0}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {"uri": {"type": "string", "minLength": 1, "maxLength": 2048}}
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "distribution"],
+      "properties": {
+        "class": {"enum": ["public", "organization-licensed", "machine-restricted", "metadata-only"]},
+        "distribution": {"enum": ["full-mirror", "server-only", "metadata-only"]}
+      }
+    },
+    "media_type": {"type": "string", "minLength": 1, "maxLength": 255},
+    "compatibility": {"$ref": "#/$defs/stringMap"},
+    "metadata": {"$ref": "#/$defs/stringMap"},
+    "created_utc": {"type": "string", "format": "date-time", "pattern": "Z$"}
+  },
+  "$defs": {
+    "stringMap": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "maxLength": 2048}
+    }
+  }
+}

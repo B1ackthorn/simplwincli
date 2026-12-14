@@ -1,0 +1,147 @@
+{
+  "schema_version": "simplwin.record-relations-catalog/v1",
+  "source_candidate_document_sha256": "a85f6ce5e11070fde55ea9332d279511c9ef884baeb78cc978e13d68560d4508",
+  "source_candidate_document_bytes": 5697,
+  "source_report_digest_sha256": "6cf3b8a0b29fb03bcadaab4e158c3d284d36bb973e42aebd73232cd99a6194a0",
+  "index_content_sha256": "5d96f1ccbc551c0754cfd6fea251192e3a72eb78a6ec5c7dab754654a93a8748",
+  "rows": [
+    {
+      "family": 3,
+      "inputs": [1, 2],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 16,
+      "holdout_observations": 39,
+      "input_status": "PROVEN_DISCRIMINATING",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1, 2],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "136d924d5f867aa1cc8926b8716ed4f6c8e95147b1ab0bbc581f726d54330d28",
+        "1f9abba1a2f4b61e3d19cf1b770a5f39e292d5bdc5c9c479522079a6a24fe58c",
+        "4e50973458861bb8e642da32184254520960fb8d4c44bc09933e53046519f320",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "85a779278feb91aa3b50c6379b44eb09dce57b10f0c10178d8e94ff64b13e57b",
+        "9146aa7a09f2c6c1571f2f59eda015cd6c6d77bbc3e756fcf578c1fdbc955bc9",
+        "9c2ac66a5658d2e362809b84f73793a29d46ad5b91d380c5947c7fd02d6c44d3",
+        "d170d022d4e15f9316d1f306583f842151f86e3c980f077c5aa56d95214ddb58",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37",
+        "ee543bc4bd73184070a137f54c5b09ea6d76003ed5db113cbe7fd3b0002daadd",
+        "f88c07d239bf35e38098d716b69e7612592e0d2f4e71b245d2d8ae4225286cc4",
+        "fa5d9c4cd80b8a935482a3fc32c19c075faf24ac5d4d35bf6c378d4bf49f5519"
+      ]
+    },
+    {
+      "family": 3,
+      "inputs": [1, 2, 3],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 3,
+      "holdout_observations": 32,
+      "input_status": "PROVEN_DISCRIMINATING",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1, 2, 3],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ]
+    },
+    {
+      "family": 3,
+      "inputs": [1, 2, 3, 4],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 5,
+      "holdout_observations": 31,
+      "input_status": "PROVEN_DISCRIMINATING",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1, 2, 3, 4],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "19943ca5ff159bdd8bd161ae0fb6e04132214c665e4f150bb382452bb6ff91bf",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "91de678f8b3ccabfc88ac04f4d2fc62e96754fd3cf514410898ae4d1e7a45ca4",
+        "d10e1849066ba889125fb9dc12533d83d15ddc556a3473ef2ba8419959efe1de",
+        "d5059ee1628ebf5da6dfbc6b6f3926ddd7dfc72a1134dc7c32b807f9874a4cbb",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ]
+    },
+    {
+      "family": 4,
+      "inputs": [1],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 4,
+      "holdout_observations": 31,
+      "input_status": "DEGENERATE_SINGLE_PIN",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "NOT_APPLICABLE",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "6adb94b8ff5991427325a4bdc2129e28f7d1a646d139bac0e89c4d6547ad2c0b",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ]
+    },
+    {
+      "family": 56,
+      "inputs": [1, 2],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 8,
+      "holdout_observations": 58,
+      "input_status": "PROVEN_DISCRIMINATING",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "DECLARED_PIN_ASCENDING",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1, 2],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "1d443371d4672fcdb15cc764b5f0d0a632f619fc20198bcced4593612bb49ae5",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "8875e57cde86d0c1ed63f5a7dc0cffd989619b087b7464e898af82c5725bd27e",
+        "b8a17f9d5d49b71a7e530a0a5cc23a4681a776911f798bf30c11b09fe73c9ebe",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ]
+    },
+    {
+      "family": 205,
+      "inputs": [1],
+      "outputs": [1],
+      "parameters": [],
+      "discovery_observations": 12,
+      "holdout_observations": 31,
+      "input_status": "DEGENERATE_SINGLE_PIN",
+      "output_status": "DEGENERATE_SINGLE_PIN",
+      "input_pin_order_rule": "NOT_APPLICABLE",
+      "output_pin_order_rule": "NOT_APPLICABLE",
+      "input_pin_order": [1],
+      "output_pin_order": [1],
+      "cell_status": "PROVEN_FOR_PROMOTION_EVIDENCE",
+      "evidence_identities": [
+        "211224ca41cac6319df65c8830834a91ad7759bc6ad4dc3287fb57e7960f96d1",
+        "371536036fd17a1f36382972494aedab2027d89bf387420cdd95c9dfbdec4a22",
+        "6747faed608f3969f73467d1c8a120a15d7e4ff00ad470ba44e964483e852639",
+        "8204341dac83d00eb270177538a3f7a567cb3b5b0b3050a3d14893dbe4c0c1de",
+        "85a779278feb91aa3b50c6379b44eb09dce57b10f0c10178d8e94ff64b13e57b",
+        "b04e4719842829450cc5cc7b8bcbc32a1119c7b7f0efe0a4e1048cef7062cfbd",
+        "b311a8349c55bdef81acb723e48d888bb921692602bf119dcdaa1524ecda87d9",
+        "e74565ca099f8cb5ef36ecb1ebf6ed594fd86727726440e2a3883d672a215c37"
+      ]
+    }
+  ]
+}

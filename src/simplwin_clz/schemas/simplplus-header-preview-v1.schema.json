@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplplus-header-preview-v1.json",
+  "title": "Emulated SIMPL+ generated-header preview v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "refusal_code",
+    "assembly_set_sha256",
+    "emulation",
+    "assemblies",
+    "safety",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplplus-header-preview/v1"},
+    "success": {"type": "boolean"},
+    "refusal_code": {
+      "type": ["string", "null"],
+      "enum": [null, "SPLUS-HEADER-INPUT", "SPLUS-HEADER-METADATA"]
+    },
+    "assembly_set_sha256": {"$ref": "#/$defs/digest"},
+    "emulation": {"$ref": "#/$defs/emulation"},
+    "assemblies": {"type": "array", "maxItems": 256, "items": {"type": "object"}},
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "safe",
+        "refusal_code",
+        "would_refuse_packaging",
+        "collision_count",
+        "hierarchical_static_field_count"
+      ],
+      "properties": {
+        "safe": {"type": "boolean"},
+        "refusal_code": {
+          "type": ["string", "null"],
+          "enum": [
+            null,
+            "SPLUS-ASSEMBLY-INPUT",
+            "SPLUS-ASSEMBLY-METADATA",
+            "SPLUS-ASSEMBLY-FIELD-TYPE",
+            "SPLUS-ASSEMBLY-UNSAFE"
+          ]
+        },
+        "would_refuse_packaging": {"type": "boolean"},
+        "collision_count": {"type": "integer", "minimum": 0},
+        "hierarchical_static_field_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "errors": {"type": "array", "items": {"type": "object"}},
+    "header": {"type": "string"},
+    "header_sha256": {"$ref": "#/$defs/digest"},
+    "header_line_count": {"type": "integer", "minimum": 1},
+    "declarations": {"type": "array", "items": {"$ref": "#/$defs/declaration"}},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rendered_member_kinds",
+        "not_rendered",
+        "type_count",
+        "field_count",
+        "method_count",
+        "unsupported_member_count",
+        "unsupported_type_count"
+      ],
+      "properties": {
+        "rendered_member_kinds": {"type": "array", "items": {"type": "string"}},
+        "not_rendered": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "property_rows",
+            "event_rows",
+            "special_name_methods",
+            "delegate_types",
+            "generic_types"
+          ],
+          "properties": {
+            "property_rows": {"type": "integer", "minimum": 0},
+            "event_rows": {"type": "integer", "minimum": 0},
+            "special_name_methods": {"type": "integer", "minimum": 0},
+            "delegate_types": {"type": "integer", "minimum": 0},
+            "generic_types": {"type": "integer", "minimum": 0}
+          }
+        },
+        "type_count": {"type": "integer", "minimum": 0},
+        "field_count": {"type": "integer", "minimum": 0},
+        "method_count": {"type": "integer", "minimum": 0},
+        "unsupported_member_count": {"type": "integer", "minimum": 0},
+        "unsupported_type_count": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"success": {"const": true}}, "required": ["success"]},
+      "then": {
+        "required": [
+          "header",
+          "header_sha256",
+          "header_line_count",
+          "declarations",
+          "findings",
+          "coverage"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {"required": ["header"]},
+            {"required": ["header_sha256"]},
+            {"required": ["declarations"]},
+            {"required": ["findings"]},
+            {"required": ["coverage"]}
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "emulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "kind", "claim", "conventions", "unproven"],
+      "properties": {
+        "model": {"const": "simplwin.simplplus-header-emulation/v1"},
+        "kind": {"const": "emulated"},
+        "claim": {"type": "string"},
+        "conventions": {"type": "array", "items": {"type": "string"}},
+        "unproven": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assembly",
+        "assembly_name",
+        "assembly_file",
+        "namespace",
+        "full_name",
+        "kind",
+        "visibility",
+        "metadata_token",
+        "header_line",
+        "finding_ids",
+        "members"
+      ],
+      "properties": {
+        "assembly": {"type": "string"},
+        "assembly_name": {"type": "string"},
+        "assembly_file": {"type": "string"},
+        "namespace": {"type": "string"},
+        "full_name": {"type": "string"},
+        "kind": {
+          "type": "string",
+          "enum": ["class", "interface", "enum", "value-type", "delegate"]
+        },
+        "visibility": {"type": "string"},
+        "metadata_token": {"type": "string", "pattern": "^0x02[0-9a-f]{6}$"},
+        "header_line": {"type": "integer", "minimum": 1},
+        "finding_ids": {"type": "array", "items": {"type": "string"}},
+        "members": {"type": "array", "items": {"$ref": "#/$defs/member"}}
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "key",
+        "name",
+        "metadata_token",
+        "static",
+        "access",
+        "rendered",
+        "declaration",
+        "header_line",
+        "reason",
+        "finding_ids"
+      ],
+      "properties": {
+        "kind": {"type": "string", "enum": ["field", "method"]},
+        "key": {"type": "string"},
+        "name": {"type": "string"},
+        "metadata_token": {"type": "string", "pattern": "^0x0[46][0-9a-f]{6}$"},
+        "static": {"type": "boolean"},
+        "access": {"type": "string"},
+        "rendered": {"type": "boolean"},
+        "declaration": {"type": ["string", "null"]},
+        "header_line": {"type": "integer", "minimum": 1},
+        "reason": {"type": ["string", "null"]},
+        "finding_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "rule", "refusal_code", "reason", "declarations"],
+      "properties": {
+        "id": {"type": "string"},
+        "rule": {
+          "type": "string",
+          "enum": ["type_name_collision", "hierarchical_static_field"]
+        },
+        "refusal_code": {"const": "SPLUS-ASSEMBLY-UNSAFE"},
+        "reason": {"type": "string"},
+        "declarations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["assembly", "full_name", "header_line"],
+            "properties": {
+              "assembly": {"type": "string"},
+              "full_name": {"type": "string"},
+              "header_line": {"type": "integer", "minimum": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

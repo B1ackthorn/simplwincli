@@ -1,0 +1,61 @@
+{
+  "schema_version": "simplwin.lock/v1",
+  "project_id": "example/home-driver/examplehome",
+  "project_sha256": "35c9911afedb4c4b3ab9ba8f28a9d6671ed8bc60894411d931a34f1b7708adae",
+  "target_profile": "home-extension/net472",
+  "snapshots": [],
+  "assets": [
+    {
+      "asset_id": "nuget/crestron.devicedrivers.programinterface",
+      "version": "27.0.24",
+      "sha256": "8e9ed596852ad3fe135db942cbd974600cee8373ee362fd9f721f0c2da2fc68d"
+    },
+    {
+      "asset_id": "nuget/crestron.simplsharp.sdk.library",
+      "version": "2.21.157",
+      "sha256": "08f092f59ac8a190a8201c837b082710e3ea7c8fc94486d67a223128ef844642"
+    },
+    {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies",
+      "version": "1.0.3",
+      "sha256": "141a093f90c7645d101ccd312e6f727781c965540eb92a52280f95411a698441"
+    },
+    {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies.net472",
+      "version": "1.0.3",
+      "sha256": "ffa0a5570a39f911399164d0581ffddef99b5e3dfbaa5f220e5ce22969bcf57c"
+    }
+  ],
+  "overrides": {
+    "Crestron.DeviceDrivers.ProgramInterface": {
+      "asset_id": "nuget/crestron.devicedrivers.programinterface",
+      "version": "27.0.24",
+      "sha256": "8e9ed596852ad3fe135db942cbd974600cee8373ee362fd9f721f0c2da2fc68d"
+    },
+    "Crestron.SimplSharp.SDK.Library": {
+      "asset_id": "nuget/crestron.simplsharp.sdk.library",
+      "version": "2.21.157",
+      "sha256": "08f092f59ac8a190a8201c837b082710e3ea7c8fc94486d67a223128ef844642"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies": {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies",
+      "version": "1.0.3",
+      "sha256": "141a093f90c7645d101ccd312e6f727781c965540eb92a52280f95411a698441"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies.net472": {
+      "asset_id": "nuget/microsoft.netframework.referenceassemblies.net472",
+      "version": "1.0.3",
+      "sha256": "ffa0a5570a39f911399164d0581ffddef99b5e3dfbaa5f220e5ce22969bcf57c"
+    }
+  },
+  "sources": {
+    "ExampleHome/ExampleHome.csproj": "95a22152b2fd07273c322e34696dbbfc98cc20e331a6c2c2f62b8fcef95b92fa",
+    "ExampleHome/ExampleHome.json": "4b27317220ce1d9c0d2557d4ac80a6ffe04575abf40b60348d12fd1cf5294d58",
+    "ExampleHome/IncludeInPkg/Translations/en-US.json": "ee297c4b6a88b920bb4d5bc3b036f72785c03138e188d76727569e4f08665e30",
+    "ExampleHome/IncludeInPkg/UiDefinitions/ExampleHome.xml": "fe3eec496e45527bb77899e5a3b1306abc5fee058304019b39cb8f2114a82c4e",
+    "ExampleHome/packages.lock.json": "124a7843aa43064e0e56ca253fab2194d1b3afd7f3d46dbdf6ebc4ceedba8ca8",
+    "ExampleHome/src/ExampleHomeDriver.cs": "ab0374697388e31277771cc8731db244c8236f0bb0c43ea851085bb1d03b26ae",
+    "home-package.json": "69e6f6ffb7de85b1e41dc904db3b6fe33fc57915c0fbfa73aa60687e8e1fcacd"
+  },
+  "created_utc": "2000-01-01T00:00:00Z"
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplsharp-cpz-profile-v2.json",
+  "title": "Locked SIMPL# Pro CPZ package profile with compile references",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target_profile", "program_version", "compiled_on", "sdk_version", "members", "compile_references"],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplsharp-cpz-profile/v2"},
+    "target_profile": {"$ref": "#/$defs/id"},
+    "program_version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "compiled_on": {"type": "string", "format": "date-time"},
+    "sdk_version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {"$ref": "#/$defs/member"}
+    },
+    "compile_references": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/member"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "asset_id", "version", "sha256"],
+      "properties": {
+        "filename": {"type": "string", "pattern": "^[^/\\\\]+$"},
+        "asset_id": {"$ref": "#/$defs/id"},
+        "version": {"$ref": "#/$defs/version"},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

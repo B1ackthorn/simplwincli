@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplplus-header-diff-v1.json",
+  "title": "Emulated SIMPL+ header preview upgrade diff v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "refusal_code",
+    "emulation",
+    "baseline",
+    "upgrade",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplplus-header-diff/v1"},
+    "success": {"type": "boolean"},
+    "refusal_code": {
+      "type": ["string", "null"],
+      "enum": [null, "SPLUS-HEADER-DIFF-INPUT"]
+    },
+    "emulation": {"$ref": "#/$defs/emulation"},
+    "baseline": {"$ref": "#/$defs/side"},
+    "upgrade": {"$ref": "#/$defs/side"},
+    "errors": {"type": "array", "items": {"type": "object"}},
+    "identical_header": {"type": "boolean"},
+    "header_diff": {"type": "array", "items": {"type": "string"}},
+    "semantic_diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assemblies", "types", "counts"],
+      "properties": {
+        "assemblies": {"type": "object"},
+        "types": {"type": "object"},
+        "counts": {"type": "object"}
+      }
+    },
+    "finding_diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["introduced", "resolved", "unchanged_count", "counts"],
+      "properties": {
+        "introduced": {"type": "array", "items": {"type": "object"}},
+        "resolved": {"type": "array", "items": {"type": "object"}},
+        "unchanged_count": {"type": "integer", "minimum": 0},
+        "counts": {"type": "object"}
+      }
+    },
+    "upgrade_verdict": {
+      "type": "string",
+      "enum": ["unchanged", "changed", "safety-regression", "safety-repair"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"success": {"const": true}}, "required": ["success"]},
+      "then": {
+        "required": [
+          "identical_header",
+          "header_diff",
+          "semantic_diff",
+          "finding_diff",
+          "upgrade_verdict"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {"required": ["header_diff"]},
+            {"required": ["semantic_diff"]},
+            {"required": ["finding_diff"]},
+            {"required": ["upgrade_verdict"]}
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "emulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "kind", "claim", "conventions", "unproven"],
+      "properties": {
+        "model": {"const": "simplwin.simplplus-header-emulation/v1"},
+        "kind": {"const": "emulated"},
+        "claim": {"type": "string"},
+        "conventions": {"type": "array", "items": {"type": "string"}},
+        "unproven": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assembly_set_sha256",
+        "header_sha256",
+        "refusal_code",
+        "safe",
+        "safety_refusal_code",
+        "assemblies"
+      ],
+      "properties": {
+        "assembly_set_sha256": {"$ref": "#/$defs/digest"},
+        "header_sha256": {"type": ["string", "null"]},
+        "refusal_code": {"type": ["string", "null"]},
+        "safe": {"type": "boolean"},
+        "safety_refusal_code": {"type": ["string", "null"]},
+        "assemblies": {"type": "array", "items": {"type": "object"}}
+      }
+    }
+  }
+}

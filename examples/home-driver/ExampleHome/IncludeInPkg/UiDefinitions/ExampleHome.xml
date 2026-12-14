@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<uidefinition>
+  <version ver="3.0" />
+  <tile icon="#icGenericRegular" status="{status}" showinhomepage="#true" showinroompage="#true" navigation="show:MainPage" />
+  <layouts>
+    <layout id="MainPage" title="^MainTitle" isdefaultlayout="#true">
+      <controls>
+        <controlgroup>
+          <textdisplay id="statusText" title="^StatusLabel" line1label="{status}" />
+          <textdisplay id="countText" title="^CountLabel" line1label="{count}" />
+          <button id="refreshButton" label="^RefreshLabel" action="command:Refresh" />
+        </controlgroup>
+      </controls>
+    </layout>
+  </layouts>
+  <alerts />
+</uidefinition>

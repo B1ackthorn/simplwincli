@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-import-receipt-v1.schema.json",
+  "title": "Home package import-folder handoff receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan_sha256", "target", "package", "status", "failure", "host_key", "steps", "remote", "upload_bytes_sent", "claims", "not_performed", "transport_factory_attempts"],
+  "properties": {
+    "schema_version": {"const": "simplwin.home-import-receipt/v1"},
+    "plan_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "target": {
+      "type": "object", "additionalProperties": false, "required": ["host", "port"],
+      "properties": {"host": {"type": "string", "maxLength": 253}, "port": {"type": "integer", "minimum": 1, "maximum": 65535}}
+    },
+    "package": {
+      "type": "object", "additionalProperties": false, "required": ["sha256", "bytes"],
+      "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer", "minimum": 1}}
+    },
+    "status": {"enum": ["handed-off", "refused", "failed", "uncertain"]},
+    "failure": {"enum": [null, "authentication_refused", "session_already_owned", "connection_blocked", "transport_failed", "sftp_unavailable", "import_directory_absent", "import_directory_permission_denied", "import_directory_unavailable", "import_directory_not_directory", "destination_occupied", "staging_name_occupied", "remote_state_unreadable", "transport_lost", "deadline_exceeded", "upload_refused", "staging_size_mismatch", "readback_mismatch", "readback_refused", "rename_refused", "handoff_reply_lost"]},
+    "host_key": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["type", "sha256"],
+      "properties": {"type": {"type": "string"}, "sha256": {"type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"}}
+    },
+    "steps": {
+      "type": "array", "maxItems": 32,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["step", "outcome"],
+        "properties": {"step": {"type": "string", "maxLength": 32}, "outcome": {"type": "string", "maxLength": 32}}
+      }
+    },
+    "remote": {
+      "type": "object", "additionalProperties": false,
+      "required": ["staging_path", "destination_path", "staging", "destination", "destination_observation"],
+      "properties": {
+        "staging_path": {"type": "string", "pattern": "^/user/simplwin-home-[0-9a-f]{16}-[0-9a-f]{8}\\.partial$"},
+        "destination_path": {"type": "string", "pattern": "^/user/ThirdPartyDrivers/Import/[A-Za-z][A-Za-z0-9_.]*\\.pkg$"},
+        "staging": {"enum": ["not-created", "created", "verified", "removed", "left-behind", "unknown", "renamed"]},
+        "destination": {"enum": ["untouched", "preserved-existing", "handed-off", "unknown"]},
+        "destination_observation": {"enum": ["not-observed", "present-exact-size", "present-size-differs", "absent-possibly-consumed"]}
+      }
+    },
+    "upload_bytes_sent": {"type": "integer", "minimum": 0},
+    "claims": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file_handoff", "catalog_import", "driver_activation", "running_version", "rollback"],
+      "properties": {
+        "file_handoff": {"enum": ["complete", "not-complete", "uncertain"]},
+        "catalog_import": {"const": "not-claimed"},
+        "driver_activation": {"const": "not-performed"},
+        "running_version": {"const": "not-observed"},
+        "rollback": {"const": "not-performed"}
+      }
+    },
+    "not_performed": {"type": "array", "items": {"type": "string"}, "contains": {"const": "reboot"}},
+    "remaining_gates": {"type": "array", "items": {"type": "string"}},
+    "transport_factory_attempts": {"type": "integer", "minimum": 0, "maximum": 1}
+  }
+}

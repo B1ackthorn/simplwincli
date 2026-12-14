@@ -1,0 +1,137 @@
+{
+ "artifacts": [
+  {
+   "bytes": 17408,
+   "relative_path": "ExampleHome.dll",
+   "sha256": "f8a010ab691836db9ac0e894da239eaaa468fb406ea928d58928c3fd22ddcabc"
+  },
+  {
+   "bytes": 4676222,
+   "relative_path": "ExampleHome.pkg",
+   "sha256": "7e270c1903aea791a99b04647d0e0a7a4a34573c88b6bca06f5f5f2d3d4f428a"
+  }
+ ],
+ "compiler": {
+  "engine": "dotnet-msbuild",
+  "host_dependencies_target": "Build/net472",
+  "project_references": "disabled-for-root",
+  "target": "Compile",
+  "vendor_package_targets_executed": false
+ },
+ "dependencies": {
+  "materialized_assets": [
+   {
+    "asset_id": "example/examplehome/core/crestron-core-1.4.1.zip",
+    "sha256": "b0c93e0c0e1db51e904d96c80907180489a48e2030103dcb04fcfd836bdf8d49",
+    "target_path": "example-core/packaged-core/crestron-core-1.4.1.zip",
+    "version": "1.4.1"
+   }
+  ],
+  "nuget_packages": [
+   {
+    "asset_id": "example/examplehome/nuget/microsoft.netframework.referenceassemblies.1.0.3.nupkg",
+    "package_id": "microsoft.netframework.referenceassemblies",
+    "package_version": "1.0.3",
+    "sha256": "d7526389ea3520ce13eaae194bea48ffc6becbb4f1df39713c495a1163d9ec15",
+    "version": "1.0.3"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/microsoft.netframework.referenceassemblies.net472.1.0.3.nupkg",
+    "package_id": "microsoft.netframework.referenceassemblies.net472",
+    "package_version": "1.0.3",
+    "sha256": "1b37be064ce5546d636d6cc896bb258546febf1ca5c966b573080f3450a7fd8d",
+    "version": "1.0.3"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/netstandard.library.2.0.3.nupkg",
+    "package_id": "netstandard.library",
+    "package_version": "2.0.3",
+    "sha256": "e8c3366721a042cfb21a20b9f76da5f2613655db7bea91d244ed6d89a257ae33",
+    "version": "2.0.3"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/microsoft.netcore.platforms.1.1.0.nupkg",
+    "package_id": "microsoft.netcore.platforms",
+    "package_version": "1.1.0",
+    "sha256": "65b7693d0ff0ce94d90c5bd9999fcc0099c15a88d92fd084527068295a908656",
+    "version": "1.1.0"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/crestron.simplsharp.sdk.library.2.21.157.nupkg",
+    "package_id": "crestron.simplsharp.sdk.library",
+    "package_version": "2.21.157",
+    "sha256": "8da555209901e1f39fdae7ac61389efe69f97f35abb664882d5ed36f1f353aca",
+    "version": "2.21.157"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/bouncycastle.cryptography.2.4.0.nupkg",
+    "package_id": "bouncycastle.cryptography",
+    "package_version": "2.4.0",
+    "sha256": "20475aa68cb628cb72d6b5d2b5ba707a3f2598ebc823398539a10790cbca69d8",
+    "version": "2.4.0"
+   },
+   {
+    "asset_id": "example/examplehome/nuget/crestron.devicedrivers.programinterface.27.0.24.nupkg",
+    "package_id": "crestron.devicedrivers.programinterface",
+    "package_version": "27.0.24",
+    "sha256": "7bfef57ab4f6de4b574e5559c07048d17526f200729764a8a6f9b02a5f88b953",
+    "version": "27.0.24"
+   }
+  ]
+ },
+ "package": {
+  "bytes": 4676222,
+  "dat_generation": "locked-existing-carriage",
+  "member_hashes": {
+   "BouncyCastle.Cryptography.dll": "2ceaec1bd32bb01dcca92a16d7107d6c2a742060666858c11b3b8aafacf8a4b4",
+   "ExampleCore.CrestronLoader.exe": "a0bfabc61bc37913d1559108df461f5afc971629d29b71466a808442492f9fc1",
+   "ExampleCore.Ota.dll": "678787d3de17604cda33e03be9fcfc559102ce6058ed89854f0c44de542b9540",
+   "ExampleHome.dat": "8eb09750580ae3ac4100b65de538381f39f3cc50c318e112c73012e16b569bbc",
+   "ExampleHome.dll": "f8a010ab691836db9ac0e894da239eaaa468fb406ea928d58928c3fd22ddcabc",
+   "core/ExampleCore.Bcl.dll": "f953b1ce16b165c92055ec9f7d53719bbd3a0eaca4b97cb6a69148f24bae2fd8",
+   "core/ExampleCore.Crestron.dll": "1d20953974db722a5f6028462becb898ef075b2d1f689f6a4b05f332e9cb8c00",
+   "core/ExampleCore.dll": "c6a383481745c2c8051fbd2f06fd4add90711947a899acee80ead3ec0ecf304b",
+   "translations/en-US.json": "8661b88ae3071b1f7c89471a33d814522c2775ae8c31f49a8e85b38f726f56c1",
+   "uidefinitions/ExampleHome.xml": "223bf31fde836c2f2b89290418226d5bd07b83166d1de3dea9a4e3ef66563f00"
+  },
+  "schema_version": "simplwin.home-package/v1",
+  "sha256": "7e270c1903aea791a99b04647d0e0a7a4a34573c88b6bca06f5f5f2d3d4f428a"
+ },
+ "profile": {
+  "asset_id": "example/examplehome/profiles/home-package.json",
+  "sha256": "39cd8de7640cf78580d01880e71d78c05e3141102977fb8b78af97d02472e24c",
+  "version": "1.1"
+ },
+ "project": {
+  "lock_sha256": "49293b42ce183387371e094810e80d54a40b263b92492aa2b9aa02d2f4f45514",
+  "project_id": "example/examplehome-linux",
+  "project_sha256": "728a717b7431c31fbf882afaff359d324696890542cc58787f5ed84105cadf82",
+  "source_digests": {
+   "example-core/ExampleCore/ExampleCore.csproj": "63e1331236a54a392b128527a1eed3337aadf71781ed17bff523963ebbaaf7e8",
+   "example-core/ExampleCore/Net/Client.cs": "6cfcecfd9200dd04b2dee5769aade14a1e32e6188873535a5199fd22269b5a4d",
+   "example-core/ExampleCore/Protocol/Framing.cs": "c33a0ad81fbc62eb9d651983f9bbebad35ddd7abbeff142f636c5d30257c2b3f",
+   "example-core/ExampleHome/ExampleHome.csproj": "7226ab882ddecc2a62de779215daaf61a8ddca958421331a0db18d6664c52ff7",
+   "example-core/ExampleHome/ExampleHome.json": "a565ffe11c667a42f2a2b305abe6c59d8d42fe587c3dacb3d9a090c6d3b667bf",
+   "example-core/ExampleHome/packages.lock.json": "7e0e246092d55bc050d0bbea32bc06fd26c289b175939b18053b3990f5dacdab",
+   "example-core/ExampleHome/src/ExampleHomeMain.cs": "63e5aaf8aa4b4d0373ab453a220071f1d70efbb7114aab6ed42b2afd84e45598",
+   "example-core/PackagedCore.props": "bed6072293485dc3b6e28b1a5ed6226c1ebe08727d340240b34c7e94e5c05d26"
+  },
+  "target_profile": "sdk-local/home/examplehome-v1"
+ },
+ "provider": "vendor-licensed-local",
+ "remaining_gates": [
+  "authorized-processor-load",
+  "runtime-semantics"
+ ],
+ "schema_version": "simplwin.home-project-result/v1",
+ "success": true,
+ "toolchain": {
+  "csc_sha256": "c77d2864869392dff19d15da63d601a90f722f4a927a52977c7ffe3ad6974b22",
+  "dotnet_sha256": "afa800a99b52d35e0b23ef20320fe636f2b9334384db30ef3c4dacc3788954d9",
+  "hostfxr_tree_sha256": "02574214a28c3d284c4e02499b62e53180bdd26e899d6b0bf6879efb1a7ad7a4",
+  "runtime_tree_sha256": "9ca90ed3a71aaa331fbb2a130b526e86dc2644fda84019b3031c80111ba4da7c",
+  "runtime_version": "8.0.29",
+  "sdk_tree_sha256": "326f0c9b8536ff97308f7732658a99e9f06cf546c09c97803a2b9ae557301ed6",
+  "version": "8.0.423"
+ }
+}

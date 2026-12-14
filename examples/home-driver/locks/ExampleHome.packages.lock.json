@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "dependencies": {
+    ".NETFramework,Version=v4.7.2": {
+      "Crestron.DeviceDrivers.ProgramInterface": {
+        "type": "Direct",
+        "requested": "[27.0.24, )",
+        "resolved": "27.0.24",
+        "contentHash": "g3zZZygErM3m/xQ5l5ZybwYzbP3LoSZjaURyjvqsjQZelBoa4PS8/vQkN3HQ/HpzF9VIIx8WaGuxq+afb/5MBA==",
+        "dependencies": {
+          "Crestron.SimplSharp.SDK.Library": "2.21.90"
+        }
+      },
+      "Crestron.SimplSharp.SDK.Library": {
+        "type": "Direct",
+        "requested": "[2.21.157, )",
+        "resolved": "2.21.157",
+        "contentHash": "Z0uTnq1/l/shNu1LsquEDOfy2QWOC9lZodIFBLmD7vcrXu4DVUdMByk2cpzMTmKSeEILrj8cBvHAfrDb4ovEPQ=="
+      },
+      "Microsoft.NETFramework.ReferenceAssemblies": {
+        "type": "Direct",
+        "requested": "[1.0.3, )",
+        "resolved": "1.0.3",
+        "contentHash": "vUc9Npcs14QsyOD01tnv/m8sQUnGTGOw1BCmKcv77LBJY7OxhJ+zJF7UD/sCL3lYNFuqmQEVlkfS4Quif6FyYg==",
+        "dependencies": {
+          "Microsoft.NETFramework.ReferenceAssemblies.net472": "1.0.3"
+        }
+      },
+      "Microsoft.NETFramework.ReferenceAssemblies.net472": {
+        "type": "Transitive",
+        "resolved": "1.0.3",
+        "contentHash": "0E7evZXHXaDYYiLRfpyXvCh+yzM2rNTyuZDI+ZO7UUqSc6GfjePiXTdqJGtgIKUwdI81tzQKmaWprnUiPj9hAw=="
+      }
+    }
+  }
+}

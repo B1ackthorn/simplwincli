@@ -1,0 +1,872 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/ide-edit-package-v2.schema.json",
+  "title": "SimplWinCLI IDE edited candidate package result v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "mode",
+    "provider",
+    "transaction_id",
+    "project",
+    "edit_plan",
+    "source",
+    "created_signal",
+    "deleted_signal",
+    "operations",
+    "semantic",
+    "validation",
+    "catalog_policy",
+    "build",
+    "package",
+    "publication",
+    "claims"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": ["simplwin.ide-edit-package/v2", "simplwin.vendor-local-edit-package/v2"]
+    },
+    "success": {
+      "const": true
+    },
+    "mode": {
+      "enum": [
+        "planned",
+        "published"
+      ]
+    },
+    "provider": {
+      "enum": ["ide", "vendor-local"]
+    },
+    "transaction_id": {
+      "$ref": "#/$defs/digest"
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "edit_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "sha256"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before_sha256",
+        "after_sha256",
+        "size",
+        "source_replaced"
+      ],
+      "properties": {
+        "before_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "after_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_replaced": {
+          "const": false
+        }
+      }
+    },
+    "created_signal": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deleted_signal": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "op",
+          "operation_id"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "operation_id": {
+            "$ref": "#/$defs/identifier"
+          }
+        }
+      }
+    },
+    "composition": {
+      "$ref": "#/$defs/composition"
+    },
+    "semantic": {
+      "type": "object"
+    },
+    "validation": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "enum": [
+          "passed",
+          "not-performed"
+        ]
+      },
+      "required": [
+        "input_roundtrip",
+        "strict_output_reparse",
+        "handle_uniqueness",
+        "catalog_identity",
+        "operation_kind_validation",
+        "untouched_raw_blocks",
+        "semantic_precondition",
+        "semantic_delta",
+        "native_build_analysis"
+      ],
+      "properties": {
+        "native_build_analysis": {
+          "const": "not-performed"
+        }
+      }
+    },
+    "catalog_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stock_symbol_precedence",
+        "donor_program_consulted",
+        "source_directory_module_fallback"
+      ],
+      "properties": {
+        "stock_symbol_precedence": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "override",
+              "user",
+              "official"
+            ]
+          }
+        },
+        "donor_program_consulted": {
+          "const": false
+        },
+        "source_directory_module_fallback": {
+          "const": false
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lock_sha256",
+        "manifest_path",
+        "lock_path",
+        "source_path",
+        "source_sha256"
+      ],
+      "properties": {
+        "lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "manifest_path": {
+          "const": "simplwin.project.json"
+        },
+        "lock_path": {
+          "const": "simplwin.lock.json"
+        },
+        "source_path": {
+          "type": "string",
+          "pattern": ".+\\.smw$",
+          "maxLength": 1024
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "build": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "runs",
+            "determinism",
+            "splus_completeness",
+            "splus_expectation_is_exact",
+            "rack_type",
+            "validation",
+            "execution"
+          ],
+          "properties": {
+            "provider": {
+              "enum": ["ide", "vendor-local"]
+            },
+            "runs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "attested"
+              ],
+              "properties": {
+                "attested": {
+                  "$ref": "#/$defs/digest"
+                },
+                "corroborating": {
+                  "$ref": "#/$defs/digest"
+                }
+              }
+            },
+            "determinism": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "accepted",
+                "status",
+                "diagnostics"
+              ],
+              "properties": {
+                "accepted": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "passed",
+                    "not-run"
+                  ]
+                },
+                "diagnostics": {
+                  "const": []
+                }
+              }
+            },
+            "splus_completeness": {
+              "type": "object"
+            },
+            "splus_expectation_is_exact": {
+              "const": true
+            },
+            "rack_type": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "observed",
+                "expected",
+                "matched",
+                "source"
+              ],
+              "properties": {
+                "observed": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^\\S(?:.*\\S)?$"
+                },
+                "expected": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^\\S(?:.*\\S)?$"
+                    }
+                  ]
+                },
+                "matched": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "const": "attested-run/boot.bt:LG_BOOT_DATA/RackType"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "expected": {
+                        "type": "null"
+                      }
+                    },
+                    "required": [
+                      "expected"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "matched": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": [
+                      "expected"
+                    ],
+                    "properties": {
+                      "expected": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "matched": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "validation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "profile",
+                "run_count"
+              ],
+              "oneOf": [
+                {
+                  "properties": {
+                    "profile": {
+                      "const": "routine"
+                    },
+                    "run_count": {
+                      "const": 1
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "profile": {
+                      "const": "qualification"
+                    },
+                    "run_count": {
+                      "const": 2
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "profile": {
+                  "enum": [
+                    "routine",
+                    "qualification"
+                  ]
+                },
+                "run_count": {
+                  "enum": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            },
+            "execution": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "compiler_runs",
+                "artifact_reused",
+                "cache_key"
+              ],
+              "properties": {
+                "compiler_runs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "artifact_reused": {
+                  "type": "boolean"
+                },
+                "cache_key": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "validation"
+                ],
+                "properties": {
+                  "validation": {
+                    "type": "object",
+                    "properties": {
+                      "profile": {
+                        "const": "routine"
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "runs": {
+                    "not": {
+                      "required": [
+                        "corroborating"
+                      ]
+                    }
+                  },
+                  "determinism": {
+                    "properties": {
+                      "accepted": {
+                        "type": "null"
+                      },
+                      "status": {
+                        "const": "not-run"
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "runs": {
+                    "required": [
+                      "corroborating"
+                    ]
+                  },
+                  "determinism": {
+                    "properties": {
+                      "accepted": {
+                        "const": true
+                      },
+                      "status": {
+                        "const": "passed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "package": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "stem",
+            "bytes",
+            "sha256",
+            "members",
+            "splus_layer",
+            "package_path",
+            "attestation_path"
+          ],
+          "properties": {
+            "stem": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/digest"
+            },
+            "members": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "splus_layer": {
+              "type": "object"
+            },
+            "package_path": {
+              "type": "string",
+              "pattern": "^package/.+\\.lpz$"
+            },
+            "attestation_path": {
+              "const": "package/attestation.json"
+            }
+          }
+        }
+      ]
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorized",
+        "performed",
+        "root_name",
+        "existing_source_modified"
+      ],
+      "properties": {
+        "authorized": {
+          "type": "boolean"
+        },
+        "performed": {
+          "type": "boolean"
+        },
+        "root_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "existing_source_modified": {
+          "const": false
+        },
+        "edit_result_path": {
+          "const": "edit-result.json"
+        },
+        "evidence_path": {
+          "const": "workflow-evidence.json"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_ir_matches_native_build",
+        "runtime_behavior_verified",
+        "processor_load_verified"
+      ],
+      "oneOf": [
+        {"required": ["ide_provider"]},
+        {"required": ["vendor_local_provider"]}
+      ],
+      "properties": {
+        "candidate_ir_matches_native_build": {
+          "type": "null"
+        },
+        "ide_provider": {
+          "const": "ide"
+        },
+        "vendor_local_provider": {
+          "const": "vendor-local"
+        },
+        "runtime_behavior_verified": {
+          "const": false
+        },
+        "processor_load_verified": {
+          "const": false
+        }
+      }
+    },
+    "remaining_gates": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "planned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "build": {
+            "type": "null"
+          },
+          "package": {
+            "type": "null"
+          }
+        },
+        "not": {
+          "required": [
+            "candidate"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "candidate"
+        ],
+        "properties": {
+          "build": {
+            "type": "object"
+          },
+          "package": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "project_sha256",
+        "lock_sha256",
+        "entrypoint"
+      ],
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "project_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "entrypoint": {
+          "type": "string",
+          "pattern": ".+\\.smw$",
+          "maxLength": 1024
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_count",
+        "ordered_raw_ledger_sha256",
+        "source_chain",
+        "lock_chain",
+        "semantic_ir_chain",
+        "intermediate_builds",
+        "intermediate_publications",
+        "steps"
+      ],
+      "properties": {
+        "step_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 32
+        },
+        "ordered_raw_ledger_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "source_chain": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 33,
+          "items": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "lock_chain": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 33,
+          "items": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "semantic_ir_chain": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 33,
+          "items": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "intermediate_builds": {
+          "const": "deferred"
+        },
+        "intermediate_publications": {
+          "const": 0
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "index",
+        "step_id",
+        "depends_on",
+        "child_schema_version",
+        "child_edit_plan_sha256",
+        "before_lock_sha256",
+        "after_lock_sha256",
+        "before_source_sha256",
+        "after_source_sha256",
+        "before_semantic_ir_sha256",
+        "after_semantic_ir_sha256",
+        "semantic_delta_sha256",
+        "raw_transition_sha256",
+        "operations",
+        "native_build",
+        "ordered_raw_ledger_sha256"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "step_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "child_schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "child_edit_plan_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "before_lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "after_lock_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "before_source_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "after_source_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "before_semantic_ir_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "after_semantic_ir_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "semantic_delta_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "raw_transition_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "op",
+              "operation_id"
+            ]
+          }
+        },
+        "native_build": {
+          "const": "deferred"
+        },
+        "ordered_raw_ledger_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/audit-event-v1.schema.json",
+  "title": "SimplWinCLI authoritative asset audit event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sequence",
+    "occurred_utc",
+    "action",
+    "subject",
+    "detail"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.asset-audit-event/v1"},
+    "sequence": {"type": "integer", "minimum": 1},
+    "occurred_utc": {"type": "string", "format": "date-time", "maxLength": 64},
+    "action": {"type": "string", "pattern": "^[a-z][a-z0-9.]{0,127}$"},
+    "subject": {"type": "string", "minLength": 1, "maxLength": 512},
+    "detail": {"type": "object"}
+  }
+}

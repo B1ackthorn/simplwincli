@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplsharp-assembly-safety-v1.json",
+  "title": "SIMPL# assembly-set SPlusCC safety result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "safe",
+    "refusal_code",
+    "assembly_set_sha256",
+    "assemblies",
+    "collisions",
+    "hierarchical_static_fields",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplsharp-assembly-safety/v1"},
+    "success": {"type": "boolean"},
+    "safe": {"type": "boolean"},
+    "refusal_code": {
+      "type": ["string", "null"],
+      "enum": [
+        null,
+        "SPLUS-ASSEMBLY-INPUT",
+        "SPLUS-ASSEMBLY-METADATA",
+        "SPLUS-ASSEMBLY-FIELD-TYPE",
+        "SPLUS-ASSEMBLY-UNSAFE"
+      ]
+    },
+    "assembly_set_sha256": {"$ref": "#/$defs/digest"},
+    "assemblies": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/assembly"}
+    },
+    "collisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["simple_name_casefold", "types"],
+        "properties": {
+          "simple_name_casefold": {"type": "string", "minLength": 1},
+          "types": {
+            "type": "array",
+            "minItems": 2,
+            "items": {"$ref": "#/$defs/collision_type"}
+          }
+        }
+      }
+    },
+    "hierarchical_static_fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assembly", "declaring_type", "member", "referenced_type"],
+        "properties": {
+          "assembly": {"type": "string", "minLength": 1},
+          "declaring_type": {"$ref": "#/$defs/type_identity"},
+          "member": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "metadata_token"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "metadata_token": {"type": "string", "pattern": "^0x04[0-9a-f]{6}$"}
+            }
+          },
+          "referenced_type": {"$ref": "#/$defs/type_identity"}
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assembly", "code", "detail"],
+        "properties": {
+          "assembly": {"type": ["string", "null"]},
+          "declaring_type": {"type": ["string", "null"]},
+          "member": {"type": "string"},
+          "metadata_token": {"type": "string", "pattern": "^0x04[0-9a-f]{6}$"},
+          "code": {"type": "string", "minLength": 1},
+          "detail": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"safe": {"const": true}}},
+      "then": {
+        "properties": {
+          "success": {"const": true},
+          "refusal_code": {"const": null},
+          "collisions": {"maxItems": 0},
+          "hierarchical_static_fields": {"maxItems": 0},
+          "errors": {"maxItems": 0}
+        }
+      },
+      "else": {
+        "properties": {
+          "success": {"const": false},
+          "refusal_code": {"type": "string"}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "assembly": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "name",
+            "version",
+            "culture",
+            "public_key_token",
+            "display_name",
+            "sha256",
+            "type_count",
+            "static_field_count",
+            "status"
+          ],
+          "properties": {
+            "file": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+){3}$"},
+            "culture": {"type": "string", "minLength": 1},
+            "public_key_token": {"type": "string", "pattern": "^(null|[0-9a-f]+)$"},
+            "display_name": {"type": "string", "minLength": 1},
+            "sha256": {"$ref": "#/$defs/digest"},
+            "type_count": {"type": "integer", "minimum": 0},
+            "static_field_count": {"type": "integer", "minimum": 0},
+            "status": {"const": "analyzed"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "sha256", "status", "error_code"],
+          "properties": {
+            "file": {"type": "string", "minLength": 1},
+            "sha256": {"$ref": "#/$defs/digest"},
+            "status": {"const": "error"},
+            "error_code": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "type_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assembly", "namespace", "name", "full_name", "source"],
+      "properties": {
+        "assembly": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string"},
+        "name": {"type": "string", "minLength": 1},
+        "full_name": {"type": "string", "minLength": 1},
+        "source": {"enum": ["TypeDef", "TypeRef", "primitive"]}
+      }
+    },
+    "collision_type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assembly", "namespace", "name", "full_name", "visibility"],
+      "properties": {
+        "assembly": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string"},
+        "name": {"type": "string", "minLength": 1},
+        "full_name": {"type": "string", "minLength": 1},
+        "visibility": {
+          "enum": [
+            "not_public",
+            "public",
+            "nested_public",
+            "nested_private",
+            "nested_family",
+            "nested_assembly",
+            "nested_family_and_assembly",
+            "nested_family_or_assembly"
+          ]
+        }
+      }
+    }
+  }
+}

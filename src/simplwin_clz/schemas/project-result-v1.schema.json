@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplsharp-project-result-v1.json",
+  "title": "Locked native SIMPL# project build result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "result_kind",
+    "provider",
+    "operation",
+    "project",
+    "execution",
+    "compiler",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplsharp-project-result/v1"},
+    "success": {"type": "boolean"},
+    "result_kind": {"type": "string", "minLength": 1, "maxLength": 64},
+    "provider": {"const": "cleanroom-open-roslyn"},
+    "operation": {"const": "module.compile.simplsharp.native"},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "project_sha256", "lock_sha256", "target_profile", "entrypoints", "source_digests", "compiler_profile"],
+      "properties": {
+        "project_id": {"$ref": "#/$defs/id"},
+        "project_sha256": {"$ref": "#/$defs/digest"},
+        "lock_sha256": {"$ref": "#/$defs/digest"},
+        "target_profile": {"$ref": "#/$defs/id"},
+        "entrypoints": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"type": "string", "pattern": "^[^/].*\\.cs$"}},
+        "source_digests": {"type": "object", "minProperties": 1, "maxProperties": 32, "additionalProperties": {"$ref": "#/$defs/digest"}},
+        "compiler_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["asset_id", "version", "sha256"],
+          "properties": {
+            "asset_id": {"$ref": "#/$defs/id"},
+            "version": {"type": "string", "minLength": 1, "maxLength": 128},
+            "sha256": {"$ref": "#/$defs/digest"}
+          }
+        }
+      }
+    },
+    "execution": {"type": "object"},
+    "compiler": {"type": "object"},
+    "artifacts": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/artifact"}
+    },
+    "remaining_gates": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 128}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relative_path", "sha256", "bytes"],
+      "properties": {
+        "relative_path": {"type": "string", "pattern": "^[^/\\\\]+\\.(dll|pdb)$"},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 33554432}
+      }
+    }
+  }
+}

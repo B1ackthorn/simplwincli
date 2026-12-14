@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "simplwin.clz-package-result/v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "success",
+    "provider",
+    "request_sha256",
+    "package_sha256",
+    "package_bytes",
+    "output",
+    "publication",
+    "inputs",
+    "members",
+    "safety",
+    "verification"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.clz-package-result/v1"},
+    "success": {"const": true},
+    "request_sha256": {"$ref": "#/$defs/digest"},
+    "package_sha256": {"$ref": "#/$defs/digest"},
+    "package_bytes": {"type": "integer", "minimum": 1},
+    "output": {"type": "string", "minLength": 1},
+    "provider": {"type": "object"},
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "atomic",
+        "exclusive",
+        "previous_sha256",
+        "replacement_expected_sha256"
+      ],
+      "properties": {
+        "mode": {"const": "created"},
+        "atomic": {"const": true},
+        "exclusive": {"const": true},
+        "previous_sha256": {"type": "null"},
+        "replacement_expected_sha256": {"type": "null"}
+      }
+    },
+    "inputs": {"type": "array", "minItems": 1},
+    "members": {"type": "array", "minItems": 4},
+    "safety": {
+      "type": "object",
+      "required": ["schema_version", "safe", "assembly_set_sha256"]
+    },
+    "verification": {
+      "type": "object",
+      "required": ["success", "problems"],
+      "properties": {
+        "success": {"const": true},
+        "problems": {"const": []}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

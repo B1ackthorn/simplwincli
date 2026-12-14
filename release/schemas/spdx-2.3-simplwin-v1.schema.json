@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/spdx-2.3-simplwin-v1.schema.json",
+  "title": "SimplWinCLI deterministic SPDX 2.3 release profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "SPDXID",
+    "annotations",
+    "creationInfo",
+    "dataLicense",
+    "documentNamespace",
+    "name",
+    "packages",
+    "relationships",
+    "spdxVersion"
+  ],
+  "properties": {
+    "SPDXID": {"const": "SPDXRef-DOCUMENT"},
+    "annotations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["annotationDate", "annotationType", "annotator", "comment"],
+        "properties": {
+          "annotationDate": {"$ref": "#/$defs/timestamp"},
+          "annotationType": {"const": "OTHER"},
+          "annotator": {"const": "Tool: simplwin-release-evidence/1"},
+          "comment": {"type": "string", "minLength": 2, "maxLength": 4096}
+        }
+      }
+    },
+    "creationInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created", "creators"],
+      "properties": {
+        "created": {"$ref": "#/$defs/timestamp"},
+        "creators": {
+          "const": ["Tool: simplwin-release-evidence/1"]
+        }
+      }
+    },
+    "dataLicense": {"const": "CC0-1.0"},
+    "documentNamespace": {
+      "type": "string",
+      "pattern": "^https://[A-Za-z0-9.-]+(?::[0-9]+)?/(?:[A-Za-z0-9._~%-]+/)*spdx/[0-9a-f]{64}$"
+    },
+    "hasExtractedLicensingInfos": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["extractedText", "licenseId", "name"],
+        "properties": {
+          "extractedText": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "licenseId": {"const": "LicenseRef-Proprietary"},
+          "name": {"const": "Proprietary"}
+        }
+      }
+    },
+    "name": {"type": "string", "minLength": 1, "maxLength": 256},
+    "packages": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 513,
+      "items": {"$ref": "#/$defs/package"}
+    },
+    "relationships": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relatedSpdxElement", "relationshipType", "spdxElementId"],
+        "properties": {
+          "relatedSpdxElement": {"$ref": "#/$defs/spdxId"},
+          "relationshipType": {"enum": ["DESCRIBES", "DEPENDS_ON"]},
+          "spdxElementId": {"$ref": "#/$defs/spdxId"}
+        }
+      }
+    },
+    "spdxVersion": {"const": "SPDX-2.3"}
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "spdxId": {"type": "string", "pattern": "^SPDXRef-[A-Za-z0-9.-]+$"},
+    "externalRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["referenceCategory", "referenceLocator", "referenceType"],
+      "properties": {
+        "referenceCategory": {"enum": ["PACKAGE-MANAGER", "OTHER"]},
+        "referenceLocator": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "referenceType": {"type": "string", "minLength": 1, "maxLength": 512}
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SPDXID",
+        "downloadLocation",
+        "filesAnalyzed",
+        "licenseConcluded",
+        "licenseDeclared",
+        "name",
+        "versionInfo"
+      ],
+      "properties": {
+        "SPDXID": {"$ref": "#/$defs/spdxId"},
+        "checksums": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["algorithm", "checksumValue"],
+            "properties": {
+              "algorithm": {"const": "SHA256"},
+              "checksumValue": {"$ref": "#/$defs/sha256"}
+            }
+          }
+        },
+        "downloadLocation": {"const": "NOASSERTION"},
+        "externalRefs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1025,
+          "items": {"$ref": "#/$defs/externalRef"}
+        },
+        "filesAnalyzed": {"const": false},
+        "licenseConcluded": {"const": "NOASSERTION"},
+        "licenseDeclared": {"type": "string", "pattern": "^(?:LicenseRef-Proprietary|NOASSERTION|(?!.*Ref-)[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)*)$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 256},
+        "packageFileName": {"type": "string", "pattern": "^[^/\\\\]+\\.whl$"},
+        "versionInfo": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    }
+  }
+}

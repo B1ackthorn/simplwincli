@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310" role="img" aria-labelledby="t d">
+<title id="t">Build time in seconds on one Windows PC</title>
+<desc id="d">Small program: SimplWinCLI 6.6 s, SIMPL Windows, first compile 17.6 s, SIMPL Windows, repeat compile 11.1 s; Medium program: SimplWinCLI 11.0 s, SIMPL Windows, first compile 71.1 s, SIMPL Windows, repeat compile 62.7 s; Large program: SimplWinCLI 15.2 s, SIMPL Windows, first compile 55.4 s, SIMPL Windows, repeat compile 49.6 s.</desc>
+<style>
+    .surface { fill: #ffffff; }
+    .ink { fill: #191919; }
+    .ink2 { fill: #666666; }
+    .axis { stroke: #c2c2c2; }
+    .a { fill: #257de0; }
+    .b { fill: #6b6b6b; }
+    .c { fill: #b0b0b0; }
+    text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    @media (prefers-color-scheme: dark) {
+      .surface { fill: #0d1117; }
+      .ink { fill: #efefef; }
+      .ink2 { fill: #9c9c9c; }
+      .axis { stroke: #474747; }
+      .a { fill: #338ced; }
+      .b { fill: #9c9c9c; }
+      .c { fill: #5c5c5c; }
+    }
+</style>
+<rect class="surface" width="640" height="310" rx="6"/>
+<text class="ink" x="24" y="36" font-size="15" font-weight="600">Build time in seconds, same Windows PC, one build at a time</text>
+<rect class="a" x="24" y="55" width="12" height="12" rx="2"/>
+<text class="ink2" x="42" y="66" font-size="13">SimplWinCLI</text>
+<rect class="b" x="142.1" y="55" width="12" height="12" rx="2"/>
+<text class="ink2" x="160.1" y="66" font-size="13">SIMPL Windows, first compile</text>
+<rect class="c" x="380.9" y="55" width="12" height="12" rx="2"/>
+<text class="ink2" x="398.9" y="66" font-size="13">SIMPL Windows, repeat compile</text>
+<line class="axis" x1="225.5" x2="225.5" y1="90" y2="292" stroke-width="1"/>
+<text class="ink" x="24" y="116" font-size="14" font-weight="600">Small program</text>
+<text class="ink2" x="24" y="133" font-size="12">0.5 MB logic, 18 SIMPL+ modules</text>
+<path class="a" d="M226,96 H253.004 A4,4 0 0 1 257.004,100 V106 A4,4 0 0 1 253.004,110 H226 Z"/>
+<text class="ink" x="265.004" y="107" font-size="12">6.6 s</text>
+<path class="b" d="M226,112 H304.678 A4,4 0 0 1 308.678,116 V122 A4,4 0 0 1 304.678,126 H226 Z"/>
+<text class="ink" x="316.678" y="123" font-size="12">17.6 s</text>
+<path class="c" d="M226,128 H274.143 A4,4 0 0 1 278.143,132 V138 A4,4 0 0 1 274.143,142 H226 Z"/>
+<text class="ink" x="286.143" y="139" font-size="12">11.1 s</text>
+<text class="ink" x="24" y="188" font-size="14" font-weight="600">Medium program</text>
+<text class="ink2" x="24" y="205" font-size="12">0.8 MB logic, 31 SIMPL+ modules</text>
+<path class="a" d="M226,168 H273.674 A4,4 0 0 1 277.674,172 V178 A4,4 0 0 1 273.674,182 H226 Z"/>
+<text class="ink" x="285.674" y="179" font-size="12">11.0 s</text>
+<path class="b" d="M226,184 H556 A4,4 0 0 1 560,188 V194 A4,4 0 0 1 556,198 H226 Z"/>
+<text class="ink" x="568" y="195" font-size="12">71.1 s</text>
+<path class="c" d="M226,200 H516.54 A4,4 0 0 1 520.54,204 V210 A4,4 0 0 1 516.54,214 H226 Z"/>
+<text class="ink" x="528.54" y="211" font-size="12">62.7 s</text>
+<text class="ink" x="24" y="260" font-size="14" font-weight="600">Large program</text>
+<text class="ink2" x="24" y="277" font-size="12">8.5 MB logic, 18 SIMPL+ modules</text>
+<path class="a" d="M226,240 H293.404 A4,4 0 0 1 297.404,244 V250 A4,4 0 0 1 293.404,254 H226 Z"/>
+<text class="ink" x="305.404" y="251" font-size="12">15.2 s</text>
+<path class="b" d="M226,256 H482.248 A4,4 0 0 1 486.248,260 V266 A4,4 0 0 1 482.248,270 H226 Z"/>
+<text class="ink" x="494.248" y="267" font-size="12">55.4 s</text>
+<path class="c" d="M226,272 H455.001 A4,4 0 0 1 459.001,276 V282 A4,4 0 0 1 455.001,286 H226 Z"/>
+<text class="ink" x="467.001" y="283" font-size="12">49.6 s</text>
+</svg>

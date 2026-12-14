@@ -1,0 +1,15 @@
+[
+  {
+    "op": "insert-stock-symbol",
+    "step_id": "add-or",
+    "operation_id": "insert-or-2",
+    "query": "or-2",
+    "parent": {"ref": "original", "handle": 1},
+    "comment": "",
+    "signals": [
+      {"signal_id": "either-on", "mode": "create", "handle": null, "name": "Either_On", "signal_type": "digital"}
+    ],
+    "input_cues": {"I1": {"ref": "original", "handle": 4}, "I2": {"ref": "original", "handle": 5}},
+    "output_cues": {"O1": {"ref": "local", "signal_id": "either-on"}}
+  }
+]

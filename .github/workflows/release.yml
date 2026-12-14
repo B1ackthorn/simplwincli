@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, tomllib
+
+          with open("pyproject.toml", "rb") as handle:
+              version = tomllib.load(handle)["project"]["version"]
+          tag = os.environ["TAG"]
+          if tag != f"v{version}":
+              raise SystemExit(f"tag {tag} does not match package version {version}")
+          PY
+      - name: Install hash-locked build and evidence dependencies
+        run: python -m pip install --require-hashes -r requirements/requirements-product.lock -r requirements/requirements-ci.lock
+      - name: Build and compare wheels from two checkouts
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/source-b" HEAD
+          python release/build_reproducible_wheel.py . "$RUNNER_TEMP/wheel-a"
+          python release/build_reproducible_wheel.py "$RUNNER_TEMP/source-b" "$RUNNER_TEMP/wheel-b"
+          shopt -s nullglob
+          first=("$RUNNER_TEMP"/wheel-a/*.whl)
+          second=("$RUNNER_TEMP"/wheel-b/*.whl)
+          [[ ${#first[@]} -eq 1 && ${#second[@]} -eq 1 && ${first[0]##*/} == "${second[0]##*/}" ]]
+          cmp -- "${first[0]}" "${second[0]}"
+      - name: Generate and verify SPDX SBOM and provenance
+        run: |
+          revision=$(git rev-parse HEAD)
+          python release/generate_release_evidence.py . "$RUNNER_TEMP"/wheel-a/*.whl "$RUNNER_TEMP/evidence" \
+            --source-mode git --source-revision "$revision" --comparison-wheel "$RUNNER_TEMP"/wheel-b/*.whl
+          python release/verify_release_evidence.py . "$RUNNER_TEMP"/wheel-a/*.whl \
+            "$RUNNER_TEMP"/evidence/*.spdx.json "$RUNNER_TEMP"/evidence/*.provenance.json \
+            --source-mode git --source-revision "$revision" --comparison-wheel "$RUNNER_TEMP"/wheel-b/*.whl
+          python -m spdx_tools.spdx.clitools.pyspdxtools \
+            --infile "$RUNNER_TEMP"/evidence/*.spdx.json --version SPDX-2.3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: |
+            ${{ runner.temp }}/wheel-a/*.whl
+            ${{ runner.temp }}/evidence/*.json
+          if-no-files-found: error
+
+  publish:
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release-assets
+          digest-mismatch: error
+      - name: Publish as the latest GitHub release
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create --verify-tag --latest --generate-notes -- "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP"/release-assets/wheel-a/*.whl \
+            "$RUNNER_TEMP"/release-assets/evidence/*.spdx.json \
+            "$RUNNER_TEMP"/release-assets/evidence/*.provenance.json

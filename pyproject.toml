@@ -1,0 +1,115 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simplwincli"
+version = "0.1.0"
+description = "Command-line tools to inspect, build, edit, load and debug Crestron programs"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["crestron", "simpl-windows", "simpl-plus", "simplsharp", "compiler", "linter"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Build Tools",
+]
+dependencies = [
+  "jsonschema>=4.26,<5",
+  "paramiko>=5,<6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9,<10"]
+
+[project.scripts]
+simplwin = "simplwin_cli:main"
+simplwin-assets = "simplwin_assets.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["simplwin_cli"]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = [
+  "cip_discovery",
+  "simplwin_assets", "simplwin_assets.*",
+  "simplwin_artifact", "simplwin_artifact.*",
+  "simplwin_authoring", "simplwin_authoring.*",
+  "simplwin_catalog", "simplwin_catalog.*",
+  "simplwin_home", "simplwin_home.*",
+  "simplwin_lessons", "simplwin_lessons.*",
+  "simplwin_project", "simplwin_project.*",
+  "simplwin_controller", "simplwin_controller.*",
+  "simplwin_clz", "simplwin_clz.*",
+  "simpl_compiler", "simpl_compiler.*",
+  "simpl_uploader", "simpl_uploader.*",
+  "smw_parser", "smw_parser.*",
+  "simplwin_toolchain", "simplwin_toolchain.*",
+  "simplwin_session", "simplwin_session.*",
+  "simplwin_fsio", "simplwin_fsio.*",
+  "simplwin_scenario", "simplwin_scenario.*",
+  "simplwin_transaction", "simplwin_transaction.*",
+  "simplwin_corpus", "simplwin_corpus.*",
+  "simplwin_config", "simplwin_config.*",
+]
+exclude = [
+  "*.tests",
+  "*.tests.*",
+  "simpl_compiler.dataset.symbol_library",
+  "simpl_compiler.dataset.symbol_library.*",
+]
+
+[tool.setuptools.package-data]
+simplwin_assets = ["schemas/*.json"]
+simplwin_artifact = ["schemas/*.json"]
+simplwin_authoring = ["schemas/*.json"]
+simplwin_catalog = ["schemas/*.json", "data/stock-symbols/*/catalog.json"]
+simplwin_project = ["schemas/*.json"]
+simplwin_home = ["schemas/*.json"]
+simplwin_controller = ["schemas/*.json", "data/*.json"]
+simplwin_clz = ["schemas/*.json"]
+simplwin_session = ["schemas/*.json"]
+simpl_compiler = ["catalogs/*.json", "schemas/*.json"]
+simpl_uploader = ["schemas/*.json"]
+simplwin_transaction = ["schemas/*.json"]
+smw_parser = ["schemas/*.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = [
+  "src/cip_discovery/tests",
+  "examples/ch5-panel/tests",
+  "src/mcp_server",
+  "src/simpl_compiler/tests",
+  "src/simpl_uploader/tests",
+  "src/simplwin_assets/tests",
+  "src/simplwin_artifact/tests",
+  "src/simplwin_authoring/tests",
+  "src/simplwin_catalog/tests",
+  "src/simplwin_clz/tests",
+  "src/simplwin_controller/tests",
+  "src/simplwin_home/tests",
+  "src/simplwin_lessons/tests",
+  "src/simplwin_project/tests",
+  "src/ctpdbg/tests",
+  "src/simplwin_corpus/tests",
+  "src/simplwin_config/tests",
+  "src/simplwin_scenario/tests",
+  "src/simplwin_fsio/tests",
+  "src/simplwin_session/tests",
+  "src/simplwin_toolchain/tests",
+  "src/simplwin_transaction/tests",
+  "src/smw_parser/tests",
+  "release",
+]
+addopts = "-ra -p simplwin_test_fixtures"

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-plan-v1.schema.json",
+  "title": "SimplWinCLI catalog-first SMW edit plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "expected_lock_sha256",
+    "entrypoint",
+    "expected_source_sha256",
+    "signals",
+    "operations"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.program-edit/v1"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "expected_lock_sha256": {"$ref": "#/$defs/digest"},
+    "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"},
+    "expected_source_sha256": {"$ref": "#/$defs/digest"},
+    "expected_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+    "signals": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {"$ref": "#/$defs/signal"}
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {"$ref": "#/$defs/insertModule"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "boundedString": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal_id", "mode", "name", "signal_type", "handle"],
+      "properties": {
+        "signal_id": {"$ref": "#/$defs/id"},
+        "mode": {"enum": ["create", "existing"]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "signal_type": {"enum": ["digital", "analog", "serial"]},
+        "handle": {"type": ["integer", "null"], "minimum": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"mode": {"const": "create"}}},
+          "then": {"properties": {"handle": {"type": "null"}}},
+          "else": {"properties": {"handle": {"type": "integer", "minimum": 1}}}
+        }
+      ]
+    },
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query", "version", "expected_asset_id", "expected_sha256", "expected_interface_sha256"],
+      "properties": {
+        "query": {"type": "string", "minLength": 1, "maxLength": 512},
+        "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+        "expected_asset_id": {"$ref": "#/$defs/id"},
+        "expected_sha256": {"$ref": "#/$defs/digest"},
+        "expected_interface_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "bindingMap": {
+      "type": "object",
+      "propertyNames": {"minLength": 1, "maxLength": 512},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 2048}
+    },
+    "parameterMap": {
+      "type": "object",
+      "propertyNames": {"minLength": 1, "maxLength": 512},
+      "additionalProperties": {"type": "string", "maxLength": 2048}
+    },
+    "insertModule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "operation_id", "module", "parent_handle", "comment", "input_bindings", "output_bindings", "parameters"],
+      "properties": {
+        "op": {"const": "insert-module"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "module": {"$ref": "#/$defs/selector"},
+        "parent_handle": {"type": "integer", "minimum": 1},
+        "comment": {"type": "string", "maxLength": 2048},
+        "input_bindings": {"$ref": "#/$defs/bindingMap"},
+        "output_bindings": {"$ref": "#/$defs/bindingMap"},
+        "parameters": {"$ref": "#/$defs/parameterMap"}
+      }
+    }
+  }
+}

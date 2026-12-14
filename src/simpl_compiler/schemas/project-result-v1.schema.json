@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/native-project-result-v1.json",
+  "title": "SimplWin native locked project result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "provider",
+    "operation",
+    "project",
+    "execution",
+    "catalog",
+    "compiler",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {"const": "simpl-compiler.project-result/v1"},
+    "success": {"const": true},
+    "provider": {"const": "cleanroom-native"},
+    "operation": {"const": "program.compile.native"},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "project_sha256", "lock_sha256", "target_profile", "entrypoint", "source_sha256"],
+      "properties": {
+        "project_id": {"type": "string", "minLength": 1},
+        "project_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "lock_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "target_profile": {"type": "string", "minLength": 1},
+        "entrypoint": {"type": "string", "pattern": "^[^/].*\\.smw$"},
+        "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "required": ["schema_version", "project_id", "project_sha256", "lock_sha256", "operation", "execution", "asset_digests", "source_digests", "target_profile", "risk_class"]
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["locked_assets", "materialized_plaintext_modules", "donor_project_consulted", "source_directory_module_fallback"],
+      "properties": {
+        "locked_assets": {"type": "integer", "minimum": 1},
+        "materialized_plaintext_modules": {"type": "integer", "minimum": 0},
+        "donor_project_consulted": {"const": false},
+        "source_directory_module_fallback": {"const": false}
+      }
+    },
+    "compiler": {"type": "object"},
+    "build_graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "key", "component_digests", "components"],
+      "properties": {
+        "contract": {"const": "simpl-compiler.build-graph/v1"},
+        "key": {"type": "string", "pattern": "^simpl-compiler\\.build-graph/v1:[0-9a-f]{64}$"},
+        "component_digests": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "kind", "digest", "detail"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "kind": {"type": "string", "minLength": 1},
+              "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "detail": {"type": "object"}
+            }
+          }
+        },
+        "reuse_enabled": {"type": "boolean"},
+        "artifact_verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "artifacts"],
+          "properties": {
+            "algorithm": {"const": "sha256"},
+            "artifacts": {
+              "type": "object",
+              "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        },
+        "note": {"type": "string"}
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "bytes", "sha256"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "remaining_gates": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    }
+  }
+}

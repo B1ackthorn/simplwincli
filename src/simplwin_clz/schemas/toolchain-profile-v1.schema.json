@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/simplsharp-toolchain-profile-v1.json",
+  "title": "Locked open-Roslyn SIMPL# toolchain profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target_profile", "toolchain"],
+  "properties": {
+    "schema_version": {"const": "simplwin.simplsharp-toolchain-profile/v1"},
+    "target_profile": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target_framework_contract",
+        "contract_profile",
+        "contract_fingerprint",
+        "dotnet_sha256",
+        "csc_sha256",
+        "reference_fingerprint",
+        "reference_names"
+      ],
+      "properties": {
+        "kind": {"const": "open-roslyn-direct-csc"},
+        "target_framework_contract": {"const": "net472"},
+        "contract_profile": {"type": "string", "minLength": 1, "maxLength": 128},
+        "contract_fingerprint": {"$ref": "#/$defs/digest"},
+        "dotnet_sha256": {"$ref": "#/$defs/digest"},
+        "csc_sha256": {"$ref": "#/$defs/digest"},
+        "reference_fingerprint": {"$ref": "#/$defs/digest"},
+        "reference_names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}\\.dll$"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

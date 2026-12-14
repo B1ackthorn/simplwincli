@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/artifact-diff-v1.schema.json",
+  "title": "SimplWinCLI bounded LPZ artifact difference report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "before", "after", "entries", "archive_metadata", "claims"],
+  "properties": {
+    "schema_version": {"const": "simplwin.artifact-diff/v1"},
+    "status": {"$ref": "#/$defs/overallStatus"},
+    "before": {"$ref": "#/$defs/artifactIdentity"},
+    "after": {"$ref": "#/$defs/artifactIdentity"},
+    "parts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program_image", "signal_table", "source_archives", "rebuilt_assembly_count"],
+      "properties": {
+        "program_image": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/name"}]},
+        "logic_core": {"enum": ["identical", "different", "absent", "missing", "unclassified"]},
+        "image_header": {"enum": ["identical", "different", "classified-rebuild-variance-only", "absent", "missing", "unclassified"]},
+        "signal_table": {"$ref": "#/$defs/signalReport"},
+        "source_archives": {"$ref": "#/$defs/inventoryNames"},
+        "rebuilt_assembly_count": {"type": "integer", "minimum": 0, "maximum": 512}
+      }
+    },
+    "entries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "removed", "order_changed", "reports"],
+      "properties": {
+        "added": {"$ref": "#/$defs/names"},
+        "removed": {"$ref": "#/$defs/names"},
+        "order_changed": {"type": "boolean"},
+        "reports": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {"$ref": "#/$defs/entryReport"}
+        }
+      }
+    },
+    "archive_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timestamp_changed_entries", "structural_changed_entries", "comment_changed", "unclassified_encoding_changed"],
+      "properties": {
+        "timestamp_changed_entries": {"$ref": "#/$defs/names"},
+        "structural_changed_entries": {"$ref": "#/$defs/names"},
+        "common_order_changed": {"type": "boolean"},
+        "changed_fields": {
+          "type": "object", "maxProperties": 512,
+          "additionalProperties": {"type": "array", "items": {"type": "string"}}
+        },
+        "dos_file_attributes": {
+          "type": "object", "maxProperties": 512,
+          "additionalProperties": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"enum": [32, 128, 8224]}}
+        },
+        "comment_changed": {"type": "boolean"},
+        "unclassified_encoding_changed": {"type": "boolean"}
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classified_rebuild_variance", "unclassified_differences_are_never_normalized", "semantic_equivalence_proven", "runtime_equivalence_proven"],
+      "properties": {
+        "classified_rebuild_variance": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 128}
+        },
+        "unclassified_differences_are_never_normalized": {"const": true},
+        "semantic_equivalence_proven": {"const": false},
+        "runtime_equivalence_proven": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "offset": {"type": "integer", "minimum": 0, "maximum": 67108864},
+    "inventoryNames": {"type": "array", "maxItems": 1024, "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+    "signalInputs": {
+      "type": "array", "maxItems": 513,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["name", "location", "sha256"],
+        "properties": {
+          "name": {"$ref": "#/$defs/name"}, "location": {"enum": ["sidecar", "member"]}, "sha256": {"$ref": "#/$defs/sha256"}
+        }
+      }
+    },
+    "signalReport": {
+      "type": "object", "additionalProperties": false, "required": ["before", "after", "status"],
+      "properties": {
+        "before": {"$ref": "#/$defs/signalInputs"}, "after": {"$ref": "#/$defs/signalInputs"},
+        "status": {"enum": ["absent", "missing", "identical", "different", "unclassified"]},
+        "reason": {"type": "string"}, "difference_offset": {"$ref": "#/$defs/offset"}
+      }
+    },
+    "inventoryReport": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "status", "parser", "sha256", "declared_source_archive"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"}, "parser": {"const": "inventory"},
+        "status": {"enum": ["added", "removed"]}, "sha256": {"$ref": "#/$defs/sha256"},
+        "declared_source_archive": {"type": "boolean"}
+      }
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "names": {
+      "type": "array",
+      "maxItems": 512,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/name"}
+    },
+    "fieldNames": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/name"}
+    },
+    "overallStatus": {
+      "enum": ["identical", "classified-rebuild-variance-only", "core-matched", "different", "unclassified"]
+    },
+    "artifactIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "bytes"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 0, "maximum": 134217728}
+      }
+    },
+    "recordFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name_sha256", "bytes", "sha256"],
+      "properties": {
+        "kind": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+        "name_sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 16, "maximum": 67108864},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "changedRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "before", "after"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0, "maximum": 99999},
+        "before": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/recordFact"}]},
+        "after": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/recordFact"}]}
+      }
+    },
+    "exactReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "status": {"const": "identical"},
+        "parser": {"const": "exact-bytes"}
+      }
+    },
+    "bootReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "stable_changed_fields", "stable_changed_field_count", "stable_changed_fields_truncated", "volatile_changed_fields", "key_order_changed"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"enum": ["identical", "classified-rebuild-variance-only", "different", "source-archive", "unclassified"]},
+        "parser": {"const": "boot-key-values/v1"},
+        "serialization_changed": {"type": "boolean"},
+        "layout_difference_offset": {"$ref": "#/$defs/offset"},
+        "field_verdicts": {"type": "object", "maxProperties": 8192, "additionalProperties": {"enum": ["stamp", "source-archive", "content", "unclassified"]}},
+        "stable_changed_fields": {"$ref": "#/$defs/fieldNames"},
+        "stable_changed_field_count": {"type": "integer", "minimum": 0, "maximum": 8192},
+        "stable_changed_fields_truncated": {"type": "boolean"},
+        "volatile_changed_fields": {"$ref": "#/$defs/names"},
+        "key_order_changed": {"type": "boolean"}
+      }
+    },
+    "binReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "executable_core_equal", "before_executable_record_count", "after_executable_record_count", "before_executable_sha256", "after_executable_sha256", "changed_record_count", "changed_records_truncated", "changed_records"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"enum": ["identical", "classified-rebuild-variance-only", "different", "unclassified"]},
+        "parser": {"const": "bin-records/v1"},
+        "core_status": {"enum": ["identical", "different"]},
+        "header_status": {"enum": ["identical", "different", "classified-rebuild-variance-only", "unclassified"]},
+        "core_difference_offset": {"$ref": "#/$defs/offset"},
+        "reason": {"type": "string"},
+        "executable_core_equal": {"type": "boolean"},
+        "leading_structure_equal": {"type": "boolean"},
+        "stable_metadata_changed_fields": {"$ref": "#/$defs/names"},
+        "volatile_metadata_changed_fields": {"$ref": "#/$defs/names"},
+        "path_metadata_changed_fields": {"$ref": "#/$defs/names"},
+        "before_executable_record_count": {"type": "integer", "minimum": 0, "maximum": 99999},
+        "after_executable_record_count": {"type": "integer", "minimum": 0, "maximum": 99999},
+        "before_executable_sha256": {"$ref": "#/$defs/sha256"},
+        "after_executable_sha256": {"$ref": "#/$defs/sha256"},
+        "changed_record_count": {"type": "integer", "minimum": 0, "maximum": 100000},
+        "changed_records_truncated": {"type": "boolean"},
+        "changed_records": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {"$ref": "#/$defs/changedRecord"}
+        }
+      }
+    },
+    "tableReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "before_sha256", "after_sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"enum": ["identical", "different"]},
+        "parser": {"enum": ["sig-table/v1", "rte-table/v1", "cdm-table/v1"]},
+        "before_sha256": {"$ref": "#/$defs/sha256"},
+        "after_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "sourceArchiveReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "added_members", "removed_members", "changed_members", "timestamp_changed_members", "before_sha256", "after_sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"enum": ["classified-rebuild-variance-only", "different"]},
+        "parser": {"const": "source-archive/v1"},
+        "added_members": {"$ref": "#/$defs/names"},
+        "removed_members": {"$ref": "#/$defs/names"},
+        "changed_members": {"$ref": "#/$defs/names"},
+        "changed_member_offsets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/offset"}},
+        "changed_member_fields": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "order_changed": {"type": "boolean"},
+        "comment_changed": {"type": "boolean"},
+        "timestamp_changed_members": {"$ref": "#/$defs/names"},
+        "before_sha256": {"$ref": "#/$defs/sha256"},
+        "after_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "managedAssemblyReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "timestamp_changed", "mvid_changed", "layout_equal", "residual_equal", "before_sha256", "after_sha256", "before_residual_sha256", "after_residual_sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"enum": ["identical", "classified-rebuild-variance-only", "different", "rebuilt"]},
+        "parser": {"const": "managed-assembly/v1"},
+        "module_name_matches_member": {"const": true},
+        "boot_key": {"type": "string"},
+        "before_linker_version": {"enum": ["8.0", "48.0"]},
+        "after_linker_version": {"enum": ["8.0", "48.0"]},
+        "behaviour_compared": {"const": false},
+        "timestamp_changed": {"type": "boolean"},
+        "mvid_changed": {"type": "boolean"},
+        "layout_equal": {"type": "boolean"},
+        "residual_equal": {"type": "boolean"},
+        "before_sha256": {"$ref": "#/$defs/sha256"},
+        "after_sha256": {"$ref": "#/$defs/sha256"},
+        "before_residual_sha256": {"$ref": "#/$defs/sha256"},
+        "residual_difference_offset": {"$ref": "#/$defs/offset"},
+        "after_residual_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "unclassifiedReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "parser", "before_sha256", "after_sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "difference_offset": {"$ref": "#/$defs/offset"},
+        "status": {"const": "unclassified"},
+        "parser": {"type": "null"},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 256},
+        "before_sha256": {"$ref": "#/$defs/sha256"},
+        "after_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "entryReport": {
+      "oneOf": [
+        {"$ref": "#/$defs/exactReport"},
+        {"$ref": "#/$defs/inventoryReport"},
+        {"$ref": "#/$defs/bootReport"},
+        {"$ref": "#/$defs/binReport"},
+        {"$ref": "#/$defs/tableReport"},
+        {"$ref": "#/$defs/managedAssemblyReport"},
+        {"$ref": "#/$defs/sourceArchiveReport"},
+        {"$ref": "#/$defs/unclassifiedReport"}
+      ]
+    }
+  }
+}

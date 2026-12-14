@@ -1,0 +1,201 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-1",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 1, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-2",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-3",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 3, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-4",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 4, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-5",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 5, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "I5", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-6",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 6, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "I5", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 6, "cue": "I6", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 3,
+      "canonical_name": "or-7",
+      "display_name": "OR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 7, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "I5", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 6, "cue": "I6", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 7, "cue": "I7", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 4,
+      "canonical_name": "nor-1",
+      "display_name": "NOR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 1, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 4,
+      "canonical_name": "nor-2",
+      "display_name": "NOR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 4,
+      "canonical_name": "nor-5",
+      "display_name": "NOR",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 5, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "I5", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    }
+  ]
+}

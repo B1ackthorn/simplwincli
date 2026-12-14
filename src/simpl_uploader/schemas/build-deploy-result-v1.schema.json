@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/build-deploy-transaction-result-v1.json",
+  "title": "SimplWin fresh-build transactional deploy result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "actor_id", "provider", "caller_supplied_artifact", "started_utc", "build", "deploy", "target_contact_attempted", "success", "state", "fail_stage", "fail_reason", "finished_utc", "attestation_sha256"],
+  "properties": {
+    "schema_version": {"const": "simplwin.build-deploy-transaction/v1"},
+    "run_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "actor_id": {"$ref": "#/$defs/id"},
+    "provider": {"const": "cleanroom-native"},
+    "caller_supplied_artifact": {"const": false},
+    "started_utc": {"type": "string", "minLength": 20, "maxLength": 32},
+    "build": {"$ref": "#/$defs/build"},
+    "deploy": {"type": ["object", "null"]},
+    "target_contact_attempted": {"type": "boolean"},
+    "success": {"type": "boolean"},
+    "state": {"enum": ["build_failed", "deploy_refused", "aborted", "committed", "rolled_back", "rollback_failed"]},
+    "fail_stage": {"type": ["string", "null"], "maxLength": 64},
+    "fail_reason": {"type": ["string", "null"], "maxLength": 2048},
+    "finished_utc": {"type": "string", "minLength": 20, "maxLength": 32},
+    "attestation_sha256": {"$ref": "#/$defs/digest"}
+  },
+  "allOf": [
+    {
+      "$comment": "Only the deploy transaction's own committed state is success; a build never implies one.",
+      "if": {"properties": {"state": {"const": "committed"}}},
+      "then": {
+        "properties": {
+          "success": {"const": true},
+          "target_contact_attempted": {"const": true},
+          "deploy": {"type": "object"}
+        }
+      },
+      "else": {"properties": {"success": {"const": false}}}
+    },
+    {
+      "$comment": "A refused build proves no target was contacted and published no artifact identity.",
+      "if": {"properties": {"state": {"const": "build_failed"}}},
+      "then": {
+        "properties": {
+          "target_contact_attempted": {"const": false},
+          "deploy": {"type": "null"},
+          "build": {"properties": {"success": {"const": false}}}
+        }
+      }
+    },
+    {
+      "$comment": "A refused deploy request also contacted nothing, but the build did happen.",
+      "if": {"properties": {"state": {"const": "deploy_refused"}}},
+      "then": {
+        "properties": {
+          "target_contact_attempted": {"const": false},
+          "deploy": {"type": "null"},
+          "build": {"properties": {"success": {"const": true}}}
+        }
+      }
+    },
+    {
+      "$comment": "Every state the transaction itself reached carries that transaction's own document.",
+      "if": {"properties": {"state": {"enum": ["aborted", "committed", "rolled_back", "rollback_failed"]}}},
+      "then": {
+        "properties": {
+          "target_contact_attempted": {"const": true},
+          "deploy": {"type": "object"},
+          "build": {"properties": {"success": {"const": true}}}
+        }
+      }
+    },
+    {
+      "$comment": "Nothing was contacted unless the transaction was entered.",
+      "if": {"properties": {"target_contact_attempted": {"const": false}}},
+      "then": {"properties": {"deploy": {"type": "null"}}}
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["performed", "success", "provider", "operation", "output_dir", "artifact", "build_result_sha256", "project", "error"],
+      "properties": {
+        "performed": {"type": "boolean"},
+        "success": {"type": "boolean"},
+        "provider": {"const": "cleanroom-native"},
+        "operation": {"oneOf": [{"const": "program.compile.native"}, {"type": "null"}]},
+        "output_dir": {"type": ["string", "null"], "maxLength": 4096},
+        "artifact": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "sha256", "bytes"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1, "maxLength": 255},
+                "sha256": {"$ref": "#/$defs/digest"},
+                "bytes": {"type": "integer", "minimum": 1}
+              }
+            },
+            {"type": "null"}
+          ]
+        },
+        "build_result_sha256": {"oneOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+        "project": {"type": ["object", "null"]},
+        "error": {"type": ["object", "null"]}
+      },
+      "allOf": [
+        {
+          "$comment": "A successful build always states the exact identity of what it published.",
+          "if": {"properties": {"success": {"const": true}}},
+          "then": {
+            "required": ["artifact", "build_result_sha256"],
+            "properties": {
+              "operation": {"const": "program.compile.native"},
+              "output_dir": {"type": "string"},
+              "artifact": {"type": "object"},
+              "build_result_sha256": {"$ref": "#/$defs/digest"},
+              "project": {"type": "object"},
+              "error": {"type": "null"}
+            }
+          },
+          "else": {
+            "properties": {
+              "operation": {"type": "null"},
+              "artifact": {"type": "null"},
+              "build_result_sha256": {"type": "null"},
+              "project": {"type": "null"},
+              "error": {"type": "object"}
+            }
+          }
+        }
+      ]
+    }
+  }
+}

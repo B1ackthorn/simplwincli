@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Crestron source and artifact formats are read byte for byte. Don't let a
+# checkout rewrite their line endings.
+*.smw -text whitespace=cr-at-eol
+*.umc -text
+*.usp -text
+*.ush -text
+*.sig -text
+*.tio -text
+*.bt -text
+**/SPlsWork/Version.ini -text
+
+# Shipped catalogs must stay byte-identical to their source.
+src/simplwin_catalog/data/stock-symbols/*/catalog.json whitespace=-blank-at-eof

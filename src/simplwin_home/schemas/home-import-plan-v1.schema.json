@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-import-plan-v1.schema.json",
+  "title": "Offline Home package import-folder handoff plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation", "package", "build_receipt", "driver", "catalog_replacement_key", "target", "destination", "procedure", "not_performed", "plan_sha256"],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 256}
+  },
+  "properties": {
+    "schema_version": {"const": "simplwin.home-import-plan/v1"},
+    "operation": {"const": "home-driver-package-handoff"},
+    "package": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file_name", "sha256", "bytes", "member_hashes"],
+      "properties": {
+        "file_name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.]*\\.pkg$"},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 134217728},
+        "member_hashes": {"type": "object", "oneOf": [{"minProperties": 4, "maxProperties": 4}, {"minProperties": 10, "maxProperties": 10}], "additionalProperties": {"$ref": "#/$defs/digest"}}
+      }
+    },
+    "build_receipt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sha256", "project_id", "lock_sha256", "dat_generation"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/digest"},
+        "project_id": {"type": ["string", "null"]},
+        "lock_sha256": {"type": ["string", "null"]},
+        "dat_generation": {"enum": ["locked-existing-carriage", "generated-from-locked-source"]}
+      }
+    },
+    "driver": {
+      "type": "object", "additionalProperties": false,
+      "required": ["driver_id", "manufacturer", "base_model", "communication_type", "driver_version", "class_name", "assembly_file_name", "supported_platforms"],
+      "properties": {
+        "driver_id": {"$ref": "#/$defs/text"},
+        "manufacturer": {"$ref": "#/$defs/text"},
+        "base_model": {"$ref": "#/$defs/text"},
+        "communication_type": {"$ref": "#/$defs/text"},
+        "driver_version": {"$ref": "#/$defs/text"},
+        "class_name": {"$ref": "#/$defs/text"},
+        "assembly_file_name": {"$ref": "#/$defs/text"},
+        "supported_platforms": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "catalog_replacement_key": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/text"}},
+    "target": {
+      "type": "object", "additionalProperties": false,
+      "required": ["host", "port", "known_hosts_sha256"],
+      "properties": {
+        "host": {"type": "string", "minLength": 1, "maxLength": 253},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "known_hosts_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "destination": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "staging_directory", "import_directory", "file_name", "existing_destination", "create_directories"],
+      "properties": {
+        "kind": {"const": "crestron-home-thirdparty-import"},
+        "staging_directory": {"const": "/user"},
+        "import_directory": {"const": "/user/ThirdPartyDrivers/Import"},
+        "file_name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.]*\\.pkg$"},
+        "existing_destination": {"const": "refuse-and-preserve"},
+        "create_directories": {"const": false}
+      }
+    },
+    "procedure": {"type": "array", "items": {"type": "string"}},
+    "not_performed": {"type": "array", "items": {"type": "string"}, "contains": {"const": "driver-activation"}},
+    "remaining_gates": {"type": "array", "items": {"type": "string"}},
+    "plan_sha256": {"$ref": "#/$defs/digest"}
+  }
+}

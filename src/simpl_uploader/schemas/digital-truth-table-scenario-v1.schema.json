@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/digital-truth-table-scenario-v1.json",
+  "title": "SimplWin bounded digital runtime truth-table scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scenario_id", "steps", "aggregate_timeout_sec"],
+  "properties": {
+    "schema_version": {"const": "simplwin.digital-truth-table-scenario/v1"},
+    "scenario_id": {"$ref": "#/$defs/id"},
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "input_signum", "input_value", "restore_input_value", "output_signum", "expected_output_value", "timeout_sec"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+          "input_signum": {"$ref": "#/$defs/signum"},
+          "input_value": {"$ref": "#/$defs/digital"},
+          "restore_input_value": {"$ref": "#/$defs/digital"},
+          "output_signum": {"$ref": "#/$defs/signum"},
+          "expected_output_value": {"$ref": "#/$defs/digital"},
+          "timeout_sec": {"type": "number", "exclusiveMinimum": 0, "maximum": 30}
+        }
+      }
+    },
+    "aggregate_timeout_sec": {"type": "number", "exclusiveMinimum": 0, "maximum": 300}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "signum": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+    "digital": {
+      "oneOf": [
+        {"type": "boolean"},
+        {"type": "integer", "enum": [0, 1]}
+      ]
+    }
+  }
+}

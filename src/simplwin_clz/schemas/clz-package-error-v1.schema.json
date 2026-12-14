@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "simplwin.clz-package-error/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "success", "refusal_code", "detail"],
+  "properties": {
+    "schema_version": {"const": "simplwin.clz-package-error/v1"},
+    "success": {"const": false},
+    "refusal_code": {
+      "type": "string",
+      "enum": [
+        "CLZ-INVALID-REQUEST",
+        "CLZ-INPUT-CONFINEMENT",
+        "CLZ-INPUT-UNAVAILABLE",
+        "CLZ-MEMBER-NAME",
+        "CLZ-MEMBER-COLLISION",
+        "CLZ-ASSEMBLY-IDENTITY",
+        "CLZ-OUTPUT-EXISTS",
+        "CLZ-OUTPUT-DRIFT",
+        "CLZ-REPLACEMENT-UNSUPPORTED",
+        "CLZ-PACKAGE-VERIFY",
+        "CLZ-PUBLISH",
+        "SPLUS-ASSEMBLY-INPUT",
+        "SPLUS-ASSEMBLY-METADATA",
+        "SPLUS-ASSEMBLY-FIELD-TYPE",
+        "SPLUS-ASSEMBLY-UNSAFE"
+      ]
+    },
+    "detail": {"type": "string", "minLength": 1},
+    "safety": {"type": "object"}
+  }
+}

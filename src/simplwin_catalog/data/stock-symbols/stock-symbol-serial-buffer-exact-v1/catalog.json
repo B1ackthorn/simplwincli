@@ -1,0 +1,60 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 56,
+      "canonical_name": "serial-buffer-2x1-digital",
+      "display_name": "Serial Buffer",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "enable", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "in1$", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "out1$", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 56,
+      "canonical_name": "serial-buffer-2x1-analog",
+      "display_name": "Serial Buffer",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "enable", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "in1$", "signal_type": "analog", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "out1$", "signal_type": "analog", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 56,
+      "canonical_name": "serial-buffer-2x1-serial",
+      "display_name": "Serial Buffer",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "enable", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "in1$", "signal_type": "serial", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "out1$", "signal_type": "serial", "binding_policy": "required"}
+      ],
+      "parameters": []
+    }
+  ]
+}
+

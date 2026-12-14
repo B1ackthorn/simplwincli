@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "simplwin.module-upgrade-request/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "entrypoint", "expected_source_sha256", "before_lock_sha256", "after_lock_sha256", "before_module", "after_module", "expected_comparison_sha256", "expected_classification", "expected_affected_handles"],
+  "properties": {
+    "schema_version": {"const": "simplwin.module-upgrade-request/v1"},
+    "project_id": {"$ref": "#/$defs/identifier"},
+    "entrypoint": {"$ref": "#/$defs/logicalPath"},
+    "expected_source_sha256": {"$ref": "#/$defs/digest"},
+    "before_lock_sha256": {"$ref": "#/$defs/digest"},
+    "after_lock_sha256": {"$ref": "#/$defs/digest"},
+    "before_module": {"$ref": "#/$defs/assetRef"},
+    "after_module": {"$ref": "#/$defs/assetRef"},
+    "expected_comparison_sha256": {"$ref": "#/$defs/digest"},
+    "expected_classification": {"$ref": "#/$defs/classification"},
+    "expected_affected_handles": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"},
+    "logicalPath": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*[\\\\\\u0000\\r\\n]).+$"},
+    "classification": {"enum": ["content-identical", "implementation-only", "positional-pin-cue-change", "migration-required", "unverifiable"]},
+    "assetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "version", "sha256"],
+      "properties": {
+        "asset_id": {"$ref": "#/$defs/identifier"},
+        "version": {"$ref": "#/$defs/version"},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

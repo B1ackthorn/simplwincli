@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/timer-profile-result-v1.schema.json",
+  "title": "simplwin.timer-profile-result/v1",
+  "description": "The plan or publication result of one timer profile. mode=test carries the emitted plan identity, the candidate and the attestation; mode=off carries none and is production-eligible.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "success",
+    "mode",
+    "profile",
+    "production",
+    "delays",
+    "duration_parameters",
+    "test_build",
+    "production_eligible",
+    "edit_plan",
+    "candidate",
+    "attestation",
+    "publication"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "simplwin.timer-profile-result/v1"
+    },
+    "success": {
+      "const": true
+    },
+    "mode": {
+      "enum": [
+        "test",
+        "off"
+      ]
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "sha256",
+        "scale_divisor"
+      ],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scale_divisor": {
+          "type": "integer"
+        }
+      }
+    },
+    "production": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "project_sha256",
+        "lock_sha256",
+        "entrypoint",
+        "source_sha256"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+        },
+        "project_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lock_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "entrypoint": {
+          "type": "string"
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "delays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "query",
+          "symbol_handle",
+          "parameter",
+          "production_literal",
+          "production_ticks",
+          "test_ticks",
+          "test_literal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "kind": {
+            "enum": [
+              "stock-symbol-duration",
+              "module-duration"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "symbol_handle": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parameter": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "production_literal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "module_version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$"
+          },
+          "production_ticks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "test_ticks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "test_literal": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]{1,2})?s$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "module-duration"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "module_version"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "module_version"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "duration_parameters": {
+      "description": "Every duration parameter in the production program and whether the profile scales it or leaves it unscaled.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symbol_handle",
+          "parameter",
+          "literal",
+          "basis",
+          "disposition"
+        ],
+        "properties": {
+          "symbol_handle": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parameter": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "literal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "basis": {
+            "enum": [
+              "stock-duration-literal",
+              "module-time-parameter",
+              "duration-literal-form"
+            ]
+          },
+          "disposition": {
+            "enum": [
+              "scaled",
+              "unscaled"
+            ]
+          },
+          "delay": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "disposition": {
+                  "const": "scaled"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "delay"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "delay"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "test_build": {
+      "type": "boolean"
+    },
+    "production_eligible": {
+      "type": "boolean"
+    },
+    "edit_plan": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "sha256"
+          ],
+          "properties": {
+            "schema_version": {
+              "enum": [
+                "simplwin.program-edit/v6",
+                "simplwin.program-edit/v10",
+                "simplwin.program-edit/v12"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_sha256",
+            "semantic_ir_sha256",
+            "operations",
+            "native_build",
+            "system_name",
+            "scaled_source_sha256"
+          ],
+          "properties": {
+            "source_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "semantic_ir_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "native_build": {
+              "const": "deferred"
+            },
+            "lock_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "project_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "system_name": {
+              "type": "string",
+              "pattern": "^SIMPLWIN-TIMER-TEST [0-9a-f]{12}$"
+            },
+            "scaled_source_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "attestation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "sha256",
+            "snapshot_role"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "simplwin.timer-profile-attestation/v1"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "snapshot_role": {
+              "const": "timer-profile"
+            },
+            "asset": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset_id",
+                "version",
+                "sha256"
+              ],
+              "properties": {
+                "asset_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "performed",
+        "root_name",
+        "existing_source_modified"
+      ],
+      "properties": {
+        "performed": {
+          "type": "boolean"
+        },
+        "root_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "existing_source_modified": {
+          "const": false
+        }
+      }
+    },
+    "emitted_plan": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "off"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "test_build": {
+            "const": false
+          },
+          "production_eligible": {
+            "const": true
+          },
+          "edit_plan": {
+            "type": "null"
+          },
+          "candidate": {
+            "type": "null"
+          },
+          "attestation": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "test_build": {
+            "const": true
+          },
+          "production_eligible": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

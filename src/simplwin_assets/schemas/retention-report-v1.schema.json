@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/retention-report-v1.schema.json",
+  "title": "SimplWinCLI non-destructive snapshot retention report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "schedule_id",
+    "generated_utc",
+    "policy",
+    "items",
+    "superseded_review_count",
+    "automatic_deletion",
+    "deletion_performed",
+    "reason"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.asset-retention-report/v1"},
+    "schedule_id": {"type": "string"},
+    "generated_utc": {"type": "string", "format": "date-time"},
+    "policy": {"type": "object"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["snapshot_id", "version", "state", "age_days", "disposition", "protected_by"],
+        "properties": {
+          "snapshot_id": {"type": "string"},
+          "version": {"type": "string"},
+          "state": {"type": "string"},
+          "age_days": {"type": "integer", "minimum": 0},
+          "disposition": {"type": "string"},
+          "protected_by": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "superseded_review_count": {"type": "integer", "minimum": 0},
+    "automatic_deletion": {"const": false},
+    "deletion_performed": {"const": false},
+    "reason": {"type": "string"}
+  }
+}

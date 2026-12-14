@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>ExampleHome</AssemblyName>
+    <RootNamespace>ExampleHome</RootNamespace>
+    <Deterministic>true</Deterministic>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Crestron.DeviceDrivers.ProgramInterface" Version="27.0.24" />
+    <PackageReference Include="Crestron.SimplSharp.SDK.Library" Version="2.21.157" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <PackageReference Include="Crestron.DeviceDrivers.ManifestUtil" Version="27.0.24" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ExampleHome.json" />
+  </ItemGroup>
+</Project>

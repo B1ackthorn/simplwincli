@@ -1,0 +1,23 @@
+{
+  "schema_version": "simplwin.project/v1",
+  "project_id": "example/sharp-lib",
+  "project_type": "simplsharp",
+  "entrypoints": [
+    "src/ExampleMath.cs"
+  ],
+  "target_profile": "cleanroom/simplsharp/minimal-v1",
+  "asset_snapshots": [
+    {
+      "role": "sdk",
+      "snapshot_id": "example/simplsharp",
+      "version": "1.0"
+    }
+  ],
+  "overrides": {},
+  "credential_refs": [],
+  "scenarios": [],
+  "policy": {
+    "default_execution": "local-offline",
+    "risk_ceiling": "build"
+  }
+}

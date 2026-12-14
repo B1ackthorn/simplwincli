@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "simplwin.clz-package-request/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "input_root",
+    "assembly",
+    "minimum_firmware",
+    "output"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.clz-package-request/v1"},
+    "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"},
+    "input_root": {"type": "string", "minLength": 1},
+    "assembly": {"$ref": "#/$defs/relativePath"},
+    "documentation": {"oneOf": [{"$ref": "#/$defs/relativePath"}, {"type": "null"}]},
+    "dependencies": {"$ref": "#/$defs/memberMap"},
+    "resources": {"$ref": "#/$defs/memberMap"},
+    "minimum_firmware": {"type": "string", "minLength": 1, "maxLength": 128},
+    "version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "compiler_rev": {"type": "string", "maxLength": 256},
+    "output": {"type": "string", "pattern": "(?i)\\.clz$"},
+    "replace_sha256": {
+      "description": "Reserved replacement request. The v1 provider refuses it with CLZ-REPLACEMENT-UNSUPPORTED because portable atomic compare-and-swap is unavailable.",
+      "oneOf": [
+        {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        {"type": "null"}
+      ]
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$"
+    },
+    "memberMap": {
+      "type": "object",
+      "maxProperties": 126,
+      "propertyNames": {
+        "pattern": "^[^/\\\\:\\u0000\\r\\n]{1,255}$"
+      },
+      "additionalProperties": {"$ref": "#/$defs/relativePath"}
+    }
+  }
+}

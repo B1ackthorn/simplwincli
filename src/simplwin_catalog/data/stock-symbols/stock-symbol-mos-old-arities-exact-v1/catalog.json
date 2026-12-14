@@ -1,0 +1,69 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 21,
+      "canonical_name": "multiple-one-shots-old-1",
+      "display_name": "Multiple One Shots",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 1},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "pulse_time",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-29-record sha256:6683bb7f982256814ee23b6d5fb59a9f4c050c6924484abc1b6f76037d2248e7"
+        }
+      ]
+    },
+    {
+      "role": "stock-symbol",
+      "code": 21,
+      "canonical_name": "multiple-one-shots-old-5",
+      "display_name": "Multiple One Shots",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 6, "fixed_outputs": 5, "fixed_parameters": 1},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "absent"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "I4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "I5", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 6, "cue": "I6", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "O2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "O3", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 4, "cue": "O4", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 5, "cue": "O5", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": [
+        {
+          "index": 1,
+          "cue": "pulse_time",
+          "domain": "duration-literal",
+          "cardinality": "fixed",
+          "policy": "required",
+          "default_literal": null,
+          "provenance": "kind-29-record sha256:b0f14835c5e383c4fe702b56f848b1c8f0650962fb3cb15ed33cb9bfa95aa934"
+        }
+      ]
+    }
+  ]
+}

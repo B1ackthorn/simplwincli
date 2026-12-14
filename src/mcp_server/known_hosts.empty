@@ -1,0 +1,2 @@
+# Intentionally empty: live deployment fails closed until an operator mounts
+# pinned processor SSH host keys through SIMPL_KNOWN_HOSTS_FILE.

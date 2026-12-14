@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/semantic-program-v1.schema.json",
+  "title": "SimplWinCLI canonical semantic program IR",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_sha256",
+    "model_sha256",
+    "counts",
+    "source_format",
+    "boundary_policy",
+    "record_digest_algorithm",
+    "header",
+    "signature",
+    "signals",
+    "symbols",
+    "devices",
+    "controls",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.semantic-program/v1"},
+    "source_sha256": {"$ref": "#/$defs/digest"},
+    "model_sha256": {"$ref": "#/$defs/digest"},
+    "counts": {"$ref": "#/$defs/counts"},
+    "source_format": {"enum": ["smw", "umc", "unknown"]},
+    "boundary_policy": {"const": "explicit-opaque-executable-boundaries/v1"},
+    "record_digest_algorithm": {"const": "sha256-length-prefixed-latin1-pairs/v1"},
+    "header": {"type": "array", "items": {"$ref": "#/$defs/pair"}},
+    "signature": {"type": "array", "items": {"$ref": "#/$defs/pair"}},
+    "signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}},
+    "symbols": {"type": "array", "items": {"$ref": "#/$defs/symbol"}},
+    "devices": {"type": "array", "items": {"$ref": "#/$defs/device"}},
+    "controls": {"type": "array", "items": {"$ref": "#/$defs/control"}},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/record"}}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullableHandle": {"type": ["integer", "null"], "minimum": 0},
+    "integerArray": {
+      "type": "array",
+      "items": {"type": "integer"}
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": {"type": "string"},
+        "value": {"type": "string"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw_records", "signals", "symbols", "devices", "controls"],
+      "properties": {
+        "raw_records": {"type": "integer", "minimum": 0},
+        "signals": {"type": "integer", "minimum": 0},
+        "symbols": {"type": "integer", "minimum": 0},
+        "devices": {"type": "integer", "minimum": 0},
+        "controls": {"type": "integer", "minimum": 0}
+      }
+    },
+    "portReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol_handle", "pin"],
+      "properties": {
+        "symbol_handle": {"type": "integer", "minimum": 0},
+        "pin": {"type": "integer", "minimum": 0}
+      }
+    },
+    "portBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pin", "signal_handle", "resolution"],
+      "properties": {
+        "pin": {"type": "integer", "minimum": 0},
+        "signal_handle": {"type": "integer"},
+        "resolution": {"enum": ["resolved", "sentinel", "dangling"]}
+      }
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "name", "signal_type", "drivers", "consumers"],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "name": {"type": "string"},
+        "signal_type": {"type": "string"},
+        "drivers": {"type": "array", "items": {"$ref": "#/$defs/portReference"}},
+        "consumers": {"type": "array", "items": {"$ref": "#/$defs/portReference"}}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "value"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0},
+        "value": {"type": "string"}
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "name",
+        "comment",
+        "symbol_class",
+        "parent_handle",
+        "actual_children",
+        "declared_children",
+        "carriage",
+        "boundary",
+        "causal_semantics",
+        "opaque_reason",
+        "device_handle",
+        "inputs",
+        "outputs",
+        "parameters",
+        "opaque_fields"
+      ],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "name": {"type": "string"},
+        "comment": {"type": "string"},
+        "symbol_class": {"type": "integer"},
+        "parent_handle": {"$ref": "#/$defs/nullableHandle"},
+        "actual_children": {"$ref": "#/$defs/integerArray"},
+        "declared_children": {"$ref": "#/$defs/integerArray"},
+        "carriage": {"enum": ["container", "builtin", "device", "user-macro", "simpl-plus", "simpl-sharp"]},
+        "boundary": {"enum": ["transparent-structure", "opaque-executable"]},
+        "causal_semantics": {"enum": ["structure-only", "may-affect-all-outputs"]},
+        "opaque_reason": {"type": ["string", "null"]},
+        "device_handle": {"$ref": "#/$defs/nullableHandle"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/portBinding"}},
+        "outputs": {"type": "array", "items": {"$ref": "#/$defs/portBinding"}},
+        "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}},
+        "opaque_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "name", "parent_handle", "device_class", "address", "declared_children", "opaque_fields"],
+      "properties": {
+        "handle": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "parent_handle": {"type": ["string", "null"]},
+        "device_class": {"type": ["string", "null"]},
+        "address": {"type": ["string", "null"]},
+        "declared_children": {"$ref": "#/$defs/integerArray"},
+        "opaque_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "symbol_handle", "control_type", "control_name", "hint", "guid"],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "symbol_handle": {"type": "integer", "minimum": 0},
+        "control_type": {"type": "string"},
+        "control_name": {"type": "string"},
+        "hint": {"type": "string"},
+        "guid": {"type": "string"}
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "object_type",
+        "record_sha256",
+        "coverage",
+        "entity_kind",
+        "entity_id",
+        "represented_fields",
+        "opaque_fields",
+        "duplicate_fields"
+      ],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0},
+        "object_type": {"type": "string"},
+        "record_sha256": {"$ref": "#/$defs/digest"},
+        "coverage": {"enum": ["typed-entity", "metadata-passthrough", "opaque-record"]},
+        "entity_kind": {"type": ["string", "null"]},
+        "entity_id": {"type": ["string", "null"]},
+        "represented_fields": {"type": "array", "items": {"type": "string"}},
+        "opaque_fields": {"type": "array", "items": {"type": "string"}},
+        "duplicate_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

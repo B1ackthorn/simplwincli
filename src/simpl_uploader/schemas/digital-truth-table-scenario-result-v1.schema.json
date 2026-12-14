@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/digital-truth-table-scenario-result-v1.json",
+  "title": "SimplWin bounded digital runtime truth-table result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scenario_id", "scenario_sha256", "slot", "passed", "fail_stage", "fail_reason", "steps", "cleanup"],
+  "properties": {
+    "schema_version": {"const": "simplwin.digital-truth-table-scenario-result/v1"},
+    "scenario_id": {"$ref": "#/$defs/id"},
+    "scenario_sha256": {"$ref": "#/$defs/digest"},
+    "slot": {"type": "integer", "minimum": 1, "maximum": 10},
+    "passed": {"type": "boolean"},
+    "fail_stage": {"type": ["string", "null"], "maxLength": 64},
+    "fail_reason": {"type": ["string", "null"], "maxLength": 512},
+    "steps": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "input_signum", "input_value", "restore_input_value", "observed_input_value", "output_signum", "expected_output_value", "observed_output_value", "matched", "latency_sec", "evidence_sha256"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+          "input_signum": {"$ref": "#/$defs/signum"},
+          "input_value": {"$ref": "#/$defs/digital"},
+          "restore_input_value": {"$ref": "#/$defs/digital"},
+          "observed_input_value": {"$ref": "#/$defs/nullable_digital"},
+          "output_signum": {"$ref": "#/$defs/signum"},
+          "expected_output_value": {"$ref": "#/$defs/digital"},
+          "observed_output_value": {"$ref": "#/$defs/nullable_digital"},
+          "matched": {"type": "boolean"},
+          "latency_sec": {"type": "number", "minimum": 0, "maximum": 300},
+          "evidence_sha256": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "cleanup": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {"$ref": "#/$defs/cleanup_result"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"passed": {"const": true}}},
+      "then": {
+        "properties": {
+          "fail_stage": {"type": "null"},
+          "fail_reason": {"type": "null"}
+        }
+      },
+      "else": {
+        "properties": {
+          "fail_stage": {"type": "string", "minLength": 1},
+          "fail_reason": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signum": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+    "digital": {"type": "integer", "minimum": 0, "maximum": 1},
+    "nullable_digital": {"type": ["integer", "null"], "minimum": 0, "maximum": 1},
+    "cleanup_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_signum", "restore_input_value", "observed_input_value", "matched", "latency_sec", "evidence_sha256"],
+      "properties": {
+        "input_signum": {"$ref": "#/$defs/signum"},
+        "restore_input_value": {"$ref": "#/$defs/digital"},
+        "observed_input_value": {"$ref": "#/$defs/nullable_digital"},
+        "matched": {"type": "boolean"},
+        "latency_sec": {"type": "number", "minimum": 0, "maximum": 300},
+        "evidence_sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from simplwin_catalog.device_construction import (
+    DeviceConstructionError,
+    DeviceDefinitions,
+    EthernetDeviceChoices,
+    NodeChoices,
+    PortDeviceChoices,
+    construct_device_tree,
+    construct_ethernet_device,
+    least_device_choices,
+    saved_list_sizes,
+)
+
+
+def _table(release: str, *blocks: dict[str, str]) -> bytes:
+    text = f"[BEGIN]\nObjTp=FSgntr\nRelVrs={release}\n[END]\n"
+    for block in blocks:
+        text += "[BEGIN]\n" + "".join(f"{key}={value}\n" for key, value in block.items()) + "[END]\n"
+    return text.encode("ascii")
+
+
+DEVICE = {"ObjTp": "IoDevice", "Name": "Peer Link", "Code": "700", "ObjVer": "2", "Occupy1": "P4Ethernet",
+          "SymbolCode": "900", "Hint": "Peer link device", "CDSProdLine": "Synthetic", "DefaultIP": "192.0.2.9"}
+SYMBOL = {"ObjTp": "Symbol", "Name": "Peer Link", "Code": "900", "DeviceCode": "700", "MaxVariableInputs": "64",
+          "MinVariableInputsList2": "2", "MaxVariableInputsList2": "8", "InputList3Cue1": "text#",
+          "InputList3SigType1": "Serial", "MaxVariableOutputs": "64", "OutputList2Cue1": "level#",
+          "NumFixedParams": "1"}
+CHOICES = EthernetDeviceChoices(700, "Peer Link", "Lobby link", "0A", "P4Ethernet", (4, 2, 1), (4, 1, 0),
+                                pins={"I2": 31, "I7": 33, "O5": 32}, parameters={"P1": "5d"})
+
+
+def _definitions(device: dict | None = None, symbol: dict | None = None) -> DeviceDefinitions:
+    return DeviceDefinitions.from_tables(_table("77", {**DEVICE, **(device or {})}), _table("78", {**SYMBOL, **(symbol or {})}))
+
+
+def test_a_leaf_device_is_constructed_from_its_two_definitions() -> None:
+    built = construct_ethernet_device(_definitions(), CHOICES)
+    assert built.device == (
+        ("ObjTp", "Dv"), ("Nm", "Lobby link"), ("DvC", "700"), ("ObjVer", "2"), ("DvVr", "77"), ("Ad", "0A"),
+        ("RelStat", "Release"), ("ProdLine", "Synthetic"))
+    assert built.symbol == (
+        ("ObjTp", "Sm"), ("SmC", "900"), ("Nm", "Peer Link"), ("ObjVer", "1"), ("SmVr", "78"), ("CF", "2"),
+        ("n1I", "4"), ("n2I", "2"), ("n1O", "4"), ("Cmn1", "Lobby link"), ("mI", "7"), ("I2", "31"), ("I7", "33"),
+        ("mO", "5"), ("tO", "5"), ("O5", "32"), ("mP", "1"), ("P1", "5d"))
+    assert built.records == {
+        "Et": (("ObjTp", "Et"), ("IPM", "255.255.255.0"), ("IPA", "192.0.2.9")),
+        "Db": (("ObjTp", "Db"), ("Whc", "3"), ("Mnf", "Crestron"), ("Mdl", "Peer Link")),
+        "Cs": (("ObjTp", "Cs"),)}
+    assert built.pin_types == {"I2": "digital", "I7": "serial", "O5": "analog"}
+    assert saved_list_sizes(dict(built.symbol)) == (CHOICES.inputs, CHOICES.outputs)
+
+
+@pytest.mark.parametrize(("device", "symbol", "changes", "code"), [
+    ({}, {}, {"slot_name": "P3Ethernet"}, "DEVICE-SLOT-INCOMPATIBLE"),
+    ({}, {}, {"code": 701}, "DEVICE-UNKNOWN"),
+    ({}, {}, {"model": "Other"}, "DEVICE-MODEL"),
+    ({"Fixed1": "Port"}, {}, {}, "DEVICE-CHILD-SLOTS"),
+    ({}, {"DeviceCode": "9"}, {}, "DEVICE-SYMBOL"),
+    ({}, {"InputCue1": "[~BeginGroup~]Keys"}, {}, "DEVICE-CUE-GROUPS"),
+    ({}, {"InputCue2": "[~EndGroup~]Keys"}, {}, "DEVICE-CUE-GROUPS"),
+    ({}, {"InputSigType2": "Analog"}, {}, "DEVICE-PIN-TYPES"),
+    ({}, {}, {"inputs": (65, 2, 1)}, "DEVICE-LIST-SIZE"),
+    ({}, {}, {"inputs": (4, 1, 1)}, "DEVICE-LIST-SIZE"),
+    ({}, {}, {"outputs": (4, 1, 1)}, "DEVICE-LIST-SIZE"),
+    ({}, {}, {"pins": {"I8": 1}}, "DEVICE-PIN"),
+    ({}, {}, {"parameters": {}}, "DEVICE-PARAMETERS"),
+    ({}, {}, {"records": ("Db", "Cm")}, "DEVICE-RECORDS"),
+    ({}, {}, {"type_label": "Anything"}, "DEVICE-TYPE-LABEL"),
+])
+def test_an_unproven_definition_or_choice_is_refused_by_code(device, symbol, changes, code) -> None:
+    with pytest.raises(DeviceConstructionError) as refusal:
+        construct_ethernet_device(_definitions(device, symbol), replace(CHOICES, **changes))
+    assert refusal.value.code == code
+
+
+def test_a_parameter_refusal_states_each_key_with_its_name_and_default() -> None:
+    symbols = _table("78", {**SYMBOL, "ParamCue1": "Size", "Pp1": "3"}, {"ObjTp": "Dp", "H": "3", "DV": "255d"})
+    with pytest.raises(DeviceConstructionError, match=r'state "parameters": \{"P1": "255d"\} \(P1 Size\)$'):
+        construct_ethernet_device(DeviceDefinitions.from_tables(_table("77", DEVICE), symbols), replace(CHOICES, parameters={}))
+
+
+def test_a_list_size_refusal_names_every_list_the_device_takes() -> None:
+    with pytest.raises(DeviceConstructionError) as refusal:
+        construct_ethernet_device(_definitions(), replace(CHOICES, inputs=(4, 1, 1)))
+    assert str(refusal.value) == (
+        "DEVICE-LIST-SIZE: Input list 2 holds at least 2 positions; device 700 takes "
+        "input_lists [0-64, 2-8, any] and output_lists [0-64, any, 0]")
+
+
+@pytest.mark.parametrize(("records", "label", "needed"), [
+    ((), "Peer Link", '"records": ["Db", "Cs"]'),
+    (("Db", "Cs"), "Anything", "its name 'Peer Link' or hint 'Peer link device', or null"),
+])
+def test_a_type_label_refusal_names_what_it_needs(records, label, needed) -> None:
+    with pytest.raises(DeviceConstructionError, match="DEVICE-TYPE-LABEL") as refusal:
+        construct_ethernet_device(_definitions(), replace(CHOICES, records=records, type_label=label))
+    assert needed in str(refusal.value)
+
+
+def test_a_cue_group_is_written_expanded_over_every_position_of_its_direction() -> None:
+    grouped = {"InputCue2": "[~BeginGroup~]Keys", "InputCue4": "[~EndGroup~]Keys"}
+    symbol = dict(construct_ethernet_device(_definitions(symbol=grouped), CHOICES).symbol)
+    assert symbol["NGrpStI"] == "7" and "NGrpStO" not in symbol
+    assert [symbol[f"GrpStI{n}"] for n in range(1, 8)] == ["0", "4", "2", "6", "0", "0", "0"]
+    assert list(symbol)[-8:] == ["NGrpStI", *(f"GrpStI{n}" for n in range(1, 8))]
+
+
+SLOTS = (
+    {"ObjTp": "Slot", "Name": "FixedSlot", "Code": "144"},
+    {"ObjTp": "Slot", "Name": "NotUsed", "Code": "15"},
+    {"ObjTp": "Slot", "Name": "Serial_Port", "Code": "604", "AddressFormat": "DECIMALCOMPM1", "Transport": "COM",
+     "Property1": "Baud,9600,9600,19200,", "Property2": "Parity,N,N,E,", "Property3": "Protocol,(RS232),(RS232),"},
+    {"ObjTp": "Slot", "Name": "Ir_Port", "Code": "535", "AllowChild": "Yes", "Transport": "IR"},
+    {"ObjTp": "Slot", "Name": "Hex_Port", "Code": "536", "AddressFormat": "HEX", "Transport": "COM"},
+)
+TREE_DEVICES = (
+    {"ObjTp": "IoDevice", "Name": "Tree Link", "Code": "710", "ObjVer": "4", "Occupy1": "P4Ethernet", "SymbolCode": "910",
+     "MaxSlots": "6", "Expand1": "FixedSlot", "Expand2": "NotUsed", "Expand4": "FixedSlot", "Expand5": "NotUsed",
+     "Fixed1": "Tree Link Stream", "Fixed4": "Tree Link Ports", "CDSReleaseStatus": "Ignore"},
+    {"ObjTp": "IoDevice", "Name": "Tree Link Stream", "Code": "711", "Occupy1": "FixedSlot", "SymbolCode": "911",
+     "InstanceName": "Stream", "CDSReleaseStatus": "Ignore"},
+    {"ObjTp": "IoDevice", "Name": "Tree Link Ports", "Code": "712", "ObjVer": "4", "Occupy1": "FixedSlot", "SymbolCode": "912",
+     "MaxSlots": "3", "Expand1": "Serial_Port", "Expand2": "Ir_Port"},
+    {"ObjTp": "IoDevice", "Name": "Serial Driver", "Code": "720", "Occupy1": "Serial_Port", "Occupy2": "Hex_Port",
+     "SymbolCode": "920", "MaxSlots": "0", "CDSProdLine": "Synthetic", "CDSReleaseStatus": "Beta"},
+)
+TREE_SYMBOLS = (
+    {"ObjTp": "Symbol", "Name": "Tree Link", "Code": "910", "ObjVer": "4", "DeviceCode": "710",
+     "MinVariableInputs": "2", "MaxVariableInputs": "2", "MinVariableOutputs": "2", "MaxVariableOutputs": "2",
+     "MinVariableInputsList2": "1", "MaxVariableInputsList2": "1"},
+    {"ObjTp": "Symbol", "Name": "Tree Link Stream", "Code": "911", "DeviceCode": "0",
+     "MinVariableOutputsList2": "3", "MaxVariableOutputsList2": "3"},
+    {"ObjTp": "Symbol", "Name": "Tree Link Ports", "Code": "912", "DeviceCode": "712"},
+    {"ObjTp": "Symbol", "Name": "Serial Driver", "Code": "920", "DeviceCode": "720", "NumFixedInputs": "2",
+     "NumFixedOutputs": "1", "NumFixedParams": "1", "MaxVariableInputs": "9", "MaxVariableOutputs": "9",
+     "MaxVariableParams": "9", "Expand": "expand_parameters_with_total_inputs_and_outputs",
+     "InputSigType1": "Serial", "InputSigType2": "Digital", "OutputSigType1": "Serial"},
+)
+TREE = EthernetDeviceChoices(710, "Tree Link", "Rack link", "0B", "P4Ethernet", (2, 1, 0), (2, 0, 0), pins={"O2": 7},
+                             records=("Db",))
+DRIVER = PortDeviceChoices(720, "Serial Driver", NodeChoices(inputs=(3, 0, 0), outputs=(1, 0, 0), pins={"I1": 8, "O1": 9},
+                                                             parameters={"P1": "", "P2": ""}), {"BRt": "19200"})
+PORTS = {(4, 1): DRIVER, (4, 2): None, (4, 3): None}
+
+
+def _tree_definitions(devices=TREE_DEVICES, symbols=TREE_SYMBOLS, slots=SLOTS) -> DeviceDefinitions:
+    return DeviceDefinitions.from_tables(_table("77", *slots, *devices), _table("78", *symbols))
+
+
+def _changed(blocks, name: str, **fields: str):
+    return tuple({**block, **fields} if block["Name"] == name else block for block in blocks)
+
+
+def test_a_device_tree_is_constructed_to_full_depth_from_the_definitions() -> None:
+    tree = construct_device_tree(_tree_definitions(), TREE, {(1,): NodeChoices(pins={"O3": 5})}, PORTS)
+    assert tree.device == (("ObjTp", "Dv"), ("Nm", "Rack link"), ("DvC", "710"), ("ObjVer", "4"), ("DvVr", "77"),
+                           ("Ad", "0B"), ("RelStat", "Ignore"))
+    assert tree.symbol == (("ObjTp", "Sm"), ("SmC", "910"), ("Nm", "Tree Link"), ("ObjVer", "4"), ("SmVr", "78"), ("CF", "2"),
+                           ("n1I", "2"), ("n2I", "1"), ("n1O", "2"), ("Cmn1", "Rack link"), ("mI", "3"), ("mO", "2"),
+                           ("tO", "2"), ("O2", "7"))
+    assert set(tree.records) == {"Et", "Db"}
+    assert [(slot.number, slot.address, dict(slot.fields)["Nm"], slot.occupant is not None) for slot in tree.slots] == [
+        (1, "01", "FixedSlot", True), (2, "02", "NotUsed", False), (3, "03", "NotUsed", False),
+        (4, "04", "FixedSlot", True), (5, "05", "NotUsed", False), (6, "06", "NotUsed", False)]
+    assert tree.slots[0].fields == (("ObjTp", "Dv"), ("Nm", "FixedSlot"), ("ObjVer", "1"), ("SlC", "144"), ("DvF", "Sl"),
+                                    ("DvVr", "77"))
+    stream = tree.slots[0].occupant
+    assert stream.path == (1,) and stream.pin_types == {"O3": "analog"}
+    assert stream.device == (("ObjTp", "Dv"), ("Nm", "Stream"), ("DvC", "711"), ("ObjVer", "1"), ("SlC", "144"),
+                             ("DvVr", "77"), ("Ad", "01"), ("RelStat", "Ignore"))
+    assert stream.symbol == (("ObjTp", "Sm"), ("SmC", "911"), ("Nm", "Tree Link Stream"), ("ObjVer", "1"), ("SmVr", "78"),
+                             ("CF", "2"), ("Cmn1", "Stream"), ("mO", "3"), ("tO", "3"), ("O3", "5"))
+    ports = tree.slots[3].occupant
+    assert ports.symbol == (("ObjTp", "Sm"), ("SmC", "912"), ("Nm", "Tree Link Ports"), ("ObjVer", "1"), ("SmVr", "78"),
+                            ("CF", "2"), ("Cmn1", "Tree Link Ports"))
+    serial, first_ir, second_ir = ports.slots
+    assert dict(first_ir.fields)["SlF"] == "Ex" and first_ir.occupant is None and second_ir.address == "03"
+    driver = serial.occupant
+    assert driver.device == (("ObjTp", "Dv"), ("Nm", "Serial Driver"), ("DvC", "720"), ("ObjVer", "1"), ("SlC", "604"),
+                             ("DvVr", "77"), ("Ad", "01"), ("RelStat", "Beta"), ("ProdLine", "Synthetic"))
+    assert driver.records == {"Cm": (("ObjTp", "Cm"), ("Ptl", "(RS232)"), ("Tis", "1"), ("BRt", "19200"), ("Pty", "N"))}
+    assert driver.pin_types == {"I1": "serial", "O1": "serial"}
+    assert dict(driver.symbol)["mP"] == "2" and [key for key, _ in driver.symbol][6:9] == ["n1I", "n1O", "Cmn1"]
+
+
+@pytest.mark.parametrize(("devices", "symbols", "children", "slots", "code"), [
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {(4, 1): DRIVER, (4, 2): None}, "DEVICE-SLOT-UNCHOSEN"),
+    (TREE_DEVICES, TREE_SYMBOLS, {(2,): NodeChoices()}, PORTS, "DEVICE-CHILD-UNKNOWN"),
+    (TREE_DEVICES, TREE_SYMBOLS, {(4, 1): NodeChoices()}, PORTS, "DEVICE-CHILD-UNKNOWN"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (1,): None}, "DEVICE-SLOT-UNKNOWN"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 2): DRIVER}, "DEVICE-SLOT-TRANSPORT"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, code=712, model="Tree Link Ports")},
+     "DEVICE-SLOT-INCOMPATIBLE"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, model="Other")}, "DEVICE-MODEL"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, port={"BRt": "300"})}, "DEVICE-PORT-SETTING"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, port={"DBt": "8"})}, "DEVICE-PORT-SETTING"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, node=NodeChoices(parameters={"P1": ""}))},
+     "DEVICE-LIST-SIZE"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, node=replace(DRIVER.node, parameters={"P1": ""}))},
+     "DEVICE-PARAMETERS"),
+    (TREE_DEVICES, TREE_SYMBOLS, {}, {**PORTS, (4, 1): replace(DRIVER, node=replace(DRIVER.node, pins={"I3": 8}))},
+     "DEVICE-PIN-TYPES"),
+    (TREE_DEVICES, TREE_SYMBOLS, {(1,): NodeChoices(pins={"O4": 5})}, PORTS, "DEVICE-PIN"),
+    (_changed(TREE_DEVICES, "Tree Link", Fixed1="Missing Stream"), TREE_SYMBOLS, {}, PORTS, "DEVICE-CHILD-UNRESOLVED"),
+    ((*TREE_DEVICES, {**TREE_DEVICES[1], "Code": "719"}), TREE_SYMBOLS, {}, PORTS, "DEVICE-CHILD-UNRESOLVED"),
+    (_changed(TREE_DEVICES, "Tree Link Stream", Occupy1="Serial_Port"), TREE_SYMBOLS, {}, PORTS, "DEVICE-SLOT-INCOMPATIBLE"),
+    (_changed(TREE_DEVICES, "Tree Link", Expand2="Unknown_Slot"), TREE_SYMBOLS, {}, PORTS, "DEVICE-SLOT-UNRESOLVED"),
+    (_changed(TREE_DEVICES, "Tree Link Ports", Expand1="Hex_Port"), TREE_SYMBOLS, {}, PORTS, "DEVICE-SLOT-ADDRESS"),
+    (_changed(TREE_DEVICES, "Tree Link", MaxSlots="3"), TREE_SYMBOLS, {}, PORTS, "DEVICE-SLOTS"),
+    (_changed(TREE_DEVICES, "Tree Link Stream", SbObjRev="2"), TREE_SYMBOLS, {}, PORTS, "DEVICE-TREE-UNPROVEN"),
+    (TREE_DEVICES, _changed(TREE_SYMBOLS, "Tree Link Stream", DeviceCode="9"), {}, PORTS, "DEVICE-SYMBOL"),
+    (TREE_DEVICES, _changed(TREE_SYMBOLS, "Tree Link Stream", MaxVariableOutputsList2="4"), {}, PORTS, "DEVICE-LIST-SIZE"),
+])
+def test_an_unproven_tree_or_choice_is_refused_by_code(devices, symbols, children, slots, code) -> None:
+    with pytest.raises(DeviceConstructionError) as refusal:
+        construct_device_tree(_tree_definitions(devices, symbols), TREE, children, slots)
+    assert refusal.value.code == code
+
+
+def test_a_tree_root_is_refused_in_a_slot_it_does_not_occupy() -> None:
+    with pytest.raises(DeviceConstructionError) as refusal:
+        construct_device_tree(_tree_definitions(), replace(TREE, slot_name="P3Ethernet"), {}, PORTS)
+    assert refusal.value.code == "DEVICE-SLOT-INCOMPATIBLE"
+
+
+def test_the_least_choices_state_what_the_route_asks_and_meet_its_first_other_refusal() -> None:
+    symbols = _changed(TREE_SYMBOLS, "Tree Link Stream", MinVariableOutputsList2="1")
+    root, children, slots, pin_types = least_device_choices(_tree_definitions(symbols=symbols), 710, "Tree Link", "P4Ethernet")
+    assert (root.inputs, root.outputs, pin_types) == ((2, 1, 0), (2, 0, 0), {"I1": "digital", "O1": "digital"})
+    assert (children, slots) == ({(1,): NodeChoices(outputs=(0, 1, 0))}, {(4, 1): None, (4, 2): None, (4, 3): None})
+    with pytest.raises(DeviceConstructionError) as refusal:
+        least_device_choices(_tree_definitions(_changed(TREE_DEVICES, "Tree Link Ports", Expand2="Hex_Port")),
+                             710, "Tree Link", "P4Ethernet")
+    assert refusal.value.code == "DEVICE-SLOT-ADDRESS"

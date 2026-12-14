@@ -1,0 +1,18 @@
+{
+  "schema_version": "simplwin.home-extension/v1",
+  "assembly_name": "ExampleHome",
+  "sdk_version": "8.0.423",
+  "project_file": "ExampleHome/ExampleHome.csproj",
+  "metadata_file": "ExampleHome/ExampleHome.json",
+  "ui_file": "ExampleHome/IncludeInPkg/UiDefinitions/ExampleHome.xml",
+  "translations_file": "ExampleHome/IncludeInPkg/Translations/en-US.json",
+  "pins": {
+    "device_type_id": "Unknown",
+    "license_required": false,
+    "driver_schema_version": "1.0",
+    "supported_platforms": [
+      "4-Series"
+    ],
+    "driver_class": "ExampleHome.ExampleHomeDriver"
+  }
+}

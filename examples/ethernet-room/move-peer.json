@@ -1,0 +1,17 @@
+[
+  {
+    "op": "set-ethernet-ip-id",
+    "operation_id": "move-peer",
+    "model": "Ethernet Intersystem Communications",
+    "current_ip_id": "40",
+    "new_ip_id": "41"
+  },
+  {
+    "op": "set-ethernet-address",
+    "operation_id": "readdress-peer",
+    "model": "Ethernet Intersystem Communications",
+    "ip_id": "41",
+    "current_address": "127.0.0.1",
+    "new_address": "192.0.2.10"
+  }
+]

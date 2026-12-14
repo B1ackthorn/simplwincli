@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-corpus-v1.schema.json",
+  "title": "SimplWinCLI pinned Crestron Home corpus",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "corpus_id", "source", "project", "required_packages", "dependency_locks"],
+  "properties": {
+    "schema_version": {"const": "simplwin.home-corpus/v1"},
+    "corpus_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit", "subdirectory"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "subdirectory": {"type": "string", "minLength": 1, "maxLength": 512}
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_file", "metadata_file", "ui_file", "translations_file", "driver_sources"],
+      "properties": {
+        "project_file": {"type": "string", "minLength": 1, "maxLength": 512},
+        "metadata_file": {"type": "string", "minLength": 1, "maxLength": 512},
+        "ui_file": {"type": "string", "minLength": 1, "maxLength": 512},
+        "translations_file": {"type": "string", "minLength": 1, "maxLength": 512},
+        "driver_sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 512}
+        }
+      }
+    },
+    "required_packages": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$"},
+      "additionalProperties": {"type": "string", "minLength": 3, "maxLength": 128}
+    },
+    "dependency_locks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_path", "bundle_path", "sha256"],
+        "properties": {
+          "target_path": {"type": "string", "pattern": "^[^/].*/packages\\.lock\\.json$", "maxLength": 512},
+          "bundle_path": {"type": "string", "pattern": "^[^/].*\\.json$", "maxLength": 512},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  }
+}

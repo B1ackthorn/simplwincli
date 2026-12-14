@@ -1,0 +1,30 @@
+{
+  "schema_version": "simplwin.home-corpus/v1",
+  "corpus_id": "example/home-driver/examplehome",
+  "source": {
+    "repository": "https://example.invalid/example-home.git",
+    "commit": "9e3e8d8e6fdf10c21af51478dc60085275e4cc5b",
+    "subdirectory": "ExampleHome"
+  },
+  "project": {
+    "project_file": "ExampleHome.csproj",
+    "metadata_file": "ExampleHome.json",
+    "ui_file": "IncludeInPkg/UiDefinitions/ExampleHome.xml",
+    "translations_file": "IncludeInPkg/Translations/en-US.json",
+    "driver_sources": [
+      "src/ExampleHomeDriver.cs"
+    ]
+  },
+  "required_packages": {
+    "Crestron.DeviceDrivers.ManifestUtil": "27.0.24",
+    "Crestron.DeviceDrivers.ProgramInterface": "27.0.24",
+    "Crestron.SimplSharp.SDK.Library": "2.21.157"
+  },
+  "dependency_locks": [
+    {
+      "target_path": "ExampleHome/packages.lock.json",
+      "bundle_path": "locks/ExampleHome.packages.lock.json",
+      "sha256": "124a7843aa43064e0e56ca253fab2194d1b3afd7f3d46dbdf6ebc4ceedba8ca8"
+    }
+  ]
+}

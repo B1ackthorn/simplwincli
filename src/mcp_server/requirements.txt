@@ -1,0 +1,6 @@
+# Human-maintained direct dependency pins. The container installs the complete
+# hash-locked transitive graph from requirements.lock.
+fastmcp==3.4.15
+mcp==1.30.0
+jsonschema==4.26.0
+paramiko==5.0.0

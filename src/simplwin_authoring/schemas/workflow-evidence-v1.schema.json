@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/workflow-evidence-v1.schema.json",
+  "title": "SimplWinCLI deterministic candidate-bundle workflow evidence",
+  "description": "Path-independent evidence binding an original project to a published candidate-project bundle. Contains no timestamp, username, host path, or random identifier: every field is a schema constant, a logical/relative name, or a sha256 digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "original",
+    "edit",
+    "candidate",
+    "modules",
+    "compiler",
+    "artifacts",
+    "evidence_sha256"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.workflow-evidence/v1"},
+    "original": {"$ref": "#/$defs/originalIdentity"},
+    "edit": {"$ref": "#/$defs/editIdentity"},
+    "candidate": {"$ref": "#/$defs/candidateIdentity"},
+    "modules": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {"$ref": "#/$defs/moduleEvidence"}
+    },
+    "compiler": {"$ref": "#/$defs/compilerEvidence"},
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/artifactEvidence"}
+    },
+    "evidence_sha256": {"$ref": "#/$defs/digest"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "originalIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "project_sha256", "lock_sha256", "entrypoint", "source_sha256"],
+      "properties": {
+        "project_id": {"$ref": "#/$defs/identifier"},
+        "project_sha256": {"$ref": "#/$defs/digest"},
+        "lock_sha256": {"$ref": "#/$defs/digest"},
+        "entrypoint": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024},
+        "source_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "editIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edit_plan_sha256", "transaction_id"],
+      "properties": {
+        "edit_plan_sha256": {"$ref": "#/$defs/digest"},
+        "transaction_id": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "candidateIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest_sha256", "lock_sha256", "entrypoint", "source_sha256", "semantic_ir_sha256"],
+      "properties": {
+        "manifest_sha256": {"$ref": "#/$defs/digest"},
+        "lock_sha256": {"$ref": "#/$defs/digest"},
+        "entrypoint": {"type": "string", "pattern": ".+\\.smw$", "maxLength": 1024},
+        "source_sha256": {"$ref": "#/$defs/digest"},
+        "semantic_ir_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "moduleEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation_id", "role", "asset_id", "version", "content_sha256", "interface_sha256"],
+      "properties": {
+        "operation_id": {"$ref": "#/$defs/identifier"},
+        "role": {"enum": ["override", "user", "official"]},
+        "asset_id": {"$ref": "#/$defs/identifier"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 128},
+        "content_sha256": {"$ref": "#/$defs/digest"},
+        "interface_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "compilerEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "profile",
+        "closure_ledger_sha256",
+        "build_graph_key",
+        "build_graph_component_digests"
+      ],
+      "properties": {
+        "provider": {"const": "cleanroom-native"},
+        "profile": {"const": "simpl-native/logic-micro-v1"},
+        "closure_ledger_sha256": {"$ref": "#/$defs/digest"},
+        "build_graph_key": {"type": "string", "minLength": 1, "maxLength": 256},
+        "build_graph_component_digests": {
+          "type": "object",
+          "propertyNames": {"minLength": 1, "maxLength": 128},
+          "additionalProperties": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "artifactEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "bytes", "sha256"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

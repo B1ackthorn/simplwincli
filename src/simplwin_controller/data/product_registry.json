@@ -1,0 +1,3060 @@
+{
+  "schema_version": "simplwin.capability-registry/v1",
+  "registry_version": "b6b64339f257",
+  "profile": "product-native",
+  "content_sha256": "b6b64339f257b781cf9a48c381ebc89cd24bea3c95aa92f38de0c50083209c44",
+  "surface_counts": {
+    "cli-command": 147,
+    "mcp-prompt": 2,
+    "mcp-resource": 6,
+    "mcp-tool": 110
+  },
+  "capabilities": [
+    {
+      "id": "artifact.build.attribute",
+      "description": "Compare baseline, unchanged-control and edited LPZ manifest entries and boot scalars in bounded digest-bound pages; source equality is a caller assertion and no causation is inferred.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool attribute_build_packages",
+        "simplwin build attribute"
+      ]
+    },
+    {
+      "id": "artifact.lpz.compare",
+      "description": "Compare two bounded LPZ archives entry-by-entry, classifying only individually evidenced rebuild variance while failing closed on ambiguous container framing and unknown changes without claiming semantic equivalence.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool compare_lpz_artifacts",
+        "simplwin build compare"
+      ]
+    },
+    {
+      "id": "assets.registry.manage",
+      "description": "Initialize, ingest, validate, promote, materialize, mirror and serve the immutable, content-addressed dependency registry under an explicit administrative policy. Module-tree ingestion excludes sources placed in incompatible SIMPL Windows library folders.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "simplwin assets audit",
+        "simplwin assets import",
+        "simplwin assets import-module-tree",
+        "simplwin assets init",
+        "simplwin assets materialize",
+        "simplwin assets promote",
+        "simplwin assets serve",
+        "simplwin assets snapshot-create",
+        "simplwin assets snapshot-validate",
+        "simplwin assets sync"
+      ]
+    },
+    {
+      "id": "assets.registry.verify",
+      "description": "Verify the immutable content-addressed Crestron asset registry, snapshots, validation evidence, channels, and optionally every blob.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin assets list",
+        "simplwin assets verify"
+      ]
+    },
+    {
+      "id": "assets.retention.manage",
+      "description": "Classify candidate snapshot supersedence, protect lock-bound snapshots with explicit holds, and report retention without automatically deleting immutable bytes.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "simplwin assets retention-report",
+        "simplwin assets snapshot-hold",
+        "simplwin assets snapshot-hold-release"
+      ]
+    },
+    {
+      "id": "assets.update.candidate",
+      "description": "Acquire allowlisted dependency bytes into the content-addressed store and create unpromoted candidate snapshots; downloaded installers are never executed.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "simplwin assets update-candidate",
+        "simplwin update"
+      ]
+    },
+    {
+      "id": "assets.update.discover",
+      "description": "Discover current Crestron Master Installer and NuGet SDK versions through bounded allowlisted metadata sources without downloading or promoting payloads.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin assets discover-crestron",
+        "simplwin assets discover-nuget",
+        "simplwin assets update-discover"
+      ]
+    },
+    {
+      "id": "assets.update.monitor",
+      "description": "Run a due, content-bound observation of upstream Crestron and NuGet releases; record plans and deduplicated notifications in the registry without acquiring or promoting bytes.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "simplwin assets update-ack",
+        "simplwin assets update-notifications",
+        "simplwin assets update-run",
+        "simplwin assets update-runs"
+      ]
+    },
+    {
+      "id": "catalog.device.lookup",
+      "description": "Answer from an indexed Crestron Database generation whether a device model exists, with its SmC, device code, pin shape and the generation the answer came from. A model missing from the generation is reported as absent from that generation, never as unknown; an answer resting on a presence-only index says so.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool catalog_lookup_device_model",
+        "simplwin catalog lookup"
+      ]
+    },
+    {
+      "id": "catalog.device.refresh",
+      "description": "Extract one Crestron Database generation (the Crestron Database and Device Database installers overlaid, or an installed tree) into a name index, an unpromoted cues candidate and a diff report against the pinned cues, and stage them as a candidate snapshot. It never promotes a snapshot.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin catalog device-refresh"
+      ]
+    },
+    {
+      "id": "catalog.library.import",
+      "description": "Index a selected paired database or approved module and IR tree into the existing asset store, including bounded archive members, without executing vendor code or promoting snapshots.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool catalog_library_import",
+        "simplwin catalog library-import",
+        "simplwin catalog library-source add",
+        "simplwin catalog library-source list",
+        "simplwin catalog library-source remove",
+        "simplwin catalog library-source show",
+        "simplwin catalog library-source sync",
+        "simplwin catalog library-source update"
+      ]
+    },
+    {
+      "id": "catalog.library.query",
+      "description": "Search and describe stock symbols, official/approved modules, devices and IR before project adoption, then resolve exact selected versions and transitive input bytes. Availability, insertion and build-provider requirements are reported independently.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool catalog_libraries",
+        "mcp tool catalog_library_describe",
+        "mcp tool catalog_library_resolve",
+        "mcp tool catalog_library_search",
+        "simplwin catalog library"
+      ]
+    },
+    {
+      "id": "catalog.module.query",
+      "description": "Search or resolve exact module identities from explicit overrides and locked user/official central catalogs, applying SIMPL Windows library-folder semantics and refusing eligible conflicting copies.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool catalog_module_page",
+        "mcp tool catalog_modules_page",
+        "mcp tool catalog_resolve_module",
+        "mcp tool catalog_search",
+        "mcp tool module_upgrade_request_schema",
+        "simplwin catalog cues-promote",
+        "simplwin catalog resolve",
+        "simplwin catalog scan-module",
+        "simplwin catalog search"
+      ]
+    },
+    {
+      "id": "catalog.stock_symbol.query",
+      "description": "Search or resolve stock-symbol (built-in Crestron program primitive) identities from explicit locked overrides and locked user and official catalogs. Catalog availability is independent of native encoder eligibility; check the exact shape and binding policy against the compiler's encoder support.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool catalog_resolve_stock_symbol",
+        "mcp tool catalog_search_stock_symbol",
+        "simplwin catalog resolve-stock-symbol",
+        "simplwin catalog search-stock-symbol"
+      ]
+    },
+    {
+      "id": "home.corpus.validate",
+      "description": "Validate a Crestron Home extension-driver project: its corpus, metadata and UI bindings, SDK references and NuGet lock graph.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin home build",
+        "simplwin home diagnostics",
+        "simplwin home toolchain-profile",
+        "simplwin home ui-lint",
+        "simplwin home validate-corpus"
+      ]
+    },
+    {
+      "id": "home.driver.build.package",
+      "description": "Build a HomeDriver extension package (.pkg) and its assembly from a locked home-driver project, using exact local NuGet package assets and the locally installed .NET SDK. The package layout and file names follow the project's assembly name. The SDK is licensed local tooling; it is never redistributed or selected by fallback.",
+      "provider": "ide",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool build_home_package",
+        "simplwin home fetch"
+      ]
+    },
+    {
+      "id": "home.driver.import",
+      "description": "Plan offline, then with explicit write authorization hand one verified HomeDriver package to the Home processor's driver import folder. The plan binds the package bytes, build receipt, driver identity, target, pinned known_hosts digest and the fixed destination. The handoff uses one leased, pinned-key SSH connection and one SFTP channel with exclusive staging, exact readback and a collision-preserving rename. It never claims driver activation or rollback, and never reboots or writes Home configuration.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-10",
+        "platform": "Linux x86-64, Python 3.12; Crestron Home processor"
+      },
+      "entry_points": [
+        "mcp tool handoff_home_package_import",
+        "mcp tool plan_home_package_import",
+        "simplwin home import-handoff",
+        "simplwin home import-plan"
+      ]
+    },
+    {
+      "id": "mcp.facade",
+      "description": "Expose typed program-analysis and authorized bench capabilities as MCP tools, resources and prompts.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp prompt diagnose-misbehaving-program",
+        "mcp prompt start-here",
+        "mcp resource simpl://diagnose",
+        "mcp resource simpl://naming-conventions",
+        "mcp resource simpl://programming-standards",
+        "mcp resource simpl://start"
+      ]
+    },
+    {
+      "id": "model.device_connectivity",
+      "description": "Combine program endpoints with observed network state into connectivity findings.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-06-29",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool device_connectivity"
+      ]
+    },
+    {
+      "id": "model.device_endpoints",
+      "description": "Extract addressable device endpoints and topology from a parsed program.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool device_endpoints"
+      ]
+    },
+    {
+      "id": "module.change.classify",
+      "description": "Conservatively classify two exact immutable central-catalog module versions by descriptor policy and indexable public interface without consulting donor programs.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool classify_module_change",
+        "simplwin catalog classify-change"
+      ]
+    },
+    {
+      "id": "module.compile.simplsharp.native",
+      "description": "Compile a locked multi-source SIMPL# project into deterministic net472 DLL/PDB artifacts and optionally package them as a CPZ from an explicit content-pinned external-carriage snapshot.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool compile_native_simplsharp_project",
+        "simplwin build simplsharp",
+        "simplwin build simplsharp-profile"
+      ]
+    },
+    {
+      "id": "module.diff.simplplus.headers",
+      "description": "Compare two exact managed assembly sets as emulated SIMPL+ headers and as declarations, so a dependency upgrade shows its header, declaration, and assembly-safety deltas before any compile.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-08-31",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool diff_simplplus_headers",
+        "simplwin build simplsharp-header-diff"
+      ]
+    },
+    {
+      "id": "module.lint.simplsharp.assembly",
+      "description": "Preflight one exact managed assembly set for the two measured SPlusCC header hazards before SIMPL# library packaging.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin build simplsharp-safety"
+      ]
+    },
+    {
+      "id": "module.package.simplsharp.clz",
+      "description": "Package an explicit, already-built managed assembly set into a deterministic, self-verifying CLZ with fail-closed assembly safety and atomic exclusive creation; an existing output is refused rather than replaced.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool package_simplsharp_clz",
+        "simplwin build simplsharp-clz"
+      ]
+    },
+    {
+      "id": "module.preview.simplplus.headers",
+      "description": "Emulate, from ECMA-335 metadata alone, the SIMPL+ headers one exact managed assembly set would generate, and point every assembly-safety finding at the declaration and reason that causes it.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool preview_simplplus_headers",
+        "simplwin build simplsharp-header-preview"
+      ]
+    },
+    {
+      "id": "module.upgrade.candidate",
+      "description": "Validate and natively build one review-only user-module upgrade candidate over exact before and after project locks, with no source change.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-22",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool bundle_module_upgrade",
+        "mcp tool plan_module_upgrade",
+        "simplwin author upgrade-bundle",
+        "simplwin author upgrade-plan"
+      ]
+    },
+    {
+      "id": "module.upgrade.impact",
+      "description": "Read identity-bound affected-instance public positions and marker collisions over exact locked module versions without building or changing candidate eligibility.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-09-08",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool module_upgrade_impact_page",
+        "simplwin author upgrade-impact"
+      ]
+    },
+    {
+      "id": "network.cip.discover",
+      "description": "Find Crestron devices by local broadcast or IPv4 unicast with simplwin discover.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12; local network"
+      },
+      "entry_points": [
+        "simplwin discover"
+      ]
+    },
+    {
+      "id": "panel.screenshot",
+      "description": "Capture a touch panel display as a PNG on one owned SSH connection.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor and touch panel"
+      },
+      "entry_points": [
+        "mcp tool panel_screenshot",
+        "simplwin panel screenshot"
+      ]
+    },
+    {
+      "id": "processor.console",
+      "description": "Send typed console commands or hold an interactive processor shell.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-10",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool send_console_command"
+      ]
+    },
+    {
+      "id": "processor.diagnose",
+      "description": "Run an on-demand challenge through TCP, authentication, PTY, debug subscription, and signal response.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-10",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool bench_health"
+      ]
+    },
+    {
+      "id": "processor.diagnostics.snapshot",
+      "description": "Capture fixed, bounded, read-only console observations through one leased, pinned-host-key SSH session.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-10",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool diagnose_processor"
+      ]
+    },
+    {
+      "id": "processor.route.inspect",
+      "description": "Inspect a configured target route and its required node-and-destination SSH trust name without opening a connection. Named local host aliases distinguish identical private addresses at different RemoteNode sites; an expected node is a check, never a routing override.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool inspect_target_route",
+        "simplwin session route"
+      ]
+    },
+    {
+      "id": "processor.scenario",
+      "description": "Resolve signal names to their current runtime identities, read typed values, drive typed stimulus, and plan, run and replay named, content-bound scenarios against a running program. Names are the interface and a signum is never accepted: each name is resolved from the locked source or the vendor runtime table on every invocation, and an unknown, ambiguous, reserved, driven or mistyped name is refused. A probe or run holds one owned processor session, refuses unless the slot runs the program identity it binds, confirms every write by an independent read, and restores each driven signal to its observed prestate on success, failure, timeout or cancellation. Probe, run and watch need a live session; contract derivation, name resolution, validation and replay are offline and open no connection. Field sessions open an authorized processor through a local network or a site node without a deployment record; the operator supplies the program and acknowledges that its provenance is unverified.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool field_close",
+        "mcp tool field_open",
+        "mcp tool field_probe",
+        "mcp tool scenario_contract",
+        "mcp tool scenario_probe",
+        "mcp tool scenario_rebind",
+        "mcp tool scenario_replay",
+        "mcp tool scenario_resolve",
+        "mcp tool scenario_run",
+        "mcp tool scenario_validate",
+        "mcp tool scenario_watch",
+        "mcp tool scenario_watch_replay",
+        "simplwin scenario contract",
+        "simplwin scenario draft",
+        "simplwin scenario probe",
+        "simplwin scenario rebind",
+        "simplwin scenario replay",
+        "simplwin scenario resolve",
+        "simplwin scenario run",
+        "simplwin scenario validate",
+        "simplwin scenario watch",
+        "simplwin scenario watch-replay"
+      ]
+    },
+    {
+      "id": "processor.session",
+      "description": "Own a target processor's Text Console as one persistent per-target session: refuse a second owner before any transport opens, demultiplex replies and events, bound operations and connection attempts, stop after an authentication refusal, and record a content-bound transcript for offline replay. The authentication ledger persists account refusal holds and host attempt limits across sessions; a credential rejection starts a three-hour hold. Probe SSH reachability without sending bytes or authenticating.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "simplwin session auth",
+        "simplwin session diagnose",
+        "simplwin session hostkey",
+        "simplwin session probe",
+        "simplwin session release",
+        "simplwin session replay",
+        "simplwin session status"
+      ]
+    },
+    {
+      "id": "processor.stimulate",
+      "description": "Write digital, analog, or serial runtime signals with typed values and optional pulse semantics.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-10",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool bench_stim_sequence",
+        "mcp tool panel_stim",
+        "mcp tool stim_analog",
+        "mcp tool stim_digital"
+      ]
+    },
+    {
+      "id": "processor.swap.plan",
+      "description": "Validate bounded CP3-to-PRO4 replacement declarations against selected source bytes and report planned ownership transitions, recovery prerequisites and missing product support, offline. Packet consistency does not establish installed-state truth, device isolation, preparation, execution authority or a recovery route.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-09-08",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool plan_processor_swap",
+        "mcp tool processor_swap_request_schema"
+      ]
+    },
+    {
+      "id": "processor.transaction",
+      "description": "Carry one locked build onto an authorized processor and off it again as a single policy-bound transaction over one owned connection: bind, snapshot, preserve the incumbent program as a loadable rollback archive, deploy the candidate, run the committed typed scenario against it, restore, verify independently and attest. The document declares the identities that must still agree at run time and the limits the run is capped by; every refusal is raised before a byte is written. Validation and replay are offline. The attestation verdict is computed from its recorded checks, so replay recomputes it. The package and build result can name an artifact from an earlier invocation, so the binding is a match against declared identities rather than a same-invocation freshness proof.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool transaction_replay",
+        "mcp tool transaction_run",
+        "mcp tool transaction_run_candidate",
+        "mcp tool transaction_validate",
+        "mcp tool transaction_validate_candidate",
+        "simplwin transaction draft",
+        "simplwin transaction replay",
+        "simplwin transaction run",
+        "simplwin transaction validate"
+      ]
+    },
+    {
+      "id": "processor.watch",
+      "description": "Subscribe to and stream typed signal events with bounded teardown.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-06-29",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool watch_signals"
+      ]
+    },
+    {
+      "id": "program.compile.native",
+      "description": "Compile one locked SMW project to an LPZ with the native build, selected by the project lock, without Windows or a remote fallback.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "Linux, macOS and Windows, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool compile_native_candidate",
+        "mcp tool compile_native_project",
+        "simplwin build simplsharp-pro-inputs",
+        "simplwin build smw"
+      ]
+    },
+    {
+      "id": "program.config.report",
+      "description": "Parameter-centric program configuration view: resolved parameter cues, explicit identifier relationships, declared CCI string defaults and their direct consumers, and optional bounded CCI snapshot comparison.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool program_config_report",
+        "simplwin render config"
+      ]
+    },
+    {
+      "id": "program.corpus.query",
+      "description": "Deterministically index an explicitly authorized SIMPL program corpus by content digest and query it: SmC/module/device occurrence, cross-program parameter and wiring comparison, and a ranked inferred-cue naming hypothesis view.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-08-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool corpus_index",
+        "mcp tool corpus_query",
+        "mcp tool corpus_report",
+        "simplwin corpus index",
+        "simplwin corpus query compare-parameters",
+        "simplwin corpus query compare-wiring",
+        "simplwin corpus query cues",
+        "simplwin corpus query occurrence",
+        "simplwin corpus report"
+      ]
+    },
+    {
+      "id": "program.corpus.validate",
+      "description": "Validate an explicitly authorized, digest-pinned SIMPL program corpus through strict parse, byte round-trip, deterministic render, lint and bounded trace checks, without disclosing source paths in reports.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin capability corpus"
+      ]
+    },
+    {
+      "id": "program.deploy",
+      "description": "Deploy an exact LPZ through the target policy, host-key, identity, slot, source-completeness and verified-rollback checks. Actions: run uses a previously published package and needs acknowledgement that the call cannot establish current-source freshness; build-and-run compiles a locked native project first; restore-rollback restores only the lock-bound rollback package. Build actions accept no caller-supplied artifact and contact no target after a refusal. Only the verified transaction state establishes success. A plan-only run builds the same way, runs every pre-contact check and contacts nothing.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12; 4-series processor"
+      },
+      "entry_points": [
+        "mcp tool build_and_deploy_program",
+        "mcp tool deploy_program",
+        "mcp tool restore_rollback",
+        "simplwin deploy build-and-run",
+        "simplwin deploy cpz",
+        "simplwin deploy cpz-restore",
+        "simplwin deploy first-load",
+        "simplwin deploy first-load-restore",
+        "simplwin deploy inspect",
+        "simplwin deploy restore-rollback",
+        "simplwin deploy run",
+        "simplwin deploy target-policy"
+      ]
+    },
+    {
+      "id": "program.edit.device_tree",
+      "description": "Draft, plan or apply device-tree edits on a locked .smw: import Ethernet device trees or logic subtrees from a supplied, digest-pinned program, remove subtrees, edit pins, set Ethernet addresses and IP IDs, relabel symbols and devices, insert stock symbols, library components and devices from the locked device database, and edit device parameters. Every copied reference is remapped or refused by name. Plan proves a raw ledger, the semantic delta and a non-regressing lint profile and writes nothing; apply publishes the identical candidate to a new file. The native provider builds the candidate against the declared tables; the IDE provider compiles it in the IDE.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool apply_device_tree_edit",
+        "mcp tool draft_device_tree_edit",
+        "mcp tool plan_device_tree_edit",
+        "simplwin author device-tree-apply",
+        "simplwin author device-tree-draft",
+        "simplwin author device-tree-plan"
+      ]
+    },
+    {
+      "id": "program.edit.intent",
+      "description": "Plan, apply or bundle an ordered list of edit steps (insert a stock symbol or module, rebind a pin, remove a stock symbol) through one front door. Each intent names its own schema version and lowers to the edit plan that program.edit.structured executes, with one final build. Plan is the default and publishes nothing; apply and bundle need an explicit output and write authorization. A draft action pins the operations to the lock, source and semantic-IR digests and writes nothing. The ide provider lowers the same document to a device-tree transaction that the IDE compiles; the native provider refuses the steps it cannot encode, by name.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool apply_program_edit_intent",
+        "mcp tool bundle_program_edit_intent",
+        "mcp tool draft_program_edit_intent",
+        "mcp tool plan_program_edit_intent",
+        "simplwin author intent-apply",
+        "simplwin author intent-bundle",
+        "simplwin author intent-draft",
+        "simplwin author intent-plan"
+      ]
+    },
+    {
+      "id": "program.edit.room_template",
+      "description": "Plan or apply a room template: stamp a template subsystem (logic subtrees and Ethernet devices) N times from per-instance names, rename rules, device addresses and module parameter values. The template map lowers to one device-tree plan, so every device-tree refusal applies to every instance. Signal, address and IP ID collisions with the target or between instances, and unmapped template parameters, are refused before planning.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool apply_room_template",
+        "mcp tool plan_room_template",
+        "simplwin author room-template-apply",
+        "simplwin author room-template-plan"
+      ]
+    },
+    {
+      "id": "program.edit.structured",
+      "description": "Plan, publish or bundle bounded, catalog-first edits of a locked .smw, preserving encoding, handles, typed wiring, hierarchy and the semantic-delta and native-build invariants. Edit plans insert fixed-shape modules and stock symbols, remove an exact stock symbol with its orphaned signals, rebind or retype a stock pin, and replace a duration parameter; each plan version is a separate schema, and a request that cannot be proven is refused with a registered reason code before anything is published.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool apply_program_edit",
+        "mcp tool bundle_program_edit",
+        "mcp tool create_program_archive",
+        "mcp tool organize_program",
+        "mcp tool plan_program_edit",
+        "simplwin author apply",
+        "simplwin author bundle",
+        "simplwin author plan",
+        "simplwin project archive",
+        "simplwin project export-archive",
+        "simplwin project organize",
+        "simplwin project save"
+      ]
+    },
+    {
+      "id": "program.edit.timer_profile",
+      "description": "Plan or apply a test-build timer profile for a locked production project: named stock-symbol and module duration parameters are divided by one integer scale so long delays can be exercised in seconds. Test mode publishes a new test project root whose lock records the profile, and the deploy transaction refuses a test build for a production target. Off mode checks that every delay still holds its production literal and preserves the production source, manifest and lock bytes.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool apply_timer_profile",
+        "mcp tool plan_timer_profile",
+        "simplwin author timer-profile-apply",
+        "simplwin author timer-profile-plan"
+      ]
+    },
+    {
+      "id": "program.inputs.inspect",
+      "description": "Inventory declared external source references and optional exact project-lock resolutions, including nested module references and graphics binding diagnostics.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool program_input_references",
+        "simplwin render inputs"
+      ]
+    },
+    {
+      "id": "program.lint",
+      "description": "Validate structural invariants in .smw and .umc files, or select the integrity rule set for stock IDE program-data diagnostics. A project manifest, lock and store qualify library-dependent integrity checks. A content-locked symbol library additionally reports coupled expandable outputs whose paired inputs are unwired, and a content-locked SIMPL+ managed lock with interface search roots reports each module instance's declared pin-list extents against its resolved interface. A missing, drifted, ambiguous or unparseable interface is reported as INFO, never as an error.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool lint_program",
+        "simplwin lint"
+      ]
+    },
+    {
+      "id": "program.modules.preflight",
+      "description": "Inspect exact locked module definitions against program instances, naming resolved files and hashes and fixed UMC count mismatches before compilation.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool preflight_program_modules",
+        "simplwin project preflight"
+      ]
+    },
+    {
+      "id": "program.parse",
+      "description": "Parse SIMPL Windows program/module text into a typed portable model.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool describe_program",
+        "mcp tool discover_programs",
+        "mcp tool list_programs",
+        "mcp tool program_inspection_page",
+        "mcp tool program_resume_context",
+        "mcp tool program_semantic_identities",
+        "simplwin capability parse"
+      ]
+    },
+    {
+      "id": "program.render",
+      "description": "Render a parsed program as deterministic readable text or round-trippable source.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool read_program"
+      ]
+    },
+    {
+      "id": "program.trace",
+      "description": "Decode program logic and trace signal producers/consumers through parsed symbols.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool find_module_instances",
+        "mcp tool get_module_pins",
+        "mcp tool read_symbol",
+        "mcp tool trace_signal"
+      ]
+    },
+    {
+      "id": "project.adopt",
+      "description": "Adopt an existing program folder as a new locked project: copy the entrypoint .smw and its module sources, lock the modules as a content-versioned user snapshot and any named stock-symbol or device-symbol catalogs as an official snapshot in a caller-named asset store, record the caller's integrity, provenance and license declaration verbatim, and publish the manifest and lock. Identities are content-derived, so adopting the same inputs again into the same store is idempotent. A tables selection adopts for the native table route: the tables snapshot, a named SIMPL+ runtime set and the declared IR drivers are locked, and the program's compiled-output folder is copied beside the entrypoint. A target policy and rollback archive can be adopted to lock the deploy inputs. An input that cannot be resolved is refused with a named ADOPT-* code.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "Linux, macOS and Windows, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool adopt_program_project",
+        "simplwin project adopt",
+        "simplwin project declare-installation",
+        "simplwin setup"
+      ]
+    },
+    {
+      "id": "project.bootstrap",
+      "description": "Sync exactly one immutable project-lock closure from the authenticated central mirror and prove the project can run offline, without floating channels or unrelated downloads.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "simplwin project bootstrap"
+      ]
+    },
+    {
+      "id": "project.doctor",
+      "description": "Explain whether a locked project can run locally or offline and name every unavailable/server-only dependency.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool project_doctor",
+        "simplwin project doctor"
+      ]
+    },
+    {
+      "id": "project.resolve",
+      "description": "Resolve a versioned project manifest and exact entrypoint bytes into an immutable source/asset/catalog/target lock with no execution fallback.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool resolve_project",
+        "simplwin project import-runtime",
+        "simplwin project plan",
+        "simplwin project resolve"
+      ]
+    },
+    {
+      "id": "signal.resolve",
+      "description": "Parse .sig/.ush maps and resolve human signal names, signums, types, and module pins.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-17",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "mcp tool get_signal_map",
+        "mcp tool resolve_signal",
+        "mcp tool search_signals"
+      ]
+    },
+    {
+      "id": "suite.capability_registry",
+      "description": "Report the capability registry this installation ships: its version, content digest and the capabilities and surfaces it lists.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-07-13",
+        "platform": "Linux, automated tests"
+      },
+      "entry_points": [
+        "simplwin capability capabilities"
+      ]
+    },
+    {
+      "id": "suite.controller",
+      "description": "Route native product capabilities through one typed controller on Linux, macOS or Windows, and list each capability with its route and status.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool controller_capabilities",
+        "mcp tool controller_route",
+        "mcp tool explain_call",
+        "mcp tool read_output_artifact",
+        "mcp tool server_connection_info",
+        "mcp tool server_release_identity",
+        "simplwin capability route",
+        "simplwin capability run",
+        "simplwin doctor",
+        "simplwin version"
+      ]
+    },
+    {
+      "id": "suite.lessons",
+      "description": "Record and retrieve bounded troubleshooting lessons in the operator's local data directory.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-03",
+        "platform": "macOS and Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp resource simpl://lessons",
+        "mcp resource simpl://lessons/{lesson_id}",
+        "simplwin lessons add",
+        "simplwin lessons list",
+        "simplwin lessons show"
+      ]
+    },
+    {
+      "id": "toolchain.ir.prepare",
+      "description": "Resolve source-declared IR drivers case-insensitively from explicit stock, user and project locations, validate source command bindings, and publish one source-bound IR input lock. Missing and competing inputs are refused rather than chosen by path order.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool prepare_ir_inputs",
+        "simplwin ir doctor",
+        "simplwin ir inspect",
+        "simplwin ir normalize",
+        "simplwin ir resolve",
+        "simplwin toolchain ir-lock"
+      ]
+    },
+    {
+      "id": "toolchain.managed.prepare",
+      "description": "Prepare a reusable managed-input bundle from a locked project's SIMPL+ sources, paired USH interfaces and SIMPL# containers. Catalog-pinned containers keep their manifest-hash diagnostics; loose containers need matching manifests. Project-directory interfaces take precedence over explicit nonrecursive search roots, and byte-different competing candidates are refused.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "verified",
+      "last_verified": {
+        "date": "2026-12-02",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool prepare_managed_inputs",
+        "simplwin toolchain managed-inputs"
+      ]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "cli:assets audit",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets audit",
+      "token": "assets audit",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets discover-crestron",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets discover-crestron",
+      "token": "assets discover-crestron",
+      "capability_id": "assets.update.discover"
+    },
+    {
+      "id": "cli:assets discover-nuget",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets discover-nuget",
+      "token": "assets discover-nuget",
+      "capability_id": "assets.update.discover"
+    },
+    {
+      "id": "cli:assets import",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets import",
+      "token": "assets import",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets import-module-tree",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets import-module-tree",
+      "token": "assets import-module-tree",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets init",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets init",
+      "token": "assets init",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets list",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets list",
+      "token": "assets list",
+      "capability_id": "assets.registry.verify"
+    },
+    {
+      "id": "cli:assets materialize",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets materialize",
+      "token": "assets materialize",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets promote",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets promote",
+      "token": "assets promote",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets retention-report",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets retention-report",
+      "token": "assets retention-report",
+      "capability_id": "assets.retention.manage"
+    },
+    {
+      "id": "cli:assets serve",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets serve",
+      "token": "assets serve",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets snapshot-create",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets snapshot-create",
+      "token": "assets snapshot-create",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets snapshot-hold",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets snapshot-hold",
+      "token": "assets snapshot-hold",
+      "capability_id": "assets.retention.manage"
+    },
+    {
+      "id": "cli:assets snapshot-hold-release",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets snapshot-hold-release",
+      "token": "assets snapshot-hold-release",
+      "capability_id": "assets.retention.manage"
+    },
+    {
+      "id": "cli:assets snapshot-validate",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets snapshot-validate",
+      "token": "assets snapshot-validate",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets sync",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets sync",
+      "token": "assets sync",
+      "capability_id": "assets.registry.manage"
+    },
+    {
+      "id": "cli:assets update-ack",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-ack",
+      "token": "assets update-ack",
+      "capability_id": "assets.update.monitor"
+    },
+    {
+      "id": "cli:assets update-candidate",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-candidate",
+      "token": "assets update-candidate",
+      "capability_id": "assets.update.candidate"
+    },
+    {
+      "id": "cli:assets update-discover",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-discover",
+      "token": "assets update-discover",
+      "capability_id": "assets.update.discover"
+    },
+    {
+      "id": "cli:assets update-notifications",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-notifications",
+      "token": "assets update-notifications",
+      "capability_id": "assets.update.monitor"
+    },
+    {
+      "id": "cli:assets update-run",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-run",
+      "token": "assets update-run",
+      "capability_id": "assets.update.monitor"
+    },
+    {
+      "id": "cli:assets update-runs",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets update-runs",
+      "token": "assets update-runs",
+      "capability_id": "assets.update.monitor"
+    },
+    {
+      "id": "cli:assets verify",
+      "kind": "cli-command",
+      "entry_point": "simplwin assets verify",
+      "token": "assets verify",
+      "capability_id": "assets.registry.verify"
+    },
+    {
+      "id": "cli:author apply",
+      "kind": "cli-command",
+      "entry_point": "simplwin author apply",
+      "token": "author apply",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:author bundle",
+      "kind": "cli-command",
+      "entry_point": "simplwin author bundle",
+      "token": "author bundle",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:author device-tree-apply",
+      "kind": "cli-command",
+      "entry_point": "simplwin author device-tree-apply",
+      "token": "author device-tree-apply",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "cli:author device-tree-draft",
+      "kind": "cli-command",
+      "entry_point": "simplwin author device-tree-draft",
+      "token": "author device-tree-draft",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "cli:author device-tree-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author device-tree-plan",
+      "token": "author device-tree-plan",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "cli:author intent-apply",
+      "kind": "cli-command",
+      "entry_point": "simplwin author intent-apply",
+      "token": "author intent-apply",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "cli:author intent-bundle",
+      "kind": "cli-command",
+      "entry_point": "simplwin author intent-bundle",
+      "token": "author intent-bundle",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "cli:author intent-draft",
+      "kind": "cli-command",
+      "entry_point": "simplwin author intent-draft",
+      "token": "author intent-draft",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "cli:author intent-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author intent-plan",
+      "token": "author intent-plan",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "cli:author plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author plan",
+      "token": "author plan",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:author room-template-apply",
+      "kind": "cli-command",
+      "entry_point": "simplwin author room-template-apply",
+      "token": "author room-template-apply",
+      "capability_id": "program.edit.room_template"
+    },
+    {
+      "id": "cli:author room-template-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author room-template-plan",
+      "token": "author room-template-plan",
+      "capability_id": "program.edit.room_template"
+    },
+    {
+      "id": "cli:author timer-profile-apply",
+      "kind": "cli-command",
+      "entry_point": "simplwin author timer-profile-apply",
+      "token": "author timer-profile-apply",
+      "capability_id": "program.edit.timer_profile"
+    },
+    {
+      "id": "cli:author timer-profile-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author timer-profile-plan",
+      "token": "author timer-profile-plan",
+      "capability_id": "program.edit.timer_profile"
+    },
+    {
+      "id": "cli:author upgrade-bundle",
+      "kind": "cli-command",
+      "entry_point": "simplwin author upgrade-bundle",
+      "token": "author upgrade-bundle",
+      "capability_id": "module.upgrade.candidate"
+    },
+    {
+      "id": "cli:author upgrade-impact",
+      "kind": "cli-command",
+      "entry_point": "simplwin author upgrade-impact",
+      "token": "author upgrade-impact",
+      "capability_id": "module.upgrade.impact"
+    },
+    {
+      "id": "cli:author upgrade-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin author upgrade-plan",
+      "token": "author upgrade-plan",
+      "capability_id": "module.upgrade.candidate"
+    },
+    {
+      "id": "cli:build attribute",
+      "kind": "cli-command",
+      "entry_point": "simplwin build attribute",
+      "token": "build attribute",
+      "capability_id": "artifact.build.attribute"
+    },
+    {
+      "id": "cli:build compare",
+      "kind": "cli-command",
+      "entry_point": "simplwin build compare",
+      "token": "build compare",
+      "capability_id": "artifact.lpz.compare"
+    },
+    {
+      "id": "cli:build simplsharp",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp",
+      "token": "build simplsharp",
+      "capability_id": "module.compile.simplsharp.native"
+    },
+    {
+      "id": "cli:build simplsharp-clz",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-clz",
+      "token": "build simplsharp-clz",
+      "capability_id": "module.package.simplsharp.clz"
+    },
+    {
+      "id": "cli:build simplsharp-header-diff",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-header-diff",
+      "token": "build simplsharp-header-diff",
+      "capability_id": "module.diff.simplplus.headers"
+    },
+    {
+      "id": "cli:build simplsharp-header-preview",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-header-preview",
+      "token": "build simplsharp-header-preview",
+      "capability_id": "module.preview.simplplus.headers"
+    },
+    {
+      "id": "cli:build simplsharp-pro-inputs",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-pro-inputs",
+      "token": "build simplsharp-pro-inputs",
+      "capability_id": "program.compile.native"
+    },
+    {
+      "id": "cli:build simplsharp-profile",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-profile",
+      "token": "build simplsharp-profile",
+      "capability_id": "module.compile.simplsharp.native"
+    },
+    {
+      "id": "cli:build simplsharp-safety",
+      "kind": "cli-command",
+      "entry_point": "simplwin build simplsharp-safety",
+      "token": "build simplsharp-safety",
+      "capability_id": "module.lint.simplsharp.assembly"
+    },
+    {
+      "id": "cli:build smw",
+      "kind": "cli-command",
+      "entry_point": "simplwin build smw",
+      "token": "build smw",
+      "capability_id": "program.compile.native"
+    },
+    {
+      "id": "cli:capability capabilities",
+      "kind": "cli-command",
+      "entry_point": "simplwin capability capabilities",
+      "token": "capability capabilities",
+      "capability_id": "suite.capability_registry"
+    },
+    {
+      "id": "cli:capability corpus",
+      "kind": "cli-command",
+      "entry_point": "simplwin capability corpus",
+      "token": "capability corpus",
+      "capability_id": "program.corpus.validate"
+    },
+    {
+      "id": "cli:capability parse",
+      "kind": "cli-command",
+      "entry_point": "simplwin capability parse",
+      "token": "capability parse",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "cli:capability route",
+      "kind": "cli-command",
+      "entry_point": "simplwin capability route",
+      "token": "capability route",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "cli:capability run",
+      "kind": "cli-command",
+      "entry_point": "simplwin capability run",
+      "token": "capability run",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "cli:catalog classify-change",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog classify-change",
+      "token": "catalog classify-change",
+      "capability_id": "module.change.classify"
+    },
+    {
+      "id": "cli:catalog cues-promote",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog cues-promote",
+      "token": "catalog cues-promote",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "cli:catalog device-refresh",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog device-refresh",
+      "token": "catalog device-refresh",
+      "capability_id": "catalog.device.refresh"
+    },
+    {
+      "id": "cli:catalog library",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library",
+      "token": "catalog library",
+      "capability_id": "catalog.library.query"
+    },
+    {
+      "id": "cli:catalog library-import",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-import",
+      "token": "catalog library-import",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source add",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source add",
+      "token": "catalog library-source add",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source list",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source list",
+      "token": "catalog library-source list",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source remove",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source remove",
+      "token": "catalog library-source remove",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source show",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source show",
+      "token": "catalog library-source show",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source sync",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source sync",
+      "token": "catalog library-source sync",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog library-source update",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog library-source update",
+      "token": "catalog library-source update",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "cli:catalog lookup",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog lookup",
+      "token": "catalog lookup",
+      "capability_id": "catalog.device.lookup"
+    },
+    {
+      "id": "cli:catalog resolve",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog resolve",
+      "token": "catalog resolve",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "cli:catalog resolve-stock-symbol",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog resolve-stock-symbol",
+      "token": "catalog resolve-stock-symbol",
+      "capability_id": "catalog.stock_symbol.query"
+    },
+    {
+      "id": "cli:catalog scan-module",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog scan-module",
+      "token": "catalog scan-module",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "cli:catalog search",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog search",
+      "token": "catalog search",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "cli:catalog search-stock-symbol",
+      "kind": "cli-command",
+      "entry_point": "simplwin catalog search-stock-symbol",
+      "token": "catalog search-stock-symbol",
+      "capability_id": "catalog.stock_symbol.query"
+    },
+    {
+      "id": "cli:corpus index",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus index",
+      "token": "corpus index",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:corpus query compare-parameters",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus query compare-parameters",
+      "token": "corpus query compare-parameters",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:corpus query compare-wiring",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus query compare-wiring",
+      "token": "corpus query compare-wiring",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:corpus query cues",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus query cues",
+      "token": "corpus query cues",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:corpus query occurrence",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus query occurrence",
+      "token": "corpus query occurrence",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:corpus report",
+      "kind": "cli-command",
+      "entry_point": "simplwin corpus report",
+      "token": "corpus report",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "cli:deploy build-and-run",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy build-and-run",
+      "token": "deploy build-and-run",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy cpz",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy cpz",
+      "token": "deploy cpz",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy cpz-restore",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy cpz-restore",
+      "token": "deploy cpz-restore",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy first-load",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy first-load",
+      "token": "deploy first-load",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy first-load-restore",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy first-load-restore",
+      "token": "deploy first-load-restore",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy inspect",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy inspect",
+      "token": "deploy inspect",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy restore-rollback",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy restore-rollback",
+      "token": "deploy restore-rollback",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy run",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy run",
+      "token": "deploy run",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:deploy target-policy",
+      "kind": "cli-command",
+      "entry_point": "simplwin deploy target-policy",
+      "token": "deploy target-policy",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "cli:discover",
+      "kind": "cli-command",
+      "entry_point": "simplwin discover",
+      "token": "discover",
+      "capability_id": "network.cip.discover"
+    },
+    {
+      "id": "cli:doctor",
+      "kind": "cli-command",
+      "entry_point": "simplwin doctor",
+      "token": "doctor",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "cli:home build",
+      "kind": "cli-command",
+      "entry_point": "simplwin home build",
+      "token": "home build",
+      "capability_id": "home.corpus.validate"
+    },
+    {
+      "id": "cli:home diagnostics",
+      "kind": "cli-command",
+      "entry_point": "simplwin home diagnostics",
+      "token": "home diagnostics",
+      "capability_id": "home.corpus.validate"
+    },
+    {
+      "id": "cli:home fetch",
+      "kind": "cli-command",
+      "entry_point": "simplwin home fetch",
+      "token": "home fetch",
+      "capability_id": "home.driver.build.package"
+    },
+    {
+      "id": "cli:home import-handoff",
+      "kind": "cli-command",
+      "entry_point": "simplwin home import-handoff",
+      "token": "home import-handoff",
+      "capability_id": "home.driver.import"
+    },
+    {
+      "id": "cli:home import-plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin home import-plan",
+      "token": "home import-plan",
+      "capability_id": "home.driver.import"
+    },
+    {
+      "id": "cli:home toolchain-profile",
+      "kind": "cli-command",
+      "entry_point": "simplwin home toolchain-profile",
+      "token": "home toolchain-profile",
+      "capability_id": "home.corpus.validate"
+    },
+    {
+      "id": "cli:home ui-lint",
+      "kind": "cli-command",
+      "entry_point": "simplwin home ui-lint",
+      "token": "home ui-lint",
+      "capability_id": "home.corpus.validate"
+    },
+    {
+      "id": "cli:home validate-corpus",
+      "kind": "cli-command",
+      "entry_point": "simplwin home validate-corpus",
+      "token": "home validate-corpus",
+      "capability_id": "home.corpus.validate"
+    },
+    {
+      "id": "cli:ir doctor",
+      "kind": "cli-command",
+      "entry_point": "simplwin ir doctor",
+      "token": "ir doctor",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "cli:ir inspect",
+      "kind": "cli-command",
+      "entry_point": "simplwin ir inspect",
+      "token": "ir inspect",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "cli:ir normalize",
+      "kind": "cli-command",
+      "entry_point": "simplwin ir normalize",
+      "token": "ir normalize",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "cli:ir resolve",
+      "kind": "cli-command",
+      "entry_point": "simplwin ir resolve",
+      "token": "ir resolve",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "cli:lessons add",
+      "kind": "cli-command",
+      "entry_point": "simplwin lessons add",
+      "token": "lessons add",
+      "capability_id": "suite.lessons"
+    },
+    {
+      "id": "cli:lessons list",
+      "kind": "cli-command",
+      "entry_point": "simplwin lessons list",
+      "token": "lessons list",
+      "capability_id": "suite.lessons"
+    },
+    {
+      "id": "cli:lessons show",
+      "kind": "cli-command",
+      "entry_point": "simplwin lessons show",
+      "token": "lessons show",
+      "capability_id": "suite.lessons"
+    },
+    {
+      "id": "cli:lint",
+      "kind": "cli-command",
+      "entry_point": "simplwin lint",
+      "token": "lint",
+      "capability_id": "program.lint"
+    },
+    {
+      "id": "cli:panel screenshot",
+      "kind": "cli-command",
+      "entry_point": "simplwin panel screenshot",
+      "token": "panel screenshot",
+      "capability_id": "panel.screenshot"
+    },
+    {
+      "id": "cli:project adopt",
+      "kind": "cli-command",
+      "entry_point": "simplwin project adopt",
+      "token": "project adopt",
+      "capability_id": "project.adopt"
+    },
+    {
+      "id": "cli:project archive",
+      "kind": "cli-command",
+      "entry_point": "simplwin project archive",
+      "token": "project archive",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:project bootstrap",
+      "kind": "cli-command",
+      "entry_point": "simplwin project bootstrap",
+      "token": "project bootstrap",
+      "capability_id": "project.bootstrap"
+    },
+    {
+      "id": "cli:project declare-installation",
+      "kind": "cli-command",
+      "entry_point": "simplwin project declare-installation",
+      "token": "project declare-installation",
+      "capability_id": "project.adopt"
+    },
+    {
+      "id": "cli:project doctor",
+      "kind": "cli-command",
+      "entry_point": "simplwin project doctor",
+      "token": "project doctor",
+      "capability_id": "project.doctor"
+    },
+    {
+      "id": "cli:project export-archive",
+      "kind": "cli-command",
+      "entry_point": "simplwin project export-archive",
+      "token": "project export-archive",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:project import-runtime",
+      "kind": "cli-command",
+      "entry_point": "simplwin project import-runtime",
+      "token": "project import-runtime",
+      "capability_id": "project.resolve"
+    },
+    {
+      "id": "cli:project organize",
+      "kind": "cli-command",
+      "entry_point": "simplwin project organize",
+      "token": "project organize",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:project plan",
+      "kind": "cli-command",
+      "entry_point": "simplwin project plan",
+      "token": "project plan",
+      "capability_id": "project.resolve"
+    },
+    {
+      "id": "cli:project preflight",
+      "kind": "cli-command",
+      "entry_point": "simplwin project preflight",
+      "token": "project preflight",
+      "capability_id": "program.modules.preflight"
+    },
+    {
+      "id": "cli:project resolve",
+      "kind": "cli-command",
+      "entry_point": "simplwin project resolve",
+      "token": "project resolve",
+      "capability_id": "project.resolve"
+    },
+    {
+      "id": "cli:project save",
+      "kind": "cli-command",
+      "entry_point": "simplwin project save",
+      "token": "project save",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "cli:render config",
+      "kind": "cli-command",
+      "entry_point": "simplwin render config",
+      "token": "render config",
+      "capability_id": "program.config.report"
+    },
+    {
+      "id": "cli:render inputs",
+      "kind": "cli-command",
+      "entry_point": "simplwin render inputs",
+      "token": "render inputs",
+      "capability_id": "program.inputs.inspect"
+    },
+    {
+      "id": "cli:scenario contract",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario contract",
+      "token": "scenario contract",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario draft",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario draft",
+      "token": "scenario draft",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario probe",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario probe",
+      "token": "scenario probe",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario rebind",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario rebind",
+      "token": "scenario rebind",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario replay",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario replay",
+      "token": "scenario replay",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario resolve",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario resolve",
+      "token": "scenario resolve",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario run",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario run",
+      "token": "scenario run",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario validate",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario validate",
+      "token": "scenario validate",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario watch",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario watch",
+      "token": "scenario watch",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:scenario watch-replay",
+      "kind": "cli-command",
+      "entry_point": "simplwin scenario watch-replay",
+      "token": "scenario watch-replay",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "cli:session auth",
+      "kind": "cli-command",
+      "entry_point": "simplwin session auth",
+      "token": "session auth",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session diagnose",
+      "kind": "cli-command",
+      "entry_point": "simplwin session diagnose",
+      "token": "session diagnose",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session hostkey",
+      "kind": "cli-command",
+      "entry_point": "simplwin session hostkey",
+      "token": "session hostkey",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session probe",
+      "kind": "cli-command",
+      "entry_point": "simplwin session probe",
+      "token": "session probe",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session release",
+      "kind": "cli-command",
+      "entry_point": "simplwin session release",
+      "token": "session release",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session replay",
+      "kind": "cli-command",
+      "entry_point": "simplwin session replay",
+      "token": "session replay",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:session route",
+      "kind": "cli-command",
+      "entry_point": "simplwin session route",
+      "token": "session route",
+      "capability_id": "processor.route.inspect"
+    },
+    {
+      "id": "cli:session status",
+      "kind": "cli-command",
+      "entry_point": "simplwin session status",
+      "token": "session status",
+      "capability_id": "processor.session"
+    },
+    {
+      "id": "cli:setup",
+      "kind": "cli-command",
+      "entry_point": "simplwin setup",
+      "token": "setup",
+      "capability_id": "project.adopt"
+    },
+    {
+      "id": "cli:toolchain ir-lock",
+      "kind": "cli-command",
+      "entry_point": "simplwin toolchain ir-lock",
+      "token": "toolchain ir-lock",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "cli:toolchain managed-inputs",
+      "kind": "cli-command",
+      "entry_point": "simplwin toolchain managed-inputs",
+      "token": "toolchain managed-inputs",
+      "capability_id": "toolchain.managed.prepare"
+    },
+    {
+      "id": "cli:transaction draft",
+      "kind": "cli-command",
+      "entry_point": "simplwin transaction draft",
+      "token": "transaction draft",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "cli:transaction replay",
+      "kind": "cli-command",
+      "entry_point": "simplwin transaction replay",
+      "token": "transaction replay",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "cli:transaction run",
+      "kind": "cli-command",
+      "entry_point": "simplwin transaction run",
+      "token": "transaction run",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "cli:transaction validate",
+      "kind": "cli-command",
+      "entry_point": "simplwin transaction validate",
+      "token": "transaction validate",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "cli:update",
+      "kind": "cli-command",
+      "entry_point": "simplwin update",
+      "token": "update",
+      "capability_id": "assets.update.candidate"
+    },
+    {
+      "id": "cli:version",
+      "kind": "cli-command",
+      "entry_point": "simplwin version",
+      "token": "version",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-prompt:diagnose-misbehaving-program",
+      "kind": "mcp-prompt",
+      "entry_point": "mcp prompt diagnose-misbehaving-program",
+      "token": "diagnose-misbehaving-program",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-prompt:start-here",
+      "kind": "mcp-prompt",
+      "entry_point": "mcp prompt start-here",
+      "token": "start-here",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-resource:simpl://diagnose",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://diagnose",
+      "token": "simpl://diagnose",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-resource:simpl://lessons",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://lessons",
+      "token": "simpl://lessons",
+      "capability_id": "suite.lessons"
+    },
+    {
+      "id": "mcp-resource:simpl://lessons/{lesson_id}",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://lessons/{lesson_id}",
+      "token": "simpl://lessons/{lesson_id}",
+      "capability_id": "suite.lessons"
+    },
+    {
+      "id": "mcp-resource:simpl://naming-conventions",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://naming-conventions",
+      "token": "simpl://naming-conventions",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-resource:simpl://programming-standards",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://programming-standards",
+      "token": "simpl://programming-standards",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-resource:simpl://start",
+      "kind": "mcp-resource",
+      "entry_point": "mcp resource simpl://start",
+      "token": "simpl://start",
+      "capability_id": "mcp.facade"
+    },
+    {
+      "id": "mcp-tool:adopt_program_project",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool adopt_program_project",
+      "token": "adopt_program_project",
+      "capability_id": "project.adopt"
+    },
+    {
+      "id": "mcp-tool:apply_device_tree_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool apply_device_tree_edit",
+      "token": "apply_device_tree_edit",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "mcp-tool:apply_program_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool apply_program_edit",
+      "token": "apply_program_edit",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "mcp-tool:apply_program_edit_intent",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool apply_program_edit_intent",
+      "token": "apply_program_edit_intent",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "mcp-tool:apply_room_template",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool apply_room_template",
+      "token": "apply_room_template",
+      "capability_id": "program.edit.room_template"
+    },
+    {
+      "id": "mcp-tool:apply_timer_profile",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool apply_timer_profile",
+      "token": "apply_timer_profile",
+      "capability_id": "program.edit.timer_profile"
+    },
+    {
+      "id": "mcp-tool:attribute_build_packages",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool attribute_build_packages",
+      "token": "attribute_build_packages",
+      "capability_id": "artifact.build.attribute"
+    },
+    {
+      "id": "mcp-tool:bench_health",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool bench_health",
+      "token": "bench_health",
+      "capability_id": "processor.diagnose"
+    },
+    {
+      "id": "mcp-tool:bench_stim_sequence",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool bench_stim_sequence",
+      "token": "bench_stim_sequence",
+      "capability_id": "processor.stimulate"
+    },
+    {
+      "id": "mcp-tool:build_and_deploy_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool build_and_deploy_program",
+      "token": "build_and_deploy_program",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "mcp-tool:build_home_package",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool build_home_package",
+      "token": "build_home_package",
+      "capability_id": "home.driver.build.package"
+    },
+    {
+      "id": "mcp-tool:bundle_module_upgrade",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool bundle_module_upgrade",
+      "token": "bundle_module_upgrade",
+      "capability_id": "module.upgrade.candidate"
+    },
+    {
+      "id": "mcp-tool:bundle_program_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool bundle_program_edit",
+      "token": "bundle_program_edit",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "mcp-tool:bundle_program_edit_intent",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool bundle_program_edit_intent",
+      "token": "bundle_program_edit_intent",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "mcp-tool:catalog_libraries",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_libraries",
+      "token": "catalog_libraries",
+      "capability_id": "catalog.library.query"
+    },
+    {
+      "id": "mcp-tool:catalog_library_describe",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_library_describe",
+      "token": "catalog_library_describe",
+      "capability_id": "catalog.library.query"
+    },
+    {
+      "id": "mcp-tool:catalog_library_import",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_library_import",
+      "token": "catalog_library_import",
+      "capability_id": "catalog.library.import"
+    },
+    {
+      "id": "mcp-tool:catalog_library_resolve",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_library_resolve",
+      "token": "catalog_library_resolve",
+      "capability_id": "catalog.library.query"
+    },
+    {
+      "id": "mcp-tool:catalog_library_search",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_library_search",
+      "token": "catalog_library_search",
+      "capability_id": "catalog.library.query"
+    },
+    {
+      "id": "mcp-tool:catalog_lookup_device_model",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_lookup_device_model",
+      "token": "catalog_lookup_device_model",
+      "capability_id": "catalog.device.lookup"
+    },
+    {
+      "id": "mcp-tool:catalog_module_page",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_module_page",
+      "token": "catalog_module_page",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "mcp-tool:catalog_modules_page",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_modules_page",
+      "token": "catalog_modules_page",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "mcp-tool:catalog_resolve_module",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_resolve_module",
+      "token": "catalog_resolve_module",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "mcp-tool:catalog_resolve_stock_symbol",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_resolve_stock_symbol",
+      "token": "catalog_resolve_stock_symbol",
+      "capability_id": "catalog.stock_symbol.query"
+    },
+    {
+      "id": "mcp-tool:catalog_search",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_search",
+      "token": "catalog_search",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "mcp-tool:catalog_search_stock_symbol",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool catalog_search_stock_symbol",
+      "token": "catalog_search_stock_symbol",
+      "capability_id": "catalog.stock_symbol.query"
+    },
+    {
+      "id": "mcp-tool:classify_module_change",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool classify_module_change",
+      "token": "classify_module_change",
+      "capability_id": "module.change.classify"
+    },
+    {
+      "id": "mcp-tool:compare_lpz_artifacts",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool compare_lpz_artifacts",
+      "token": "compare_lpz_artifacts",
+      "capability_id": "artifact.lpz.compare"
+    },
+    {
+      "id": "mcp-tool:compile_native_candidate",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool compile_native_candidate",
+      "token": "compile_native_candidate",
+      "capability_id": "program.compile.native"
+    },
+    {
+      "id": "mcp-tool:compile_native_project",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool compile_native_project",
+      "token": "compile_native_project",
+      "capability_id": "program.compile.native"
+    },
+    {
+      "id": "mcp-tool:compile_native_simplsharp_project",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool compile_native_simplsharp_project",
+      "token": "compile_native_simplsharp_project",
+      "capability_id": "module.compile.simplsharp.native"
+    },
+    {
+      "id": "mcp-tool:controller_capabilities",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool controller_capabilities",
+      "token": "controller_capabilities",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:controller_route",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool controller_route",
+      "token": "controller_route",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:corpus_index",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool corpus_index",
+      "token": "corpus_index",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "mcp-tool:corpus_query",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool corpus_query",
+      "token": "corpus_query",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "mcp-tool:corpus_report",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool corpus_report",
+      "token": "corpus_report",
+      "capability_id": "program.corpus.query"
+    },
+    {
+      "id": "mcp-tool:create_program_archive",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool create_program_archive",
+      "token": "create_program_archive",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "mcp-tool:deploy_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool deploy_program",
+      "token": "deploy_program",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "mcp-tool:describe_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool describe_program",
+      "token": "describe_program",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:device_connectivity",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool device_connectivity",
+      "token": "device_connectivity",
+      "capability_id": "model.device_connectivity"
+    },
+    {
+      "id": "mcp-tool:device_endpoints",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool device_endpoints",
+      "token": "device_endpoints",
+      "capability_id": "model.device_endpoints"
+    },
+    {
+      "id": "mcp-tool:diagnose_processor",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool diagnose_processor",
+      "token": "diagnose_processor",
+      "capability_id": "processor.diagnostics.snapshot"
+    },
+    {
+      "id": "mcp-tool:diff_simplplus_headers",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool diff_simplplus_headers",
+      "token": "diff_simplplus_headers",
+      "capability_id": "module.diff.simplplus.headers"
+    },
+    {
+      "id": "mcp-tool:discover_programs",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool discover_programs",
+      "token": "discover_programs",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:draft_device_tree_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool draft_device_tree_edit",
+      "token": "draft_device_tree_edit",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "mcp-tool:draft_program_edit_intent",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool draft_program_edit_intent",
+      "token": "draft_program_edit_intent",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "mcp-tool:explain_call",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool explain_call",
+      "token": "explain_call",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:field_close",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool field_close",
+      "token": "field_close",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:field_open",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool field_open",
+      "token": "field_open",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:field_probe",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool field_probe",
+      "token": "field_probe",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:find_module_instances",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool find_module_instances",
+      "token": "find_module_instances",
+      "capability_id": "program.trace"
+    },
+    {
+      "id": "mcp-tool:get_module_pins",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool get_module_pins",
+      "token": "get_module_pins",
+      "capability_id": "program.trace"
+    },
+    {
+      "id": "mcp-tool:get_signal_map",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool get_signal_map",
+      "token": "get_signal_map",
+      "capability_id": "signal.resolve"
+    },
+    {
+      "id": "mcp-tool:handoff_home_package_import",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool handoff_home_package_import",
+      "token": "handoff_home_package_import",
+      "capability_id": "home.driver.import"
+    },
+    {
+      "id": "mcp-tool:inspect_target_route",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool inspect_target_route",
+      "token": "inspect_target_route",
+      "capability_id": "processor.route.inspect"
+    },
+    {
+      "id": "mcp-tool:lint_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool lint_program",
+      "token": "lint_program",
+      "capability_id": "program.lint"
+    },
+    {
+      "id": "mcp-tool:list_programs",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool list_programs",
+      "token": "list_programs",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:module_upgrade_impact_page",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool module_upgrade_impact_page",
+      "token": "module_upgrade_impact_page",
+      "capability_id": "module.upgrade.impact"
+    },
+    {
+      "id": "mcp-tool:module_upgrade_request_schema",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool module_upgrade_request_schema",
+      "token": "module_upgrade_request_schema",
+      "capability_id": "catalog.module.query"
+    },
+    {
+      "id": "mcp-tool:organize_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool organize_program",
+      "token": "organize_program",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "mcp-tool:package_simplsharp_clz",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool package_simplsharp_clz",
+      "token": "package_simplsharp_clz",
+      "capability_id": "module.package.simplsharp.clz"
+    },
+    {
+      "id": "mcp-tool:panel_screenshot",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool panel_screenshot",
+      "token": "panel_screenshot",
+      "capability_id": "panel.screenshot"
+    },
+    {
+      "id": "mcp-tool:panel_stim",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool panel_stim",
+      "token": "panel_stim",
+      "capability_id": "processor.stimulate"
+    },
+    {
+      "id": "mcp-tool:plan_device_tree_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_device_tree_edit",
+      "token": "plan_device_tree_edit",
+      "capability_id": "program.edit.device_tree"
+    },
+    {
+      "id": "mcp-tool:plan_home_package_import",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_home_package_import",
+      "token": "plan_home_package_import",
+      "capability_id": "home.driver.import"
+    },
+    {
+      "id": "mcp-tool:plan_module_upgrade",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_module_upgrade",
+      "token": "plan_module_upgrade",
+      "capability_id": "module.upgrade.candidate"
+    },
+    {
+      "id": "mcp-tool:plan_processor_swap",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_processor_swap",
+      "token": "plan_processor_swap",
+      "capability_id": "processor.swap.plan"
+    },
+    {
+      "id": "mcp-tool:plan_program_edit",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_program_edit",
+      "token": "plan_program_edit",
+      "capability_id": "program.edit.structured"
+    },
+    {
+      "id": "mcp-tool:plan_program_edit_intent",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_program_edit_intent",
+      "token": "plan_program_edit_intent",
+      "capability_id": "program.edit.intent"
+    },
+    {
+      "id": "mcp-tool:plan_room_template",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_room_template",
+      "token": "plan_room_template",
+      "capability_id": "program.edit.room_template"
+    },
+    {
+      "id": "mcp-tool:plan_timer_profile",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool plan_timer_profile",
+      "token": "plan_timer_profile",
+      "capability_id": "program.edit.timer_profile"
+    },
+    {
+      "id": "mcp-tool:preflight_program_modules",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool preflight_program_modules",
+      "token": "preflight_program_modules",
+      "capability_id": "program.modules.preflight"
+    },
+    {
+      "id": "mcp-tool:prepare_ir_inputs",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool prepare_ir_inputs",
+      "token": "prepare_ir_inputs",
+      "capability_id": "toolchain.ir.prepare"
+    },
+    {
+      "id": "mcp-tool:prepare_managed_inputs",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool prepare_managed_inputs",
+      "token": "prepare_managed_inputs",
+      "capability_id": "toolchain.managed.prepare"
+    },
+    {
+      "id": "mcp-tool:preview_simplplus_headers",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool preview_simplplus_headers",
+      "token": "preview_simplplus_headers",
+      "capability_id": "module.preview.simplplus.headers"
+    },
+    {
+      "id": "mcp-tool:processor_swap_request_schema",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool processor_swap_request_schema",
+      "token": "processor_swap_request_schema",
+      "capability_id": "processor.swap.plan"
+    },
+    {
+      "id": "mcp-tool:program_config_report",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool program_config_report",
+      "token": "program_config_report",
+      "capability_id": "program.config.report"
+    },
+    {
+      "id": "mcp-tool:program_input_references",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool program_input_references",
+      "token": "program_input_references",
+      "capability_id": "program.inputs.inspect"
+    },
+    {
+      "id": "mcp-tool:program_inspection_page",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool program_inspection_page",
+      "token": "program_inspection_page",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:program_resume_context",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool program_resume_context",
+      "token": "program_resume_context",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:program_semantic_identities",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool program_semantic_identities",
+      "token": "program_semantic_identities",
+      "capability_id": "program.parse"
+    },
+    {
+      "id": "mcp-tool:project_doctor",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool project_doctor",
+      "token": "project_doctor",
+      "capability_id": "project.doctor"
+    },
+    {
+      "id": "mcp-tool:read_output_artifact",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool read_output_artifact",
+      "token": "read_output_artifact",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:read_program",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool read_program",
+      "token": "read_program",
+      "capability_id": "program.render"
+    },
+    {
+      "id": "mcp-tool:read_symbol",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool read_symbol",
+      "token": "read_symbol",
+      "capability_id": "program.trace"
+    },
+    {
+      "id": "mcp-tool:resolve_project",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool resolve_project",
+      "token": "resolve_project",
+      "capability_id": "project.resolve"
+    },
+    {
+      "id": "mcp-tool:resolve_signal",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool resolve_signal",
+      "token": "resolve_signal",
+      "capability_id": "signal.resolve"
+    },
+    {
+      "id": "mcp-tool:restore_rollback",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool restore_rollback",
+      "token": "restore_rollback",
+      "capability_id": "program.deploy"
+    },
+    {
+      "id": "mcp-tool:scenario_contract",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_contract",
+      "token": "scenario_contract",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_probe",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_probe",
+      "token": "scenario_probe",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_rebind",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_rebind",
+      "token": "scenario_rebind",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_replay",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_replay",
+      "token": "scenario_replay",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_resolve",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_resolve",
+      "token": "scenario_resolve",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_run",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_run",
+      "token": "scenario_run",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_validate",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_validate",
+      "token": "scenario_validate",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_watch",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_watch",
+      "token": "scenario_watch",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:scenario_watch_replay",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool scenario_watch_replay",
+      "token": "scenario_watch_replay",
+      "capability_id": "processor.scenario"
+    },
+    {
+      "id": "mcp-tool:search_signals",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool search_signals",
+      "token": "search_signals",
+      "capability_id": "signal.resolve"
+    },
+    {
+      "id": "mcp-tool:send_console_command",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool send_console_command",
+      "token": "send_console_command",
+      "capability_id": "processor.console"
+    },
+    {
+      "id": "mcp-tool:server_connection_info",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool server_connection_info",
+      "token": "server_connection_info",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:server_release_identity",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool server_release_identity",
+      "token": "server_release_identity",
+      "capability_id": "suite.controller"
+    },
+    {
+      "id": "mcp-tool:stim_analog",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool stim_analog",
+      "token": "stim_analog",
+      "capability_id": "processor.stimulate"
+    },
+    {
+      "id": "mcp-tool:stim_digital",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool stim_digital",
+      "token": "stim_digital",
+      "capability_id": "processor.stimulate"
+    },
+    {
+      "id": "mcp-tool:trace_signal",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool trace_signal",
+      "token": "trace_signal",
+      "capability_id": "program.trace"
+    },
+    {
+      "id": "mcp-tool:transaction_replay",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool transaction_replay",
+      "token": "transaction_replay",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "mcp-tool:transaction_run",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool transaction_run",
+      "token": "transaction_run",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "mcp-tool:transaction_run_candidate",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool transaction_run_candidate",
+      "token": "transaction_run_candidate",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "mcp-tool:transaction_validate",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool transaction_validate",
+      "token": "transaction_validate",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "mcp-tool:transaction_validate_candidate",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool transaction_validate_candidate",
+      "token": "transaction_validate_candidate",
+      "capability_id": "processor.transaction"
+    },
+    {
+      "id": "mcp-tool:watch_signals",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool watch_signals",
+      "token": "watch_signals",
+      "capability_id": "processor.watch"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "simplwin.project/v1",
+  "project_id": "example/sharp-pro",
+  "project_type": "simplsharp",
+  "entrypoints": [
+    "src/ExamplePro.cs"
+  ],
+  "target_profile": "example/simplsharp-pro/net472-v1",
+  "asset_snapshots": [],
+  "overrides": {},
+  "credential_refs": [],
+  "scenarios": [],
+  "policy": {
+    "default_execution": "local",
+    "risk_ceiling": "build"
+  }
+}

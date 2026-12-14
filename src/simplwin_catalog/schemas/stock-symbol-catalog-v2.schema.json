@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/stock-symbol-catalog-v2.schema.json",
+  "title": "SimplWinCLI immutable stock-symbol catalog (v2, same-code variants)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "entries"],
+  "properties": {
+    "schema_version": {"const": "simplwin.stock-symbol-catalog/v2"},
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "$defs": {
+    "singleLine": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000\\r\\n]+$"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "cue", "signal_type", "binding_policy"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 1},
+        "cue": {"$ref": "#/$defs/singleLine"},
+        "signal_type": {"enum": ["digital", "analog", "serial"]},
+        "binding_policy": {"enum": ["required", "absent", "optional-dummy"]}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "cue",
+        "domain",
+        "cardinality",
+        "policy",
+        "default_literal",
+        "provenance"
+      ],
+      "properties": {
+        "index": {"type": "integer", "minimum": 1},
+        "cue": {"$ref": "#/$defs/singleLine"},
+        "domain": {"enum": ["duration-literal"]},
+        "cardinality": {"enum": ["fixed", "per-output"]},
+        "policy": {"enum": ["required", "class-default"]},
+        "default_literal": {
+          "oneOf": [
+            {"$ref": "#/$defs/singleLine"},
+            {"type": "null"}
+          ]
+        },
+        "provenance": {"$ref": "#/$defs/singleLine"}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "code",
+        "canonical_name",
+        "display_name",
+        "database_version",
+        "device_database_version",
+        "encoder_profile",
+        "shape",
+        "inputs",
+        "outputs",
+        "parameters"
+      ],
+      "properties": {
+        "role": {"const": "stock-symbol"},
+        "code": {"type": "integer", "minimum": 0},
+        "canonical_name": {"$ref": "#/$defs/singleLine"},
+        "display_name": {"$ref": "#/$defs/singleLine"},
+        "database_version": {"$ref": "#/$defs/singleLine"},
+        "device_database_version": {
+          "oneOf": [
+            {"$ref": "#/$defs/singleLine"},
+            {"type": "null"}
+          ]
+        },
+        "encoder_profile": {"$ref": "#/$defs/singleLine"},
+        "shape": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fixed_inputs", "fixed_outputs", "fixed_parameters"],
+          "properties": {
+            "fixed_inputs": {"type": "integer", "minimum": 1},
+            "fixed_outputs": {"type": "integer", "minimum": 1},
+            "fixed_parameters": {"type": "integer", "minimum": 0}
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/pin"}
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/pin"}
+        },
+        "parameters": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/parameter"}
+        }
+      }
+    }
+  }
+}

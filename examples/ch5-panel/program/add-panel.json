@@ -1,0 +1,29 @@
+[
+  {
+    "op": "insert-device",
+    "operation_id": "add-studio-panel",
+    "device": {"code": 6395, "model": "TSW-1070"},
+    "name": "Studio panel",
+    "ip_id": "03",
+    "address": null,
+    "input_lists": [2, 1, 1],
+    "output_lists": [2, 1, 1],
+    "inputs": {
+      "I1": {"signal": "In_Use_Active", "signal_type": "digital"},
+      "I2": {"signal": "Available_Active", "signal_type": "digital"},
+      "I3": {"signal": "Light_Level", "signal_type": "analog"},
+      "I4": {"signal": "Session_Title", "signal_type": "serial"}
+    },
+    "outputs": {
+      "O1": {"signal": "In_Use_Press", "signal_type": "digital"},
+      "O2": {"signal": "Available_Press", "signal_type": "digital"},
+      "O3": {"signal": "Light_Level", "signal_type": "analog"},
+      "O4": {"signal": "Session_Title", "signal_type": "serial"}
+    },
+    "parameters": {"P1": "64d"},
+    "records": ["Db", "Cs"],
+    "type_label": null,
+    "children": {"1": {"input_lists": [6, 0, 0], "output_lists": [6, 0, 0]}},
+    "slots": {}
+  }
+]

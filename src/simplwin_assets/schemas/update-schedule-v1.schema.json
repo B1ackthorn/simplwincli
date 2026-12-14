@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/update-schedule-v1.schema.json",
+  "title": "SimplWinCLI authoritative update schedule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "schedule_id",
+    "minimum_interval_seconds",
+    "retention",
+    "automatic_acquisition",
+    "automatic_promotion"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.asset-update-schedule/v1"},
+    "schedule_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"
+    },
+    "minimum_interval_seconds": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 2678400
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep_recent_candidates",
+        "minimum_candidate_age_days",
+        "automatic_deletion"
+      ],
+      "properties": {
+        "keep_recent_candidates": {"type": "integer", "minimum": 1, "maximum": 100},
+        "minimum_candidate_age_days": {"type": "integer", "minimum": 1, "maximum": 3650},
+        "automatic_deletion": {"const": false}
+      }
+    },
+    "automatic_acquisition": {"const": false},
+    "automatic_promotion": {"const": false}
+  }
+}

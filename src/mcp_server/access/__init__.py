@@ -1,0 +1,95 @@
+"""Authentication and authorization for the MCP edge, additive to every existing tool confinement."""
+
+from .audit import AUDIT_SCHEMA, AccessAuditLog, AuditRecord, verify_chain
+from .basic import BasicCredentialStore
+from .catalog import TOOL_CLASSES, ToolClass, classify
+from .context import (
+    AccessContext,
+    current,
+    iter_visible,
+    note_output_path,
+    output_root,
+    permits_corpus_path,
+    require_corpus_path,
+    require_document_target,
+    require_target_host,
+)
+from .documents import declared_target, read_target
+from .errors import AccessContractError, AccessDenied
+from .grant import (
+    BENCH_LIVE,
+    FIELD_LIVE,
+    EDIT_BUILD,
+    GRANT_SCHEMA,
+    OPERATIONS,
+    READ,
+    WRITING_OPERATIONS,
+    AccessGrant,
+    TargetGrant,
+    build_grant,
+)
+from .policy import Decision, decide, visible_tools
+from .service import (
+    AUTHENTICATED,
+    DEFAULT_AUDIENCE,
+    LOCAL_ONLY,
+    AccessConfig,
+    AccessService,
+    Credential,
+    bearer_from_headers,
+    credential_from_headers,
+    is_loopback,
+    resolve_access,
+)
+from .tokens import PREFIX, McpTokenStore, MintedToken, Principal
+
+__all__ = [
+    "AUDIT_SCHEMA",
+    "AUTHENTICATED",
+    "BENCH_LIVE",
+    "FIELD_LIVE",
+    "DEFAULT_AUDIENCE",
+    "EDIT_BUILD",
+    "GRANT_SCHEMA",
+    "LOCAL_ONLY",
+    "OPERATIONS",
+    "PREFIX",
+    "READ",
+    "TOOL_CLASSES",
+    "WRITING_OPERATIONS",
+    "AccessAuditLog",
+    "AccessConfig",
+    "AccessContext",
+    "AccessContractError",
+    "AccessDenied",
+    "AccessGrant",
+    "AccessService",
+    "AuditRecord",
+    "BasicCredentialStore",
+    "Credential",
+    "Decision",
+    "McpTokenStore",
+    "MintedToken",
+    "Principal",
+    "TargetGrant",
+    "ToolClass",
+    "bearer_from_headers",
+    "build_grant",
+    "classify",
+    "credential_from_headers",
+    "current",
+    "decide",
+    "declared_target",
+    "is_loopback",
+    "iter_visible",
+    "note_output_path",
+    "output_root",
+    "permits_corpus_path",
+    "read_target",
+    "require_corpus_path",
+    "require_document_target",
+    "require_target_host",
+    "resolve_access",
+    "verify_chain",
+    "visible_tools",
+]

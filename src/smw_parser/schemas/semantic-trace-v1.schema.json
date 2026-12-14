@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/semantic-trace-v1.schema.json",
+  "title": "SimplWinCLI canonical semantic dataflow trace subgraph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_format",
+    "source_sha256",
+    "model_sha256",
+    "boundary_policy",
+    "propagation_semantics",
+    "query",
+    "direction",
+    "depth",
+    "max_branch",
+    "seed",
+    "selection",
+    "signals",
+    "symbols",
+    "edges",
+    "boundary",
+    "truncation",
+    "revisits",
+    "counts"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.semantic-trace/v1"},
+    "source_format": {"type": "string"},
+    "source_sha256": {"$ref": "#/$defs/digest"},
+    "model_sha256": {"$ref": "#/$defs/digest"},
+    "boundary_policy": {"const": "explicit-opaque-executable-boundaries/v1"},
+    "propagation_semantics": {"const": "may-affect-across-opaque-executables"},
+    "query": {"type": "string"},
+    "direction": {"enum": ["forward", "backward", "both"]},
+    "depth": {"type": "integer", "minimum": 0, "maximum": 8},
+    "max_branch": {"type": "integer", "minimum": 1, "maximum": 64},
+    "seed": {"type": "integer", "minimum": 0},
+    "selection": {"$ref": "#/$defs/selection"},
+    "signals": {"type": "array", "items": {"$ref": "#/$defs/signalNode"}},
+    "symbols": {"type": "array", "items": {"$ref": "#/$defs/symbolNode"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "boundary": {"$ref": "#/$defs/boundary"},
+    "truncation": {"$ref": "#/$defs/truncation"},
+    "revisits": {"$ref": "#/$defs/revisits"},
+    "counts": {"$ref": "#/$defs/counts"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match", "seed", "alternatives", "alternatives_truncated"],
+      "properties": {
+        "match": {"enum": ["exact", "substring", "handle"]},
+        "seed": {"type": "integer", "minimum": 0},
+        "alternatives": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/candidate"}
+        },
+        "alternatives_truncated": {"type": "boolean"}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "name", "signal_type"],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "name": {"type": "string"},
+        "signal_type": {"type": "string"}
+      }
+    },
+    "signalNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "name", "signal_type", "role", "depth", "revisited"],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "name": {"type": "string"},
+        "signal_type": {"type": "string"},
+        "role": {"enum": ["seed", "visited"]},
+        "depth": {"type": "integer", "minimum": 0},
+        "revisited": {"type": "boolean"}
+      }
+    },
+    "symbolNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "handle",
+        "name",
+        "carriage",
+        "boundary",
+        "causal_semantics",
+        "opaque",
+        "opaque_reason",
+        "revisited"
+      ],
+      "properties": {
+        "handle": {"type": "integer", "minimum": 0},
+        "name": {"type": "string"},
+        "carriage": {
+          "enum": [
+            "container",
+            "builtin",
+            "device",
+            "user-macro",
+            "simpl-plus",
+            "simpl-sharp"
+          ]
+        },
+        "boundary": {"enum": ["transparent-structure", "opaque-executable"]},
+        "causal_semantics": {
+          "enum": ["structure-only", "may-affect-all-outputs"]
+        },
+        "opaque": {"type": "boolean"},
+        "opaque_reason": {"type": ["string", "null"]},
+        "revisited": {"type": "boolean"}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "symbol", "port", "pin", "relation"],
+      "properties": {
+        "signal": {"type": "integer", "minimum": 0},
+        "symbol": {"type": "integer", "minimum": 0},
+        "port": {"enum": ["input", "output"]},
+        "pin": {"type": "integer", "minimum": 0},
+        "relation": {"enum": ["consumed-by", "driven-by"]}
+      }
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "opaque_symbols", "counts", "propagation"],
+      "properties": {
+        "policy": {"const": "explicit-opaque-executable-boundaries/v1"},
+        "opaque_symbols": {"type": "integer", "minimum": 0},
+        "counts": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "propagation": {"type": "string"}
+      }
+    },
+    "truncation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "depth",
+        "depth_reached",
+        "depth_truncated",
+        "max_branch",
+        "branch_truncated",
+        "sites"
+      ],
+      "properties": {
+        "depth": {"type": "integer", "minimum": 0, "maximum": 8},
+        "depth_reached": {"type": "integer", "minimum": 0},
+        "depth_truncated": {"type": "boolean"},
+        "max_branch": {"type": "integer", "minimum": 1, "maximum": 64},
+        "branch_truncated": {"type": "boolean"},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/site"}}
+      }
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node_kind", "handle", "side", "shown", "total"],
+      "properties": {
+        "node_kind": {"enum": ["signal", "symbol"]},
+        "handle": {"type": "integer", "minimum": 0},
+        "side": {"enum": ["consumers", "drivers", "outputs", "inputs"]},
+        "shown": {"type": "integer", "minimum": 0},
+        "total": {"type": "integer", "minimum": 0}
+      }
+    },
+    "revisits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signals", "symbols", "cycle_through_seed"],
+      "properties": {
+        "signals": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+        "symbols": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+        "cycle_through_seed": {"type": "boolean"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signals", "symbols", "edges"],
+      "properties": {
+        "signals": {"type": "integer", "minimum": 0},
+        "symbols": {"type": "integer", "minimum": 0},
+        "edges": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

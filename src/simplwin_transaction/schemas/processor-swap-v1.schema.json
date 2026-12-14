@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline CP3-to-PRO4 replacement declarations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_binding", "source_processor", "target_processor", "service_address", "asset_locks", "candidate", "module_policy", "isolation", "physical", "health", "limits", "authorization_declaration_sha256"],
+  "properties": {
+    "schema_version": {"const": "simplwin.processor-swap/v1"},
+    "source_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_sha256", "running_source_sha256", "running_package_sha256", "installed_archive_sha256"],
+      "properties": {
+        "source_sha256": {"$ref": "#/$defs/digest"},
+        "running_source_sha256": {"$ref": "#/$defs/digest"},
+        "running_package_sha256": {"$ref": "#/$defs/digest"},
+        "installed_archive_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "source_processor": {"allOf": [{"$ref": "#/$defs/processor"}, {"properties": {"model": {"const": "CP3"}}}]},
+    "target_processor": {"allOf": [{"$ref": "#/$defs/processor"}, {"properties": {"model": {"const": "PRO4"}}}]},
+    "service_address": {"type": "string", "format": "ipv4", "maxLength": 15},
+    "asset_locks": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_sha256", "modules_sha256", "ir_sha256", "graphics_sha256"],
+      "properties": {
+        "project_sha256": {"$ref": "#/$defs/digest"},
+        "modules_sha256": {"$ref": "#/$defs/digest"},
+        "ir_sha256": {"$ref": "#/$defs/digest"},
+        "graphics_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "candidate": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/candidate"}]},
+    "module_policy": {"const": "unchanged"},
+    "isolation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["method", "declared_status", "evidence_sha256"],
+      "properties": {
+        "method": {"enum": ["physical-disconnect", "network-fence", "stopped-unregistered", "unknown"]},
+        "declared_status": {"enum": ["isolated", "not-isolated", "unknown"]},
+        "evidence_sha256": {"$ref": "#/$defs/optionalDigest"}
+      }
+    },
+    "physical": {
+      "type": "object", "additionalProperties": false,
+      "required": ["inventory_sha256", "exceptions", "source_power_network_available", "replacement_isolation_access_available", "manual_cable_handoff_required", "owner_visual_verification"],
+      "properties": {
+        "inventory_sha256": {"$ref": "#/$defs/optionalDigest"},
+        "exceptions": {"type": "array", "maxItems": 5, "uniqueItems": true, "items": {"enum": ["ir", "relay", "serial", "io", "network-cabling"]}},
+        "source_power_network_available": {"type": "boolean"},
+        "replacement_isolation_access_available": {"type": "boolean"},
+        "manual_cable_handoff_required": {"type": "boolean"},
+        "owner_visual_verification": {"const": "owner-required"}
+      }
+    },
+    "health": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scenario_sha256", "expected_ip_peers_sha256", "startup_deadline_ms", "owner_function_tests_required"],
+      "properties": {
+        "scenario_sha256": {"$ref": "#/$defs/optionalDigest"},
+        "expected_ip_peers_sha256": {"$ref": "#/$defs/optionalDigest"},
+        "startup_deadline_ms": {"type": "integer", "minimum": 10000, "maximum": 600000},
+        "owner_function_tests_required": {"const": true}
+      }
+    },
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "required": ["preparation_deadline_ms", "outage_budget_ms", "recovery_deadline_ms"],
+      "properties": {
+        "preparation_deadline_ms": {"$ref": "#/$defs/deadline"},
+        "outage_budget_ms": {"$ref": "#/$defs/deadline"},
+        "recovery_deadline_ms": {"$ref": "#/$defs/deadline"}
+      }
+    },
+    "authorization_declaration_sha256": {"$ref": "#/$defs/optionalDigest"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64},
+    "optionalDigest": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/digest"}]},
+    "deadline": {"type": "integer", "minimum": 60000, "maximum": 1800000},
+    "address": {"type": ["string", "null"], "format": "ipv4", "maxLength": 15},
+    "network": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "address", "prefix_length", "gateway", "dns_servers"],
+      "properties": {
+        "mode": {"enum": ["static", "dhcp", "unknown"]},
+        "address": {"$ref": "#/$defs/address"},
+        "prefix_length": {"type": ["integer", "null"], "minimum": 0, "maximum": 32},
+        "gateway": {"$ref": "#/$defs/address"},
+        "dns_servers": {"type": ["array", "null"], "maxItems": 3, "uniqueItems": true, "items": {"type": "string", "format": "ipv4", "maxLength": 15}}
+      }
+    },
+    "slot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["slot", "state", "program_sha256", "files_sha256"],
+      "properties": {
+        "slot": {"type": "integer", "minimum": 1, "maximum": 10},
+        "state": {"enum": ["empty", "running", "stopped", "unknown"]},
+        "program_sha256": {"$ref": "#/$defs/optionalDigest"},
+        "files_sha256": {"$ref": "#/$defs/optionalDigest"}
+      }
+    },
+    "processor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["model", "identity_sha256", "host_key_sha256", "network", "selected_slot", "slot_count", "all_slots_declared", "slots"],
+      "properties": {
+        "model": {"enum": ["CP3", "PRO4"]},
+        "identity_sha256": {"$ref": "#/$defs/digest"},
+        "host_key_sha256": {"$ref": "#/$defs/digest"},
+        "network": {"$ref": "#/$defs/network"},
+        "selected_slot": {"type": "integer", "minimum": 1, "maximum": 10},
+        "slot_count": {"type": "integer", "minimum": 1, "maximum": 10},
+        "all_slots_declared": {"type": "boolean"},
+        "slots": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"$ref": "#/$defs/slot"}}
+      }
+    },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_sha256", "package_sha256", "build_result_sha256", "provider", "provider_identity_sha256"],
+      "properties": {
+        "source_sha256": {"$ref": "#/$defs/digest"},
+        "package_sha256": {"$ref": "#/$defs/digest"},
+        "build_result_sha256": {"$ref": "#/$defs/digest"},
+        "provider": {"enum": ["native", "ide"]},
+        "provider_identity_sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/edit-intent-v1.schema.json",
+  "title": "SimplWinCLI bounded stock-operation intent (v1)",
+  "description": "A pinned, bounded 2-32 step ordered stock-operation intent that lowers only to already-implemented edit-plan v2/v4/v5 primitives. The intent is never itself an execution or authorization artifact; only the emitted edit-plan/v6 document is.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "entrypoint", "expected_lock_sha256", "expected_source_sha256", "expected_semantic_ir_sha256", "operations"],
+  "properties": {
+    "schema_version": {"const": "simplwin.program-edit-intent/v1"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.smw$"},
+    "expected_lock_sha256": {"$ref": "#/$defs/digest"},
+    "expected_source_sha256": {"$ref": "#/$defs/digest"},
+    "expected_semantic_ir_sha256": {"$ref": "#/$defs/digest"},
+    "operations": {"type": "array", "minItems": 2, "maxItems": 32, "items": {"$ref": "#/$defs/operation"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,191}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signalType": {"enum": ["digital", "analog", "serial"]},
+    "symbolRef": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "handle"],
+          "properties": {"ref": {"const": "original"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "step_id"],
+          "properties": {"ref": {"const": "created"}, "step_id": {"$ref": "#/$defs/id"}}
+        }
+      ]
+    },
+    "signalRef": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "handle"],
+          "properties": {"ref": {"const": "original"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "step_id", "signal_id"],
+          "properties": {"ref": {"const": "created"}, "step_id": {"$ref": "#/$defs/id"}, "signal_id": {"$ref": "#/$defs/id"}}
+        }
+      ]
+    },
+    "insertCueRef": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "signal_id"],
+          "properties": {"ref": {"const": "local"}, "signal_id": {"$ref": "#/$defs/id"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "handle"],
+          "properties": {"ref": {"const": "original"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "step_id", "signal_id"],
+          "properties": {"ref": {"const": "created"}, "step_id": {"$ref": "#/$defs/id"}, "signal_id": {"$ref": "#/$defs/id"}}
+        }
+      ]
+    },
+    "replacementRef": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "handle"],
+          "properties": {"ref": {"const": "original"}, "handle": {"type": "integer", "minimum": 1}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "step_id", "signal_id"],
+          "properties": {"ref": {"const": "created"}, "step_id": {"$ref": "#/$defs/id"}, "signal_id": {"$ref": "#/$defs/id"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref", "signal_id", "name", "signal_type"],
+          "properties": {
+            "ref": {"const": "new"},
+            "signal_id": {"$ref": "#/$defs/id"},
+            "name": {"type": "string", "minLength": 1, "maxLength": 512},
+            "signal_type": {"$ref": "#/$defs/signalType"}
+          }
+        }
+      ]
+    },
+    "intentSignalDecl": {
+      "type": "object", "additionalProperties": false,
+      "required": ["signal_id", "mode", "handle", "name", "signal_type"],
+      "properties": {
+        "signal_id": {"$ref": "#/$defs/id"},
+        "mode": {"enum": ["existing", "create"]},
+        "handle": {"type": ["integer", "null"], "minimum": 1},
+        "name": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+        "signal_type": {"anyOf": [{"$ref": "#/$defs/signalType"}, {"type": "null"}]}
+      },
+      "allOf": [
+        {"if": {"properties": {"mode": {"const": "existing"}}}, "then": {"properties": {"handle": {"type": "integer", "minimum": 1}, "name": {"type": "null"}, "signal_type": {"type": "null"}}}},
+        {"if": {"properties": {"mode": {"const": "create"}}}, "then": {"properties": {"handle": {"type": "null"}, "name": {"type": "string"}, "signal_type": {"$ref": "#/$defs/signalType"}}}}
+      ]
+    },
+    "insertStockSymbolOp": {
+      "type": "object", "additionalProperties": false,
+      "required": ["op", "step_id", "operation_id", "query", "parent", "comment", "signals", "input_cues", "output_cues"],
+      "properties": {
+        "op": {"const": "insert-stock-symbol"},
+        "step_id": {"$ref": "#/$defs/id"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "query": {"type": "string", "minLength": 1, "maxLength": 512},
+        "parent": {"$ref": "#/$defs/symbolRef"},
+        "comment": {"type": "string", "maxLength": 2048},
+        "signals": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/intentSignalDecl"}},
+        "input_cues": {
+          "type": "object",
+          "maxProperties": 4096,
+          "propertyNames": {"type": "string", "maxLength": 128},
+          "additionalProperties": {"$ref": "#/$defs/insertCueRef"}
+        },
+        "output_cues": {
+          "type": "object",
+          "maxProperties": 4096,
+          "propertyNames": {"type": "string", "maxLength": 128},
+          "additionalProperties": {"$ref": "#/$defs/insertCueRef"}
+        }
+      }
+    },
+    "rebindStockPinOp": {
+      "type": "object", "additionalProperties": false,
+      "required": ["op", "step_id", "operation_id", "query", "target", "direction", "pin", "replacement", "delete_old_signal"],
+      "properties": {
+        "op": {"const": "rebind-stock-pin"},
+        "step_id": {"$ref": "#/$defs/id"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "query": {"type": "string", "minLength": 1, "maxLength": 512},
+        "target": {"$ref": "#/$defs/symbolRef"},
+        "direction": {"enum": ["input", "output"]},
+        "pin": {"type": "integer", "minimum": 1},
+        "replacement": {"$ref": "#/$defs/replacementRef"},
+        "delete_old_signal": {"type": "boolean"}
+      }
+    },
+    "removeStockSymbolOp": {
+      "type": "object", "additionalProperties": false,
+      "required": ["op", "step_id", "operation_id", "query", "target", "delete_signals"],
+      "properties": {
+        "op": {"const": "remove-stock-symbol"},
+        "step_id": {"$ref": "#/$defs/id"},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "query": {"type": "string", "minLength": 1, "maxLength": 512},
+        "target": {"$ref": "#/$defs/symbolRef"},
+        "delete_signals": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/signalRef"}}
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {"$ref": "#/$defs/insertStockSymbolOp"},
+        {"$ref": "#/$defs/rebindStockPinOp"},
+        {"$ref": "#/$defs/removeStockSymbolOp"}
+      ]
+    }
+  }
+}

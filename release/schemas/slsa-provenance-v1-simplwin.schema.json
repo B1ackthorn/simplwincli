@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/slsa-provenance-v1-simplwin.schema.json",
+  "title": "SimplWinCLI deterministic in-toto/SLSA provenance profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_type", "predicate", "predicateType", "subject"],
+  "properties": {
+    "_type": {"const": "https://in-toto.io/Statement/v1"},
+    "predicateType": {"const": "https://slsa.dev/provenance/v1"},
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {"$ref": "#/$defs/subject"}
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buildDefinition", "runDetails"],
+      "properties": {
+        "buildDefinition": {"$ref": "#/$defs/buildDefinition"},
+        "runDetails": {"$ref": "#/$defs/runDetails"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256"],
+      "properties": {"sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "name"],
+      "properties": {
+        "digest": {"$ref": "#/$defs/digest"},
+        "name": {"type": "string", "pattern": "^[^/\\\\]+\\.whl$"}
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hermetic",
+        "reproducibleTwoBuilds",
+        "signed",
+        "sourceRevisionVerified",
+        "transparencyPublished",
+        "wheelBoundaryVerified"
+      ],
+      "properties": {
+        "externalOsVerified": {"const": false},
+        "hermetic": {"const": false},
+        "licenseReviewComplete": {"const": false},
+        "reproducibleTwoBuilds": {"type": "boolean"},
+        "signed": {"const": false},
+        "sourceRevisionVerified": {"type": "boolean"},
+        "transparencyPublished": {"const": false},
+        "wheelBoundaryVerified": {"const": true}
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pip", "python", "pythonImplementation", "setuptools", "wheel"],
+      "properties": {
+        "pip": {"type": "string", "minLength": 1, "maxLength": 128},
+        "python": {"type": "string", "minLength": 1, "maxLength": 128},
+        "pythonImplementation": {"type": "string", "minLength": 1, "maxLength": 128},
+        "setuptools": {"type": "string", "minLength": 1, "maxLength": 128},
+        "wheel": {"type": "string", "minLength": 1, "maxLength": 128}
+      }
+    },
+    "sourceAnnotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bytes", "files", "revisionVerified"],
+      "properties": {
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 1073741824},
+        "files": {"type": "integer", "minimum": 1, "maximum": 20000},
+        "revisionVerified": {"type": "boolean"}
+      }
+    },
+    "packageAnnotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateArtifactSha256"],
+      "properties": {
+        "candidateArtifactSha256": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {"$ref": "#/$defs/sha256"}
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "uri"],
+      "properties": {
+        "annotations": {
+          "oneOf": [
+            {"$ref": "#/$defs/sourceAnnotations"},
+            {"$ref": "#/$defs/packageAnnotations"}
+          ]
+        },
+        "digest": {"$ref": "#/$defs/digest"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "uri": {"type": "string", "minLength": 1, "maxLength": 2048}
+      }
+    },
+    "buildDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buildType", "externalParameters", "internalParameters", "resolvedDependencies"],
+      "properties": {
+        "buildType": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(?::[0-9]+)?/(?:[A-Za-z0-9._~%-]+/)*build-types/reproducible-python-wheel/v1$"
+        },
+        "externalParameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sourceDateEpoch", "sourceRevision", "sourceTreeSha256"],
+          "properties": {
+            "sourceDateEpoch": {"type": "integer", "minimum": 315532800, "maximum": 4102444800},
+            "sourceRevision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "sourceTreeSha256": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        "internalParameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claims", "productLockSha256", "productRegistryContentSha256", "tools"],
+          "properties": {
+            "claims": {"$ref": "#/$defs/claims"},
+            "productLockSha256": {"$ref": "#/$defs/sha256"},
+            "productRegistryContentSha256": {"$ref": "#/$defs/sha256"},
+            "tools": {"$ref": "#/$defs/tools"}
+          }
+        },
+        "resolvedDependencies": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 520,
+          "items": {"$ref": "#/$defs/resource"}
+        }
+      }
+    },
+    "runDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["builder", "byproducts", "metadata"],
+      "properties": {
+        "builder": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^https://[A-Za-z0-9.-]+(?::[0-9]+)?/(?:[A-Za-z0-9._~%-]+/)*builders/local-release-evidence/v1$"
+            },
+            "version": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["simplwinReleaseEvidence"],
+              "properties": {"simplwinReleaseEvidence": {"const": "1"}}
+            }
+          }
+        },
+        "byproducts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["digest", "mediaType", "name"],
+            "properties": {
+              "digest": {"$ref": "#/$defs/digest"},
+              "mediaType": {"const": "application/spdx+json"},
+              "name": {"type": "string", "pattern": "^[^/\\\\]+\\.spdx\\.json$"}
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["finishedOn", "invocationId", "startedOn"],
+          "properties": {
+            "finishedOn": {"$ref": "#/$defs/timestamp"},
+            "invocationId": {"type": "string", "pattern": "^urn:sha256:[0-9a-f]{64}$"},
+            "startedOn": {"$ref": "#/$defs/timestamp"}
+          }
+        }
+      }
+    }
+  }
+}

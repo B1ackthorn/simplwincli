@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-toolchain-profile-v1.schema.json",
+  "title": "Installed local .NET toolchain identity for a Home package profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "toolchain"],
+  "properties": {
+    "schema_version": {"const": "simplwin.home-toolchain-profile/v1"},
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version", "dotnet_sha256", "csc_sha256", "sdk_tree_sha256",
+        "runtime_version", "runtime_tree_sha256", "hostfxr_tree_sha256"
+      ],
+      "properties": {
+        "version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "dotnet_sha256": {"$ref": "#/$defs/digest"},
+        "csc_sha256": {"$ref": "#/$defs/digest"},
+        "sdk_tree_sha256": {"$ref": "#/$defs/digest"},
+        "runtime_version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "runtime_tree_sha256": {"$ref": "#/$defs/digest"},
+        "hostfxr_tree_sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

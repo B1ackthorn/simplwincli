@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-extension-v1.schema.json",
+  "title": "Standalone Home extension package manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "assembly_name", "sdk_version", "project_file", "metadata_file", "ui_file", "translations_file", "pins"],
+  "properties": {
+    "schema_version": {"const": "simplwin.home-extension/v1"},
+    "assembly_name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,119}$"},
+    "sdk_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "project_file": {"$ref": "home-package-profile-v1.schema.json#/$defs/path"},
+    "metadata_file": {"$ref": "home-package-profile-v1.schema.json#/$defs/path"},
+    "ui_file": {"$ref": "home-package-profile-v1.schema.json#/$defs/path"},
+    "translations_file": {"$ref": "home-package-profile-v1.schema.json#/$defs/path"},
+    "pins": {"$ref": "home-package-profile-v1.schema.json#/$defs/generatedMember/properties/pins"}
+  }
+}

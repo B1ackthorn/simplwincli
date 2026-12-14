@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schema/target-identity-v1.json",
+  "title": "SimplWin pinned processor identity observation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "host_key", "probes", "identity_sha256", "responses"],
+  "properties": {
+    "schema_version": {"const": "simplwin.target-identity/v1"},
+    "host_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "sha256"],
+      "properties": {
+        "type": {"type": "string", "minLength": 1, "maxLength": 64},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "probes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ver", "hostname"],
+      "properties": {
+        "ver": {"$ref": "#/$defs/digest"},
+        "hostname": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "identity_sha256": {"$ref": "#/$defs/digest"},
+    "responses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ver", "hostname"],
+      "properties": {
+        "ver": {"type": "string", "maxLength": 65536},
+        "hostname": {"type": "string", "maxLength": 65536}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

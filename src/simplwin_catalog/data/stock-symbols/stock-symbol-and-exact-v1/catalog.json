@@ -1,0 +1,42 @@
+{
+  "schema_version": "simplwin.stock-symbol-catalog/v2",
+  "entries": [
+    {
+      "role": "stock-symbol",
+      "code": 1,
+      "canonical_name": "and-2",
+      "display_name": "AND",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 2, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    },
+    {
+      "role": "stock-symbol",
+      "code": 1,
+      "canonical_name": "and-3",
+      "display_name": "AND",
+      "database_version": "228.35.001.00",
+      "device_database_version": "200.435.001.00",
+      "encoder_profile": "simpl-native/logic-micro-v1",
+      "shape": {"fixed_inputs": 3, "fixed_outputs": 1, "fixed_parameters": 0},
+      "inputs": [
+        {"index": 1, "cue": "I1", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 2, "cue": "I2", "signal_type": "digital", "binding_policy": "required"},
+        {"index": 3, "cue": "I3", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "outputs": [
+        {"index": 1, "cue": "O1", "signal_type": "digital", "binding_policy": "required"}
+      ],
+      "parameters": []
+    }
+  ]
+}

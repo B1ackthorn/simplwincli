@@ -1,0 +1,191 @@
+services:
+  simpl-mcp:
+    build:
+      context: ../..
+      dockerfile: src/mcp_server/Dockerfile
+      args:
+        SIMPLWIN_SOURCE_SHA: "${SIMPLWIN_SOURCE_SHA:-unstamped}"
+    image: "${SIMPL_MCP_IMAGE:-simpl-mcp:local}"
+    container_name: "${SIMPL_MCP_CONTAINER_NAME:-simpl-mcp}"
+    restart: "${SIMPL_MCP_RESTART_POLICY:-unless-stopped}"
+    environment:
+      MCP_TRANSPORT: "${MCP_TRANSPORT:-streamable-http}"
+      MCP_BIND_HOST: 0.0.0.0
+      MCP_BIND_PORT: "8765"
+      SIMPL_PROGRAMS_ROOT: /programs
+      SIMPLWIN_ASSET_STORE: /assets
+      SIMPLWIN_CRESTRON_HOME: /crestron
+      SIMPLWIN_OUTPUT_ROOT: /outputs
+      SIMPLWIN_LESSONS_DIR: /lessons
+      SIMPLWIN_AUTH_LEDGER_DIR: /audit/auth-ledger
+      SIMPL_KNOWN_HOSTS: /run/simplwin-secrets/crestron_known_hosts
+      SIMPLWIN_MCP_ACCESS_MODE: authenticated
+      SIMPLWIN_MCP_REQUIRE_ACCESS: "1"
+      SIMPLWIN_MCP_ACCESS_TOKENS: "${SIMPLWIN_MCP_ACCESS_TOKENS:-/run/simplwin-access/grants.json}"
+      SIMPLWIN_MCP_ACCESS_AUDIENCE: "${SIMPLWIN_MCP_ACCESS_AUDIENCE:-simplwin-mcp}"
+      SIMPLWIN_MCP_ACCESS_AUDIT: "${SIMPLWIN_MCP_ACCESS_AUDIT:-/audit/access.jsonl}"
+      SIMPLWIN_MCP_ACCESS_BASIC: "${SIMPLWIN_MCP_ACCESS_BASIC:-}"
+      SIMPLWIN_MCP_DISCOVERY_IDENTITY: "${SIMPLWIN_MCP_DISCOVERY_IDENTITY:-/run/simplwin-identity/discovery-identity.json}"
+      SIMPLWIN_MCP_DISCOVERY_MIN_GENERATION: "${SIMPLWIN_MCP_DISCOVERY_MIN_GENERATION:-1}"
+      SIMPLWIN_CREDENTIAL_ENV_FILE: "${SIMPLWIN_CREDENTIAL_ENV_FILE:-}"
+      SIMPL_BENCH_ALLOWLIST: "${SIMPL_BENCH_ALLOWLIST:-}"
+      SIMPL_DEFAULT_SLOT: "${SIMPL_DEFAULT_SLOT:-1}"
+      SIMPL_TARGET_POLICIES: "${SIMPL_TARGET_POLICIES:-}"
+      SIMPLWIN_TARGET_ROUTES: "${SIMPLWIN_TARGET_ROUTES:-}"
+      SIMPLWIN_SITE_PROFILE: "${SIMPLWIN_SITE_PROFILE:-}"
+      SIMPLWIN_MCP_DIAGNOSTICS: "${SIMPLWIN_MCP_DIAGNOSTICS:-}"
+      SIMPLWIN_MCP_PROGRAMMING_ENDPOINT: "${SIMPLWIN_MCP_PROGRAMMING_ENDPOINT:-}"
+      SIMPLWIN_MCP_FIELD_ENDPOINT: "${SIMPLWIN_MCP_FIELD_ENDPOINT:-}"
+      SIMPLWIN_MCP_BUILD_ENDPOINT: "${SIMPLWIN_MCP_BUILD_ENDPOINT:-}"
+      SIMPLWIN_FIELD_ENABLED: "${SIMPLWIN_FIELD_ENABLED:-}"
+      SIMPLWIN_FIELD_ONLY: "${SIMPLWIN_FIELD_ONLY:-}"
+      SIMPLWIN_FIELD_ALLOW_DIRECT: "${SIMPLWIN_FIELD_ALLOW_DIRECT:-}"
+      SIMPLWIN_FIELD_HOSTS: "${SIMPLWIN_FIELD_HOSTS:-}"
+      SIMPLWIN_FIELD_PROXY: "${SIMPLWIN_FIELD_PROXY:-}"
+      SIMPLWIN_FIELD_NODES: "${SIMPLWIN_FIELD_NODES:-}"
+      SIMPLWIN_FIELD_OAUTH_CONFIG: "${SIMPLWIN_FIELD_OAUTH_CONFIG:-}"
+      SIMPLWIN_FIELD_PASSWORD_AUTH: "${SIMPLWIN_FIELD_PASSWORD_AUTH:-}"
+      SIMPLWIN_FIELD_CORPUS: "${SIMPLWIN_FIELD_CORPUS:-}"
+      SIMPLWIN_FIELD_TARGETS: "${SIMPLWIN_FIELD_TARGETS:-}"
+      SIMPLWIN_FIELD_KNOWN_HOSTS: /run/simplwin-field/known_hosts
+    ports:
+      - "${TAILNET_IP:-127.0.0.1}:${SIMPL_MCP_HOST_PORT:-8765}:8765"
+    volumes:
+      - "${SIMPLWIN_PROGRAMS_DIR:-./programs}:/programs:ro"
+      - "${SIMPLWIN_PROCESSOR_DIR:-/srv/simplwin-mcp/processor}:/run/simplwin-processor:ro"
+      - "${SIMPLWIN_FIELD_DIR:-/srv/simplwin-mcp/field}:/run/simplwin-field"
+      - "${SIMPLWIN_NET472_REFERENCE_DIR:-./net472}:/net472:ro"
+      - "${SIMPLWIN_MCP_SITE_DIR:-./site}:/run/simplwin-site:ro"
+      - "${SIMPLWIN_MCP_CATALOG_DIR:-./catalogs}:/app/corpus/catalogs:ro"
+      - "${SIMPLWIN_ASSET_STORE_DIR:-./assets}:/assets:ro"
+      - "${SIMPLWIN_CRESTRON_HOME_DIR:-./crestron}:/crestron:ro"
+      - "${SIMPLWIN_OUTPUT_DIR:-./outputs}:/outputs"
+      - "${SIMPLWIN_LESSONS_HOST_DIR:-./lessons}:/lessons:ro"
+      - "${SIMPL_KNOWN_HOSTS_FILE:-./known_hosts.empty}:/run/simplwin-secrets/crestron_known_hosts:ro"
+      - "${SIMPLWIN_MCP_ACCESS_DIR:-/srv/simplwin-mcp/access}:/run/simplwin-access:ro"
+      - "${SIMPLWIN_MCP_AUDIT_DIR:-/srv/simplwin-mcp/audit}:/audit"
+      - "${SIMPLWIN_MCP_DISCOVERY_DIR:-/srv/simplwin-mcp/identity}:/run/simplwin-identity:ro"
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - server
+
+  # Share the Unix socket directory with the reverse proxy.
+  simpl-mcp-public-sandbox:
+    build:
+      context: ../..
+      dockerfile: src/mcp_server/Dockerfile
+      args:
+        SIMPLWIN_SOURCE_SHA: "${SIMPLWIN_SOURCE_SHA:-unstamped}"
+    image: "${SIMPL_MCP_IMAGE:-simpl-mcp:local}"
+    container_name: "${SIMPL_MCP_SANDBOX_CONTAINER_NAME:-simpl-mcp-public-sandbox}"
+    restart: "${SIMPL_MCP_RESTART_POLICY:-unless-stopped}"
+    profiles:
+      - public-sandbox
+    environment:
+      MCP_TRANSPORT: "${MCP_TRANSPORT_PUBLIC_SANDBOX:-streamable-http}"
+      MCP_BIND_UDS: "${SIMPLWIN_MCP_SOCKET_PATH:-/run/simplwin-socket/mcp.sock}"
+      SIMPL_PROGRAMS_ROOT: /programs
+      SIMPLWIN_ASSET_STORE: /assets
+      SIMPLWIN_CRESTRON_HOME: /crestron
+      SIMPLWIN_OUTPUT_ROOT: /outputs
+      SIMPLWIN_MCP_ACCESS_MODE: authenticated
+      SIMPLWIN_MCP_REQUIRE_ACCESS: "1"
+      SIMPLWIN_MCP_ACCESS_TOKENS: /run/simplwin-sandbox/no-bearer-store.json
+      SIMPLWIN_MCP_ACCESS_AUDIENCE: simplwin-sandbox
+      SIMPLWIN_MCP_ACCESS_AUDIT: /audit/access.jsonl
+      SIMPLWIN_MCP_ACCESS_SANDBOX: "1"
+      SIMPLWIN_MCP_ACCESS_SANDBOX_CORPUS: "${SIMPLWIN_MCP_ACCESS_SANDBOX_CORPUS:-}"
+      SIMPLWIN_MCP_DISCOVERY_IDENTITY: /run/simplwin-identity/discovery-identity.json
+      SIMPLWIN_MCP_DISCOVERY_MIN_GENERATION: "${SIMPLWIN_SANDBOX_MIN_GENERATION:-1}"
+      SIMPLWIN_SITE_PROFILE: /run/simplwin-site/profile.json
+    volumes:
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/programs:/programs:ro"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/assets:/assets:ro"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/crestron:/crestron:ro"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/site:/run/simplwin-site:ro"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/identity:/run/simplwin-identity:ro"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/audit:/audit"
+      - "${SIMPLWIN_SANDBOX_DIR:-/srv/simplwin-mcp/sandbox}/outputs:/outputs"
+      - "${SIMPLWIN_NET472_REFERENCE_DIR:-./net472}:/net472:ro"
+      - "${SIMPLWIN_MCP_SOCKET_DIR:-./socket}:/run/simplwin-socket"
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: "none"
+
+  # The updater needs write access to the asset store and Crestron home.
+  simpl-mcp-updater:
+    image: "${SIMPL_MCP_IMAGE:-simpl-mcp:local}"
+    container_name: "${SIMPL_MCP_UPDATER_CONTAINER_NAME:-simpl-mcp-updater}"
+    restart: "${SIMPL_MCP_RESTART_POLICY:-unless-stopped}"
+    profiles: ["updater"]
+    command: ["python", "-m", "mcp_server.updater"]
+    environment:
+      SIMPLWIN_ASSET_STORE: /assets
+      SIMPLWIN_ASSET_STORE_READONLY: "0"
+      SIMPLWIN_CRESTRON_HOME: /crestron
+      SIMPLWIN_SECRET_ROOT: /run/simplwin-update-secrets
+      SIMPLWIN_UPDATE_EXTRACTIONS: "${SIMPLWIN_UPDATE_EXTRACTIONS:-}"
+      SIMPLWIN_UPDATE_PROGRAMS: "${SIMPLWIN_UPDATE_PROGRAMS:-}"
+      SIMPLWIN_CRESTRON_UPDATE: "${SIMPLWIN_CRESTRON_UPDATE:-on}"
+      SIMPLWIN_CRESTRON_UPDATE_INTERVAL: "${SIMPLWIN_CRESTRON_UPDATE_INTERVAL:-3600}"
+      SIMPLWIN_UPDATE_MODE: "${SIMPLWIN_UPDATE_MODE:-promote}"
+      SIMPLWIN_ARCHIVE_PASSWORD_FILE: "${SIMPLWIN_ARCHIVE_PASSWORD_FILE:-}"
+      TMPDIR: /crestron/tmp
+    volumes:
+      - "${SIMPLWIN_ASSET_STORE_DIR:-./assets}:/assets"
+      - "${SIMPLWIN_CRESTRON_HOME_DIR:-./crestron}:/crestron"
+      - "${SIMPLWIN_UPDATE_SECRETS_DIR:-./update-secrets}:/run/simplwin-update-secrets:ro"
+      - "${SIMPLWIN_UPDATE_EXTRACTION_DIR:-./update-extraction}:/extraction:ro"
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - updater
+
+  # Manage credentials with docker compose run --rm access-cli.
+  access-cli:
+    image: "${SIMPL_MCP_IMAGE:-simpl-mcp:local}"
+    entrypoint:
+      - python
+      - -m
+      - mcp_server.access.cli
+      - --store
+      - /run/simplwin-access/grants.json
+      - --audit
+      - /audit/access.jsonl
+      - --basic
+      - /run/simplwin-access/basic.json
+    profiles:
+      - access-cli
+    volumes:
+      - "${SIMPLWIN_MCP_ACCESS_DIR:-/srv/simplwin-mcp/access}:/run/simplwin-access"
+      - "${SIMPLWIN_MCP_AUDIT_DIR:-/srv/simplwin-mcp/audit}:/audit:ro"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: "none"
+
+networks:
+  server: {}
+  updater: {}

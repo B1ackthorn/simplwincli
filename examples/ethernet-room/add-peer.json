@@ -1,0 +1,17 @@
+[
+  {
+    "op": "insert-device",
+    "operation_id": "add-peer",
+    "device": {"code": 232, "model": "Ethernet Intersystem Communications"},
+    "name": "Peer",
+    "ip_id": "40",
+    "address": null,
+    "input_lists": [32, 33, 32],
+    "output_lists": [32, 32, 32],
+    "inputs": {"I2": {"signal": "Peer_Ready", "signal_type": "digital"}},
+    "outputs": {},
+    "parameters": {},
+    "records": ["Db", "Cs"],
+    "type_label": null
+  }
+]

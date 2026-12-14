@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Studio</title>
+  <link rel="stylesheet" href="lib/ch5-theme.css">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="lib/cr-com-lib.js"></script>
+  <script defer src="room.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Studio</h1>
+      <span id="connection" role="status">Offline · controls paused</span>
+    </header>
+    <div class="controls">
+      <section class="availability" aria-labelledby="availability">
+        <h2 id="availability">Room availability</h2>
+        <div class="choices">
+          <ch5-button id="in-use" label="In use" stretch="width" disabled="true"
+            sendEventOnClick="1" receiveStateSelected="1"></ch5-button>
+          <ch5-button id="available" label="Available" stretch="width" disabled="true"
+            sendEventOnClick="2" receiveStateSelected="2"></ch5-button>
+        </div>
+      </section>
+      <section aria-labelledby="light">
+        <h2 id="light">Light level <output id="percent">—</output></h2>
+        <ch5-slider id="level" aria-label="Light level in percent" stretch="width"
+          min="0" max="100" step="1" disabled="true"
+          sendEventOnChange="1" receiveStateValue="1"></ch5-slider>
+      </section>
+      <section aria-labelledby="session">
+        <h2 id="session">Session title</h2>
+        <ch5-textinput id="title" aria-label="Session title" placeholder="Enter a title"
+          stretch="width" maxLength="48" disabled="true"
+          sendEventOnChange="1" receiveStateValue="1"></ch5-textinput>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
