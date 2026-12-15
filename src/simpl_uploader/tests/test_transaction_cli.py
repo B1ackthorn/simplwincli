@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 from jsonschema import Draft202012Validator
 import pytest
 
+from simplwin_fsio import write_atomic
 from simpl_uploader.transaction_cli import main, write_record
 
 
@@ -96,8 +97,7 @@ def test_inspect_reports_missing_secret_as_bounded_error(monkeypatch, capsys) ->
 
 def test_inspect_takes_its_login_from_a_credential_file(monkeypatch, tmp_path, capsys) -> None:
     secret = tmp_path / "console.env"
-    secret.write_text("CRESTRON_USER=operator\nCRESTRON_PASS=sentinel-password\n")
-    secret.chmod(0o600)
+    write_atomic(secret, b"CRESTRON_USER=operator\nCRESTRON_PASS=sentinel-password\n")
     monkeypatch.delenv("CRESTRON_PASS", raising=False)
     inspect = MagicMock(return_value={"schema_version": "simplwin.target-identity/v1"})
     monkeypatch.setattr("simpl_uploader.transaction_cli.inspect_target_identity", inspect)
@@ -113,8 +113,7 @@ def test_inspect_takes_its_login_from_a_credential_file(monkeypatch, tmp_path, c
 
 def test_a_credential_file_without_a_user_keeps_the_user_flag(monkeypatch, tmp_path, capsys) -> None:
     secret = tmp_path / "console.env"
-    secret.write_text("CRESTRON_PASS=sentinel-password\n")
-    secret.chmod(0o600)
+    write_atomic(secret, b"CRESTRON_PASS=sentinel-password\n")
     inspect = MagicMock(return_value={"schema_version": "simplwin.target-identity/v1"})
     monkeypatch.setattr("simpl_uploader.transaction_cli.inspect_target_identity", inspect)
 

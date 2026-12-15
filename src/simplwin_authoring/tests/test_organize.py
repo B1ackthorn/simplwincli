@@ -145,7 +145,10 @@ def test_verify_candidate_independently_of_the_editor(inputs, monkeypatch):
         organize.organize_program(*inputs, LAYOUT)
 
 
-@pytest.mark.parametrize("text", ['{"groups":[],"groups":[]}', "[]", "null", " " * 262145, "[" * 5000])
+@pytest.mark.parametrize(
+    "text", ['{"groups":[],"groups":[]}', "[]", "null", " " * 262145, "[" * 5000],
+    ids=["duplicate-key", "array", "null", "oversize", "deeply-nested"],
+)
 def test_layout_reader_refuses_ambiguous_or_unbounded_input(tmp_path, text):
     path = tmp_path / "layout.json"
     path.write_text(text)

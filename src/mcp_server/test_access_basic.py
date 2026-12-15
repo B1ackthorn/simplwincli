@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from mcp_server.access import errors, grant as grant_mod
 from mcp_server.access.basic import MAX_STORE_BYTES, BasicCredentialStore
 from mcp_server.access.cli import main as cli_main
@@ -116,15 +117,15 @@ def test_the_store_file_is_written_owner_only(tmp_path):
 
 def test_a_record_missing_a_field_refuses_to_load(tmp_path):
     path = tmp_path / "basic.json"
-    path.write_text(
+    write_atomic(
+        path,
         json.dumps(
             {
                 "schema_version": "simplwin.mcp-basic-store/v1",
                 "users": {"sandbox": {"handle": "swm_deadbeef"}},
             }
-        )
+        ).encode(),
     )
-    path.chmod(0o600)
     with pytest.raises(AccessContractError):
         BasicCredentialStore(path)
 
@@ -325,7 +326,7 @@ def test_basic_set_refuses_an_unknown_handle(tmp_path, capsys):
     McpTokenStore(store_path)  # touch it into existence, empty
     basic_path = tmp_path / "basic.json"
     password_file = tmp_path / "pw.txt"
-    password_file.write_text("example-password\n", encoding="utf-8")
+    write_atomic(password_file, b"example-password\n")
     rc = cli_main(
         [
             "--store", str(store_path),
@@ -348,8 +349,7 @@ def test_basic_set_binds_a_live_handle_and_basic_list_names_no_secret(tmp_path, 
     )
     basic_path = tmp_path / "basic.json"
     password_file = tmp_path / "pw.txt"
-    password_file.write_text("example-password\n", encoding="utf-8")
-    password_file.chmod(0o600)
+    write_atomic(password_file, b"example-password\n")
 
     rc = cli_main(
         [
@@ -387,8 +387,7 @@ def test_basic_set_reads_the_password_from_a_file_never_from_argv(tmp_path):
     )
     basic_path = tmp_path / "basic.json"
     password_file = tmp_path / "pw.txt"
-    password_file.write_text("a-fixture-only-password", encoding="utf-8")
-    password_file.chmod(0o600)
+    write_atomic(password_file, b"a-fixture-only-password")
 
     argv = [
         "--store", str(store_path),

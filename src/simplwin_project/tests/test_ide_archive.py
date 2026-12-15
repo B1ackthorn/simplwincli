@@ -403,7 +403,7 @@ def test_manual_archive_sorts_across_folders_without_storing_their_paths(tmp_pat
         assert z.read("Lights.umc") == module.read_bytes()
 
 
-@pytest.mark.parametrize("original,xml", [(None, "Controls.xml"), (r"D:\Jobs\Room.smw", "Devices.xml")])
+@pytest.mark.parametrize("original,xml", [(r"C:\Jobs\Room.smw", "Controls.xml"), (r"D:\Jobs\Room.smw", "Devices.xml")])
 def test_manual_archive_companions_and_xml_selection(tmp_path, original, xml):
     from simplwin_project.ide_archive import capture
 
@@ -415,6 +415,17 @@ def test_manual_archive_companions_and_xml_selection(tmp_path, original, xml):
     inputs = capture(program, [], [], [], original_source_path=original)
     items = inputs.items(program.read_bytes(), Preferences(), {}, NEW)
     assert [item.name for item in items] == ["Room.smw", "Room.bin", "Room.sig", "Room.csz", "Room.dip", xml]
+
+
+def test_xml_selection_uses_the_local_drive_without_an_original_path(tmp_path):
+    from simplwin_project.ide_archive import capture
+
+    program = tmp_path / "Room.smw"
+    program.write_bytes(PROGRAM)
+    drive = program.drive[:1] or "C"
+    (tmp_path / f"{drive}-Panel.xml").write_bytes(b"example")
+    items = capture(program, [], [], []).items(PROGRAM, Preferences(), {}, NEW)
+    assert [item.name for item in items] == ["Room.smw", f"{drive}-Panel.xml"]
 
 
 def test_manual_archive_text_flag_depends_on_payload():

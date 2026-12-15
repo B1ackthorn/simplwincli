@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import mcp_server.runtime as runtime
+from simplwin_fsio import write_atomic
 from mcp_server.runtime import _parser, build_environment
 
 
@@ -112,8 +113,9 @@ def test_build_environment_invents_no_discovery_identity_of_its_own(tmp_path: Pa
 
 def _credential_file(tmp_path: Path, text: str, mode: int = 0o600) -> Path:
     path = tmp_path / "live.env"
-    path.write_text(text, encoding="utf-8")
-    path.chmod(mode)
+    write_atomic(path, text.encode())
+    if mode != 0o600:
+        path.chmod(mode)
     return path
 
 

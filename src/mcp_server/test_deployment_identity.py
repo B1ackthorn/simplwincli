@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from mcp_server.access import identity
 from mcp_server.access.errors import AccessContractError
 
@@ -48,10 +49,9 @@ def document(**overrides) -> dict:
 
 def write_state(tmp_path: Path, doc, *, name: str = "identity.json", mode: int = 0o600) -> Path:
     path = tmp_path / name
-    path.write_text(
-        doc if isinstance(doc, str) else json.dumps(doc, indent=2), encoding="utf-8"
-    )
-    os.chmod(path, mode)
+    write_atomic(path, (doc if isinstance(doc, str) else json.dumps(doc, indent=2)).encode())
+    if mode != 0o600:
+        path.chmod(mode)
     return path
 
 

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from simplwin_scenario import cli, service
 from simplwin_scenario.contract import ScenarioError
 
@@ -14,8 +15,9 @@ POSIX = pytest.mark.skipif(os.name == "nt", reason="permission bits mean nothing
 
 def _file(tmp_path: Path, text: str = f"CRESTRON_USER=operator\nCRESTRON_PASS={SECRET}\n", mode: int = 0o600) -> Path:
     path = tmp_path / "console.env"
-    path.write_text(text, encoding="utf-8")
-    path.chmod(mode)
+    write_atomic(path, text.encode())
+    if mode != 0o600:
+        path.chmod(mode)
     return path
 
 

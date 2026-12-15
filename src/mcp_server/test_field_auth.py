@@ -11,6 +11,7 @@ pytest.importorskip("fastmcp")
 from fastmcp import FastMCP
 from fastmcp.server.auth.auth import AccessToken
 
+from simplwin_fsio import write_atomic
 from mcp_server.access.errors import AccessDenied
 from mcp_server.access.service import AccessConfig
 from mcp_server import field_auth
@@ -20,7 +21,8 @@ def configuration(tmp_path, monkeypatch):
     monkeypatch.setenv("SIMPLWIN_FIELD_ONLY", "1")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "state"))
     path = tmp_path / "oauth.json"
-    path.write_text(
+    write_atomic(
+        path,
         json.dumps(
             {
                 "issuer": "https://forgejo.example",
@@ -31,9 +33,8 @@ def configuration(tmp_path, monkeypatch):
                 "corpus": ["*"],
                 "targets": [{"host": "lab.example", "slots": [2]}],
             }
-        )
+        ).encode(),
     )
-    path.chmod(0o600)
     access = AccessConfig(tmp_path / "tokens.json", "test", tmp_path / "audit.jsonl", 1)
     return path, access
 

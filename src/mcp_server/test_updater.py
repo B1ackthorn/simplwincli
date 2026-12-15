@@ -4,6 +4,7 @@ import tempfile
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from mcp_server import updater
 from simplwin_project import crestron_update
 
@@ -16,10 +17,8 @@ CREDENTIALS = {
 def test_it_runs_with_credentials_from_the_env_file_or_file_secrets(tmp_path):
     assert updater.hold_reason(CREDENTIALS, tmp_path) is None
     (tmp_path / "secrets/crestron").mkdir(parents=True)
-    (tmp_path / "secrets/crestron/master-installer-username").write_text("u\n")
-    (tmp_path / "secrets/crestron/master-installer-password").write_text("p\n")
-    for secret in (tmp_path / "secrets/crestron").iterdir():
-        secret.chmod(0o600)
+    write_atomic(tmp_path / "secrets/crestron/master-installer-username", b"u\n")
+    write_atomic(tmp_path / "secrets/crestron/master-installer-password", b"p\n")
     assert updater.hold_reason({"SIMPLWIN_SECRET_ROOT": str(tmp_path / "secrets")}, tmp_path) is None
 
 

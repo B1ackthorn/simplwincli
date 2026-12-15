@@ -11,6 +11,7 @@ import paramiko
 import pytest
 
 import simplwin_cli
+from simplwin_fsio import write_atomic
 from simplwin_session import panel
 
 
@@ -119,8 +120,7 @@ def device(tmp_path, monkeypatch, key):
         pins = tmp_path / "known_hosts"
         pins.write_text(f"[{host}]:{port} {key.get_name()} {key.get_base64()}\n")
         account = tmp_path / "console.env"
-        account.write_text("CRESTRON_USER=operator\nCRESTRON_PASS=fixture\n")
-        account.chmod(0o600)
+        write_atomic(account, b"CRESTRON_USER=operator\nCRESTRON_PASS=fixture\n")
         for env, value in {
             "SIMPLWIN_CREDENTIAL_ENV_FILE": account, "SIMPL_KNOWN_HOSTS": pins,
             "SIMPLWIN_AUTH_LEDGER_DIR": tmp_path / "ledger", "SIMPLWIN_SESSION_LEASE_DIR": tmp_path / "leases",

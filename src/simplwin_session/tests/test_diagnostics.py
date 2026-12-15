@@ -9,6 +9,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
+from simplwin_fsio import write_atomic
 from simplwin_session.connection import SessionAuthenticationRefused
 from simplwin_session.diagnostics import (_MAX_RECEIVE_BYTES, diagnose_processor, error_log_entries,
                                            error_log_is_whole)
@@ -302,8 +303,7 @@ def test_log_options_are_bounded_before_any_connection(tmp_path, monkeypatch, ch
 
 def test_a_credential_file_supplies_the_user_and_password(tmp_path, monkeypatch):
     secret = tmp_path / "console.env"
-    secret.write_text("CRESTRON_USER=bench\nCRESTRON_PASS=file-secret\n")
-    secret.chmod(0o600)
+    write_atomic(secret, b"CRESTRON_USER=bench\nCRESTRON_PASS=file-secret\n")
     factory = RecordingFactory(lambda: FakeDevice(responses={**_READS, "ver": "file-secret"}))
     report = _run(tmp_path, monkeypatch, factory, credential_ref=None, credential_file=secret)
     assert report["status"] == "complete" and "file-secret" not in str(report)

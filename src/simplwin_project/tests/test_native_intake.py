@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from simpl_compiler.table_route import splus_reuse
 from simplwin_assets import AssetRef, AssetSnapshot, AssetStore
 from simplwin_project import native_intake as intake
@@ -484,8 +485,7 @@ def test_include_password_requires_a_private_bounded_file(tmp_path):
         intake.import_installed_runtime(
             tmp_path / "store", archive, gates=GATES, snapshot_id="installed/runtime", archive_password_file=secret,
         )
-    secret.write_bytes(b"x" * 4097)
-    secret.chmod(0o600)
+    write_atomic(secret, b"x" * 4097)
     with pytest.raises(intake.NativeIntakeError, match="size limit"):
         import_with_secret()
     if os.name != "nt":

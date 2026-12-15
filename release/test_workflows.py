@@ -55,7 +55,7 @@ def test_local_credentials_and_evidence_stay_out_of_git(tmp_path: Path) -> None:
     shipped = ["examples/and-gate/AndGate.smw", "src/mcp_server/.env.example", "src/mcp_server/known_hosts.empty"]
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     result = subprocess.run(
-        ["git", "-c", "core.excludesFile=", "check-ignore", "--stdin"], cwd=tmp_path, check=True,
-        input="\n".join(private + shipped) + "\n", text=True, capture_output=True,
+        ["git", "-c", "core.excludesFile=", "check-ignore", "-z", "--stdin"], cwd=tmp_path, check=True,
+        input=("\0".join(private + shipped) + "\0").encode(), capture_output=True,
     )
-    assert result.stdout.splitlines() == private
+    assert result.stdout == ("\0".join(private) + "\0").encode()

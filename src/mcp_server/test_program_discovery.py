@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from simplwin_fsio import write_atomic
+
 
 pytest.importorskip("fastmcp")
 
@@ -1050,7 +1052,8 @@ def _identity_state(tmp_path: Path, seed: str = "primary", *, generation: int = 
         hashlib.sha256(f"simplwin-discovery-test/{seed}".encode("utf-8")).digest()
     ).decode("ascii").rstrip("=")
     path = tmp_path / f"identity-{seed}.json"
-    path.write_text(
+    write_atomic(
+        path,
         json.dumps(
             {
                 "schema_version": identity_mod.IDENTITY_SCHEMA,
@@ -1064,18 +1067,16 @@ def _identity_state(tmp_path: Path, seed: str = "primary", *, generation: int = 
                     }
                 },
             }
-        ),
-        encoding="utf-8",
+        ).encode(),
     )
-    os.chmod(path, 0o600)
     return path
 
 
 def _authenticated_env(tmp_path: Path, monkeypatch) -> None:
     store = tmp_path / "grants.json"
-    store.write_text(
-        json.dumps({"schema_version": "simplwin.mcp-access-store/v1", "tokens": {}}),
-        encoding="utf-8",
+    write_atomic(
+        store,
+        json.dumps({"schema_version": "simplwin.mcp-access-store/v1", "tokens": {}}).encode(),
     )
     monkeypatch.setenv("SIMPLWIN_MCP_ACCESS_MODE", "authenticated")
     monkeypatch.setenv("SIMPLWIN_MCP_ACCESS_TOKENS", str(store))
@@ -1134,8 +1135,7 @@ def test_local_only_startup_keeps_the_development_posture(tmp_path, monkeypatch)
 def test_local_only_startup_still_refuses_broken_configured_identity(tmp_path, monkeypatch):
     monkeypatch.setenv("SIMPLWIN_MCP_ACCESS_MODE", "local-only")
     broken = tmp_path / "broken.json"
-    broken.write_text("{not json", encoding="utf-8")
-    os.chmod(broken, 0o600)
+    write_atomic(broken, b"{not json")
     monkeypatch.setenv(identity_mod.ENV_IDENTITY, str(broken))
     monkeypatch.setenv(identity_mod.ENV_MIN_GENERATION, "1")
 
@@ -1248,8 +1248,7 @@ def _rotated_state(tmp_path: Path, *, retiring: bool = True) -> Path:
     if retiring:
         new["keys"]["k7"] = dict(old["keys"]["k7"], status="retiring")
     path = tmp_path / f"rotated-{'grace' if retiring else 'retired'}.json"
-    path.write_text(json.dumps(new), encoding="utf-8")
-    os.chmod(path, 0o600)
+    write_atomic(path, json.dumps(new).encode())
     return path
 
 

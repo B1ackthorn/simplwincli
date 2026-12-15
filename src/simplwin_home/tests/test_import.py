@@ -10,6 +10,7 @@ import zipfile
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from simplwin_home.importer import (
     IMPORT_DIRECTORY,
     HomeImportError,
@@ -218,8 +219,7 @@ def test_standalone_extension_handoff_reads_credentials_at_call_time(tmp_path, m
     plan = _plan(inputs)
     _validate("home-import-plan-v1.schema.json", plan)
     credentials = tmp_path / "console.env"
-    credentials.touch(mode=0o600)
-    credentials.write_text(f"CRESTRON_USER=fixture\nCRESTRON_PASS={SECRET}\n")
+    write_atomic(credentials, f"CRESTRON_USER=fixture\nCRESTRON_PASS={SECRET}\n".encode())
     sftp = FakeSftp()
     result, connections = _run(inputs, plan, sftp, tmp_path, monkeypatch, username=None,
                                credential_ref=None, credential_file=credentials)

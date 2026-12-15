@@ -17,6 +17,7 @@ from fastmcp import Client, FastMCP
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from simplwin_fsio import write_atomic
 from mcp_server import simpl_mcp as server
 from mcp_server.access import binding, grant, identity
 from mcp_server.access.binding import AccessGuard
@@ -231,7 +232,7 @@ def test_served_identity_refusals_and_large_freeform_receipt_are_safe(configured
 def test_authenticated_context_survives_actual_mcp_process_restart(configured, tmp_path):
     _app, holder, _service, source, _receipt = configured
     identity_path = tmp_path / "discovery-identity.json"
-    identity_path.write_text(json.dumps({
+    write_atomic(identity_path, json.dumps({
         "schema_version": identity.IDENTITY_SCHEMA,
         "generation": 1,
         "active": "fixture",
@@ -239,8 +240,7 @@ def test_authenticated_context_survives_actual_mcp_process_restart(configured, t
             "status": "active", "generation": 1,
             "secret_base64": base64.urlsafe_b64encode(sha256(b"resume-context-fixture").digest()).decode().rstrip("="),
         }},
-    }), encoding="utf-8")
-    identity_path.chmod(0o600)
+    }).encode())
     environment = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "TZ") if key in os.environ}
     environment.update(
         PYTHONPATH=os.pathsep.join((str(ROOT / "src"), *sys.path)),

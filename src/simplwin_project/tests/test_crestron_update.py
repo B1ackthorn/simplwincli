@@ -7,6 +7,7 @@ import zipfile
 
 import pytest
 
+from simplwin_fsio import write_atomic
 from simpl_compiler.tests.test_first_run import _installation, _listing_converter, _publishable_job
 from simplwin_assets import (AssetStore, LayeredSecretResolver, SourceError, TransientSourceError,
                              UpdateCoordinator)
@@ -96,8 +97,7 @@ def run(tmp_path, *, store="assets", **kwargs):
 
 def test_secret_resolver_reads_files_then_environment_and_never_echoes_values(tmp_path):
     (tmp_path / "secrets/crestron").mkdir(parents=True)
-    (tmp_path / "secrets/crestron/master-installer-username").write_text("file-user\n")
-    (tmp_path / "secrets/crestron/master-installer-username").chmod(0o600)
+    write_atomic(tmp_path / "secrets/crestron/master-installer-username", b"file-user\n")
     resolver = LayeredSecretResolver(tmp_path / "secrets", {"SIMPLWIN_CRESTRON_MASTER_INSTALLER_PASSWORD": "env-password"})
     assert resolver.resolve(crestron_sources.USERNAME_REF) == "file-user"
     assert resolver.resolve(crestron_sources.PASSWORD_REF) == "env-password"
