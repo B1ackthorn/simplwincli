@@ -145,6 +145,22 @@ def test_simplsharp_clz_cli_returns_typed_result(tmp_path: Path, capsys) -> None
     assert output.is_file()
 
 
+def test_clz_series_three_refuses_unsigned_compact_dll_before_publication(tmp_path, capsys):
+    (tmp_path / "Main.dll").write_bytes(managed_assembly("Main", (), compact=True))
+    output = tmp_path / "Main.clz"
+    args = ["simplsharp-clz", "--name", "Main", "--input-root", str(tmp_path), "--assembly",
+            "Main.dll", "--minimum-firmware", "1.0", "--output", str(output), "--series"]
+    assert main([*args, "3"]) == 3
+    error = json.loads(capsys.readouterr().err)
+    assert error["refusal_code"] == "CLZ-LIBRARY-SIGNATURE"
+    assert "Main.clz" in error["detail"] and "Main.dll" in error["detail"]
+    assert not output.exists()
+
+    assert main([*args, "4"]) == 0
+    assert json.loads(capsys.readouterr().out)["series"] == 4
+    assert output.exists()
+
+
 def test_simplsharp_clz_cli_has_shared_typed_refusal_and_no_traceback(
     tmp_path: Path, capsys
 ) -> None:

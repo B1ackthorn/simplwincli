@@ -127,7 +127,8 @@ def carry(
     if user_root and user_root.is_dir():
         origins[USER] = _windows_directory(user_root)
     if origins.get(USER):
-        files.extend((USER, p, "") for p in modules if p.parent == user_root and p.parent != program and p.suffix.lower() == ".usp")
+        files.extend((USER, p, "") for p in modules
+                     if p.parent == user_root and p.parent != program and p.suffix.lower() in {".usp", ".clz"})
         user_files: dict[str, list[Path]] = defaultdict(list)
         for path in user_root.iterdir():
             user_files[path.name.casefold()].append(path)

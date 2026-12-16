@@ -14,6 +14,7 @@ import pytest
 from simpl_compiler.splus import SPLUS_COMPILER_STAMP
 from simpl_compiler.splus_assembly_identity import read_identity, read_references, references_member
 from simpl_compiler.splus_library import SPlusLibraryError
+from simpl_compiler.splus_managed import COMPACT_DIRECTORY, CompactFrameworkError, compact_problem, compact_references
 from simpl_compiler.splus_translate import carries_socket_setup
 from simpl_compiler.table_route import splus_assemblies as assemblies
 from simpl_compiler.table_route import splus_reuse as reuse
@@ -552,6 +553,156 @@ def _runtime():
     return [assemblies.RuntimeFile(name, data, index) for index, (name, data) in enumerate(RUNTIME.items())]
 
 
+@pytest.mark.parametrize("series", [3, 4])
+def test_a_changed_source_library_rebuilds_its_callers_and_links_only_once(tmp_path, monkeypatch, series):
+    from simpl_compiler.table_route import splus
+    from simpl_compiler.table_route.flatten import ModuleFinder
+
+    source = b'#USER_LIBRARY "Twice"\nDIGITAL_INPUT go;\nANALOG_OUTPUT y;\nPUSH go {y=DoubleIt(2);}\n'
+    project = _project(tmp_path, source=source)
+    outputs = reuse.ProjectOutputs(project / "SPlsWork", INCLUDE, PROGRAM_DIRECTORY)
+    (project / "Second.usp").write_bytes(source)
+    (project / "Twice.usl").write_bytes(b'#USER_LIBRARY "Gain"\nINTEGER_FUNCTION DoubleIt(INTEGER n){RETURN(Scale(n));}')
+    flat = _flat()
+    flat.instances.append(_flat().instances[0])
+    flat.instances[-1].block["Nm"] = "Second.usp"
+    for instance in flat.instances:
+        instance.stored = 0
+        instance.libraries = ()
+    framework = {"mscorlib.dll": b"compact"}
+    monkeypatch.setattr(assemblies, "compact_references", lambda: framework)
+    calls = []
+
+    def compile_it(text, name, references, **options):
+        assert options.get("compact_framework") == (framework if series == 3 else None)
+        if name == "Twice":
+            assert "Gain.dll" in references
+        elif name != "Gain":
+            assert "Twice.dll" in references
+        calls.append((name, text))
+        return _managed(name, (("mscorlib", (3, 5, 0, 0), CF_TOKEN),))
+
+    monkeypatch.setattr(assemblies, "compile_assembly", compile_it)
+    for factor in [2, 3]:
+        calls.clear()
+        (project / "Gain.usl").write_text(f"INTEGER_FUNCTION Scale(INTEGER n) {{RETURN(n*{factor});}}")
+        result = assemblies.build_inputs(flat, ModuleFinder([project], series=series), _runtime(), {}, outputs)
+        assert [name for name, _ in calls[:2]] == ["Gain", "Twice"]
+        assert sorted(name for name, _ in calls[2:]) == ["Mod_One", "Second"]
+        assert f"N * {factor}" in calls[0][1]
+        assert all(item.reason == reuse.SOURCE_LIBRARIES for item in result.decisions)
+        assert list(splus.arrange(flat.instances, result).linked) == [ASSEMBLY, "Twice.dll", "Gain.dll", "Second.dll"]
+
+
+def test_a_source_library_cannot_replace_a_module_or_runtime_assembly(tmp_path, monkeypatch):
+    from simpl_compiler.table_route.flatten import ModuleFinder
+
+    project = _project(tmp_path)
+    monkeypatch.setattr(assemblies, "compile_assembly", lambda *_a, **_k: pytest.fail("unexpected compile"))
+    for name in ("Mod_One", "Runtime", "mscorlib", "System"):
+        (project / NAME).write_text(f'#USER_LIBRARY "{name}"\nDIGITAL_INPUT go;\n')
+        (project / f"{name}.usl").write_text("FUNCTION LogMsg() { }")
+        with pytest.raises(assemblies.SplusRefused) as refused:
+            assemblies.build_inputs(_flat(), ModuleFinder([project], series=4), _runtime(), {})
+        assert refused.value.refusals[0].code == assemblies.SOURCE_LIBRARY_CONFLICT
+
+
+def test_compact_target_checks_references_even_when_the_metadata_label_matches():
+    compact = ("mscorlib", (3, 5, 0, 0), CF_TOKEN)
+    legacy = ("mscorlib", (2, 0, 0, 0), DESKTOP_TOKEN)
+    desktop = ("mscorlib", (4, 0, 0, 0), DESKTOP_TOKEN)
+    assert compact_problem(_managed("Lib", (compact,))) is None
+    assert compact_problem(_managed("Lib", (compact, legacy))) is None
+    for ref in [legacy, desktop, ("mscorlib", (3, 5, 0, 0), DESKTOP_TOKEN), ("netstandard", (2, 0, 0, 0), b""),
+                ("System.Runtime", (8, 0, 0, 0), b"")]:
+        assert "Compact Framework 3.5" in compact_problem(_managed("Lib", (ref,)))
+    assert "mscorlib 4.0" in compact_problem(_managed("Lib", (compact, desktop)))
+    assert "System.Data" in compact_problem(_managed("Lib", (compact, ("System.Data", (4, 0, 0, 0), DESKTOP_TOKEN))))
+    assert "core reference" in compact_problem(_managed("Lib"))
+    assert compact_problem(_managed("Helper"), require_core=False) is None
+    assert "mscorlib 4.0" in compact_problem(_managed("Helper", (desktop,)), require_core=False)
+    assert compact_problem(b"unreadable")
+
+
+def test_a_missing_or_desktop_reference_pack_cannot_target_series_three(tmp_path, monkeypatch):
+    monkeypatch.setenv(COMPACT_DIRECTORY, str(tmp_path))
+    with pytest.raises(CompactFrameworkError, match=COMPACT_DIRECTORY):
+        compact_references()
+    (tmp_path / "mscorlib.dll").write_bytes(_managed("mscorlib", version=(4, 0, 0, 0)))
+    with pytest.raises(CompactFrameworkError, match="Compact Framework 3.5"):
+        compact_references()
+
+
+@pytest.mark.parametrize("offender", ["Lib.dll", "Dependency.dll"])
+def test_a_series_three_library_must_fit_including_its_dependencies(tmp_path, monkeypatch, offender):
+    project = _project(tmp_path)
+    finder = _Finder(project / NAME)
+    finder.series = 3
+    flat = _flat()
+    flat.instances[0].stored = 0
+    flat.instances[0].libraries = ("Lib",)
+    archive = tmp_path / "Lib.clz"
+    with zipfile.ZipFile(archive, "w") as out:
+        for member in ("Lib.dll", "Dependency.dll"):
+            target = ((4, 0, 0, 0), DESKTOP_TOKEN) if member == offender else ((3, 5, 0, 0), CF_TOKEN)
+            out.writestr(member, _managed(member[:-4], (("mscorlib", *target),)))
+    monkeypatch.setattr(assemblies, "translate_module_bytes", lambda *_a, **_k: pytest.fail("unexpected translation"))
+    with pytest.raises(assemblies.SplusRefused) as refused:
+        assemblies.build_inputs(flat, finder, _runtime(), {"lib": archive.read_bytes()})
+    finding, = refused.value.refusals
+    assert finding.code == assemblies.FRAMEWORK_MISMATCH
+    assert offender in finding.details and "3-Series" in finding.cause
+    assert finding.to_dict()["incompatible_library"] == {"container": "Lib.clz", "assembly": offender}
+    assert NAME not in str(finding.to_dict())
+
+
+@pytest.mark.parametrize("offender", ["Lib.dll", "Dependency.dll"])
+def test_three_series_requires_signatures_before_reusing_a_compiled_caller(tmp_path, monkeypatch, offender):
+    from simpl_compiler import splus_managed
+
+    project = _project(tmp_path)
+    finder = _Finder(project / NAME)
+    finder.series = 3
+    flat = _flat()
+    flat.instances[0].stored = 0
+    flat.instances[0].libraries = ("Lib",)
+    archive = tmp_path / "Lib.clz"
+    with zipfile.ZipFile(archive, "w") as out:
+        for member in ("Lib.dll", "Dependency.dll"):
+            out.writestr(member, _managed(member[:-4], (("mscorlib", (3, 5, 0, 0), CF_TOKEN),)))
+    monkeypatch.setattr(splus_managed, "has_authenticode_certificate", lambda data: read_identity(data).name != offender[:-4])
+    monkeypatch.setattr(assemblies, "translate_module_bytes", lambda *_a, **_k: pytest.fail("unexpected translation"))
+    with pytest.raises(assemblies.SplusRefused) as refused:
+        assemblies.build_inputs(flat, finder, _runtime(), {"lib": archive.read_bytes()})
+    finding, = refused.value.refusals
+    assert finding.code == "simplsharp-library-signature"
+    assert "3-Series" in finding.cause and "signature" in finding.cause
+    assert finding.to_dict()["incompatible_library"] == {"container": "Lib.clz", "assembly": offender}
+    assert NAME not in str(finding.to_dict())
+
+
+def test_the_selected_framework_reaches_the_compiler_and_the_result_is_checked(tmp_path, monkeypatch):
+    project = _project(tmp_path)
+    finder = _Finder(project / NAME)
+    framework = {"mscorlib.dll": b"compact"}
+    monkeypatch.setattr(assemblies, "compact_references", lambda: framework)
+    desktop = _managed("Mod_One", (("mscorlib", (4, 0, 0, 0), DESKTOP_TOKEN),))
+    calls = []
+
+    def compile_it(source, name, references, **options):
+        calls.append(options.get("compact_framework"))
+        return desktop
+
+    monkeypatch.setattr(assemblies, "compile_assembly", compile_it)
+    finder.series = 3
+    with pytest.raises(assemblies.SplusRefused) as refused:
+        assemblies.build_inputs(_flat(), finder, _runtime(), {})
+    assert refused.value.refusals[0].code == assemblies.FRAMEWORK_MISMATCH
+    finder.series = 4
+    assert assemblies.build_inputs(_flat(), finder, _runtime(), {}).members[ASSEMBLY] == desktop
+    assert calls == [framework, None]
+
+
 WAITS_PER_MODULE = 2  # each stubbed translation stands for a module with this many unlabelled waits
 
 
@@ -585,6 +736,21 @@ def test_a_current_module_is_not_translated(tmp_path, toolchain):
     assert inputs.members[ASSEMBLY] == OUTPUT
     assert toolchain == {"translate": 0, "compile": 0}
     assert [(item.module, item.outcome, item.reason) for item in inputs.decisions] == [(NAME, reuse.REUSED, reuse.CURRENT)]
+
+
+def test_a_current_desktop_assembly_cannot_be_reused_on_series_three(tmp_path):
+    references = (("mscorlib", (4, 0, 0, 0), DESKTOP_TOKEN),)
+    desktop = _managed("Mod_One", references)
+    project = _project(tmp_path, output=desktop)
+    finder = _Finder(project / NAME)
+    outputs = reuse.ProjectOutputs(project / "SPlsWork", INCLUDE, PROGRAM_DIRECTORY)
+    runtime = [assemblies.RuntimeFile("Runtime.dll", _managed("Runtime", references), 0)]
+    finder.series = 4
+    assert assemblies.build_inputs(_flat(), finder, runtime, {}, outputs).decisions[0].outcome == reuse.REUSED
+    finder.series = 3
+    with pytest.raises(assemblies.SplusRefused) as refused:
+        assemblies.build_inputs(_flat(), finder, runtime, {}, outputs)
+    assert refused.value.refusals[0].code == assemblies.FRAMEWORK_MISMATCH
 
 
 def test_a_changed_module_is_translated_and_the_reason_is_kept(tmp_path, toolchain):

@@ -23,11 +23,11 @@ IMPORTED_SUFFIXES = {
     ".umc": ("user-module", "application/x-crestron-umc"),
     ".cmc": ("stock-module", "application/x-crestron-cmc"),
     ".usp": ("simplplus-module", "text/x-crestron-simplplus"),
+    ".usl": ("simplplus-library", "text/x-crestron-simplplus"),
     ".clz": ("simplsharp-module", "application/x-crestron-clz"),
 }
 NATIVE_SUFFIXES = {
     ".ush": ("simplplus-interface", "text/x-crestron-simplplus"),
-    ".usl": ("simplplus-library", "text/x-crestron-simplplus"),
 }
 DRIVER_MEDIA_TYPE = "application/x-crestron-ir"
 GRAPHICS_DEFINITION = ("graphics-definition", "application/x-crestron-sgd")
@@ -210,7 +210,7 @@ def _import_modules(
             if path in module_origins:
                 metadata["module_origin"] = module_origins[path]
         interface = None
-        if path in imported and path.suffix.casefold() not in NATIVE_SUFFIXES:
+        if path in imported and path.suffix.casefold() not in {".ush", ".usl"}:
             try:
                 interface = scan_module_source(path)
             except CatalogError:
@@ -417,6 +417,7 @@ def _adopt_program_project(
     target = Path(destination).expanduser().absolute()
     if target.exists() or target.is_symlink():
         raise ProjectAdoptError("destination must be a new directory")
+    from . import native_intake
     from .module_selection import UserModuleSearch, select_modules
     from .splus_outputs import configured_directory
 
@@ -448,9 +449,16 @@ def _adopt_program_project(
             program_path.parent, configured_directory(user_module_root), configured_directory(splus_user_root), library_files,
             imported=imported_roots,
         )
+
+    def target_series(program: bytes) -> int | None:
+        if tables is None or library_store is None:
+            return None
+        return native_intake.program_series(program, library_store, tables)
+
     observed: dict[Path, str] = {}
     stock_names = set() if native else None
-    modules, module_selection = select_modules(source, local_modules, observed=observed, search=search, stock_names=stock_names)
+    modules, module_selection = select_modules(source, local_modules, observed=observed, search=search,
+                                               stock_names=stock_names, series=target_series)
     source_bytes = source.read_bytes()
     digest = sha256(source_bytes).hexdigest()
     if source in observed and observed[source] != digest:
@@ -481,8 +489,6 @@ def _adopt_program_project(
     drivers: list[tuple[str, str, bytes]] = []
     panel_copies: list[Path] = []
     if native:
-        from . import native_intake
-
         if library_store is None:
             raise native_intake.NativeIntakeError(
                 native_intake.TABLES_NEED_STORE, "tables are carried from the central library_store; name it"
@@ -551,7 +557,7 @@ def _adopt_program_project(
                 archive_panels = list(panel_copies)
                 archive_drivers = list(drivers)
                 if source != program_path:
-                    prior_modules, _ = select_modules(program_path, local_modules, search=search)
+                    prior_modules, _ = select_modules(program_path, local_modules, search=search, series=target_series)
                     archive_modules = list(dict.fromkeys([*modules, *prior_modules]))
                     old_source = program_path.read_bytes()
                     archive_panels.extend(native_intake.resolve_panel_definitions(old_source, program_path.parent))

@@ -43,6 +43,8 @@ The example reports `0 errors, 3 warnings, 1 info`. Try `simplwin lint` or `simp
 ## What you need for a SIMPL Windows build
 
 Install the .NET 8 SDK, `innoextract` and, for SIMPL+, the .NET Framework 4.7.2 reference assemblies.
+Compiling SIMPL+ for **3-Series** also needs [.NET Compact Framework 3.5 references](docs/FIRST-RUN.md#choose-the-processor-target).
+For 3-Series, use signed SIMPL# libraries and dependencies built for that processor. A .NET Framework 4.7 library requires 4-Series.
 For initial setup, use the `.lpz` and `SPlsWork` folder from a program with a SIMPL+ module compiled in SIMPL Windows.
 
 Run [`simplwin setup`](docs/FIRST-RUN.md#install) yourself. Import an existing installation or download
@@ -58,8 +60,11 @@ Crestron’s installers with your Master Installer login. Keep credentials out o
 [Load and check](docs/LOAD-AND-CHECK.md) · [Agent setup](docs/AGENT-SETUP.md) ·
 [MCP server](src/mcp_server/README.md)
 
-SimplWinCLI 0.1.0 is the first public release. See [Contributing](docs/CONTRIBUTING.md) for issues and small
-pull requests, or [Security](docs/SECURITY.md) to report a vulnerability.
+SimplWinCLI 0.1.1 adds support for [SIMPL+ function libraries](docs/COMMON-TASKS.md#use-simpl-libraries)
+and checks SIMPL# dependencies for 3-Series builds.
+
+See [Contributing](docs/CONTRIBUTING.md) for issues and small pull requests, or
+[Security](docs/SECURITY.md) to report a vulnerability.
 
 ## License
 

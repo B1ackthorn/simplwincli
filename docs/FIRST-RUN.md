@@ -22,12 +22,40 @@ python -c "import hashlib, sys; sys.exit(hashlib.file_digest(open('net472.zip', 
 export SIMPLWIN_NET472_REFERENCE_DIR="$PWD/net472/build/.NETFramework/v4.7.2"
 ```
 
-Pick a folder for the asset store, where setup keeps the indexed Crestron files; most commands take it as `--store`. Until setup runs, the doctor reports it missing; fix anything else it flags.
+Pick a folder for the asset store, where setup keeps the indexed Crestron files. Until setup runs, the doctor reports it missing.
 
 ```sh
 STORE="$PWD/assets"
 simplwin doctor --local --store "$STORE"
 ```
+
+### Choose the processor target
+
+SimplWinCLI reads the target from the control system in the SIMPL Windows program. The .NET 8 SDK runs the compiler on your computer.
+
+| Processor | What to use for SIMPL+ and SIMPL# |
+| --- | --- |
+| 3-Series | .NET **Compact Framework 3.5** references. Use the signed `.clz` from the [Crestron SIMPL# plugin](https://www.crestron.com/Products/Catalog/Control-and-Management/Software/Programming-Commissioning/SW-SIMPL-SHARP-PRO) with its original dependencies. Desktop .NET Framework 3.5 and 4.x libraries are incompatible. |
+| 4-Series | The native compiler uses the 4.7.2 references above. Use a SIMPL# library built for 4-Series, such as one targeting .NET Framework 4.7. |
+
+For fresh 3-Series SIMPL+ builds, use the [Compact Framework SDK](https://www.crestron.com/release_notes/simpl_4_18_release_notes.html) installed for SIMPL Windows. On Windows, SimplWinCLI checks the standard SDK folder. Elsewhere, or for a custom install, point it to the absolute path of the SDK's `WindowsCE` reference folder.
+
+```sh
+export SIMPLWIN_NETCF35_REFERENCE_DIR="/path/to/Microsoft.NET/SDK/CompactFramework/v3.5/WindowsCE"
+simplwin doctor --local --store "$STORE"
+```
+
+`netcf35_references` checks `mscorlib.dll`, `System.dll`, `System.Core.dll` and `System.Xml.dll`. You can skip this step for 4-Series.
+
+When you build a program for 3-Series, SimplWinCLI checks the framework and looks for an embedded Authenticode signature on each managed DLL in the SIMPL# library. Crestron's compiler can reject the whole library for one unsigned dependency.
+
+| Build message | What to check |
+| --- | --- |
+| `splus-framework-mismatch` | Get the 3-Series build of the named DLL. Packaging it again preserves its framework. |
+| `simplsharp-library-signature` | Restore the original signed DLL or rebuild the library with the Crestron SIMPL# plugin for Visual Studio 2008. |
+| `splus-target-unknown` | Check the control system and the device database used for adoption. |
+
+The signature check looks for an embedded certificate. Crestron's tools determine whether to trust the signature. [4-Series accepts libraries built without the plugin](https://www.crestron.com/release_notes/simpl_release_notes.html).
 
 ## Set up
 
@@ -136,7 +164,7 @@ If you adopted a ZIP, the original stays in `Reference/imported.zip`. To include
 
 Check the printed `members` list before sharing. The IDE can include nearby XML files even when their names differ from the program's. Keep unrelated files outside the job folder.
 
-For a SIMPL+ module with `#USER_LIBRARY`, include its `.usp`, matching `.ush` and referenced `.usl` files. If the header is missing or stale, compile the module in SIMPL+ and adopt the job again.
+For a SIMPL+ module with `#USER_LIBRARY`, include the `.usp` and all referenced `.usl` files, including libraries called by another library. SimplWinCLI can generate a missing `.ush` for supported declarations. If an existing header omits a dependency, recompile the module in SIMPL+ and adopt the job again. See [SIMPL+ libraries](COMMON-TASKS.md#use-simpl-libraries).
 
 On the receiving PC, use **File → Import Archived Program** in SIMPL Windows. Select the ZIP and an empty folder. Choose **Project Folder** for user modules, SIMPL+ and IR files. Leave **Overwrite all existing files** off, open the program when done and run **Project → Recompile All**. The recipient needs the appropriate Crestron databases installed.
 

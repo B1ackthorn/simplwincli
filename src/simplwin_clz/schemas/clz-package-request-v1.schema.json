@@ -13,6 +13,7 @@
   ],
   "properties": {
     "schema_version": {"const": "simplwin.clz-package-request/v1"},
+    "series": {"type": "integer", "enum": [3, 4]},
     "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"},
     "input_root": {"type": "string", "minLength": 1},
     "assembly": {"$ref": "#/$defs/relativePath"},

@@ -44,6 +44,7 @@ LIBRARY_TIME_DIFFERS = "map-library-time-unproven"
 GENERATED_MISSING = "generated-source-missing"
 AMBIGUOUS = "output-name-ambiguous"
 SOURCE_DIFFERS = "project-source-differs"
+SOURCE_LIBRARIES = "source-library-recompile"
 MAP_MISSING = "map-file-missing"
 MAP_UNREADABLE = "map-file-unreadable"
 COMPILER_STAMP_DIFFERS = "compiler-stamp-differs"
@@ -418,12 +419,16 @@ def decide(
     libraries: Mapping[str, bytes],
     load_hosts: Callable[[], Mapping[str, bytes]] | None = None,
     containers: Mapping[str, bytes] | None = None,
+    source_libraries: bool = False,
 ) -> tuple[bytes | None, Decision]:
     """Reuse a current project assembly only when its referenced libraries match this build."""
 
     def refuse(reason: str, *, reparsed: bool = False) -> tuple[None, Decision]:
         return None, Decision(name, TRANSLATED, reason, reparsed=reparsed)
 
+    # The project map does not certify the bytes of transitive SIMPL+ source libraries.
+    if source_libraries:
+        return refuse(SOURCE_LIBRARIES)
     if outputs is None:
         return refuse(NOT_REQUESTED)
     if name.casefold().endswith(SOURCE_SUFFIXES) and name.casefold() != source.name.casefold():

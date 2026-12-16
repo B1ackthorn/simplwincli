@@ -4,14 +4,14 @@ from collections import defaultdict, deque
 from hashlib import sha256
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from simplwin_fsio import windows_cannot_store
 from smw_parser.bounded_io import read_bounded
 from smw_parser.module_inline import decode_shifted_module_body, plaintext_region
 from smw_parser.parse_smw import RawDocument
 
-from .adopt import MAX_FILES, ProjectAdoptError, _regular_file
+from .adopt import MAX_FILE_BYTES, MAX_FILES, ProjectAdoptError, _regular_file
 from .input_references import discover_references
 from .native_intake import MODULE_AMBIGUOUS, MODULE_LOCATION, MODULE_MISSING, NativeIntakeError
 
@@ -19,7 +19,7 @@ from .native_intake import MODULE_AMBIGUOUS, MODULE_LOCATION, MODULE_MISSING, Na
 class UserModuleSearch:
     def __init__(self, program: Path, macros: Path | None, splus: Path | None, library_files: set[str], *, imported=None):
         self.program = program
-        self.roots = {".umc": macros, ".usp": splus, ".ush": splus, ".usl": splus}
+        self.roots = {".umc": macros, ".usp": splus, ".ush": splus, ".usl": splus, ".clz": splus}
         self.indexes: dict[Path, dict[str, list[Path]]] = {}
         self.origins: dict[Path, str] = {}
         self.library_files = library_files
@@ -52,8 +52,8 @@ class UserModuleSearch:
         if file.name != name or windows_cannot_store(name):
             raise NativeIntakeError(MODULE_LOCATION, f"qualified module reference requires its original location: {name}")
         suffix = file.suffix.casefold()
-        if suffix == ".usl":
-            return self._library(name)
+        if suffix in {".usl", ".clz"}:
+            return self._library(name, suffix)
         root = self.roots[suffix]
         for directory in (self.program, self.imported.get(suffix), root):
             if directory is None:
@@ -78,20 +78,23 @@ class UserModuleSearch:
             return []
         raise NativeIntakeError(MODULE_MISSING, f"referenced module is missing from the program and configured user directory: {name}")
 
-    def _library(self, name: str) -> list[Path]:
+    def _library(self, name: str, suffix: str) -> list[Path]:
         """Resolve a declared user library only when the available copies agree."""
         found = {}
-        for directory, place in ((self.program, "the program folder"), (self.imported.get(".usl"), "the imported project"),
-                                 (self.roots[".usl"], "the configured SIMPL+ user directory")):
+        kind = "SIMPL#" if suffix == ".clz" else "SIMPL+"
+        for directory, place in ((self.program, "the program folder"), (self.imported.get(suffix), "the imported project"),
+                                 (self.roots[suffix], "the configured SIMPL+ user directory")):
             if directory is not None and (path := self._lookup(directory, name)) is not None:
                 found.setdefault(path, place)
         if not found:
-            if name.casefold() in self.library_files:
+            # A missing managed dependency remains inspectable before a build or archive requires it.
+            if suffix == ".clz" or name.casefold() in self.library_files:
                 return []
             raise NativeIntakeError(MODULE_MISSING, f"Missing SIMPL+ library {name}. Restore it beside the program "
                                     "or in the configured SIMPL+ user directory.")
-        if len({read_bounded(path, maximum=16 * 1024 * 1024) for path in found}) > 1:
-            raise NativeIntakeError(MODULE_AMBIGUOUS, f"SIMPL+ user library {name} differs between "
+        limit = MAX_FILE_BYTES if suffix == ".clz" else 16 * 1024 * 1024
+        if len(found) > 1 and len({sha256(read_bounded(path, maximum=limit)).digest() for path in found}) > 1:
+            raise NativeIntakeError(MODULE_AMBIGUOUS, f"{kind} user library {name} differs between "
                                     + " and ".join(found.values()) + ". Keep only the copy used to compile the module.")
         path = next(iter(found))
         if path.parent != self.program:
@@ -102,6 +105,7 @@ class UserModuleSearch:
 def select_modules(
     source: Path, files: Sequence[Path], *, observed: dict[Path, str] | None = None,
     search: UserModuleSearch | None = None, stock_names: set[str] | None = None,
+    series: int | Callable[[bytes], int | None] | None = None,
 ) -> tuple[list[Path], dict[str, Any]]:
     """Keep the folder when any dependency cannot be inspected conclusively."""
     available = {path.name.casefold(): path for path in files}
@@ -110,6 +114,23 @@ def select_modules(
     inspected: set[Path] = set()
     reason: str | None = None
     total_bytes = 0
+    program = b""
+    library_bytes: dict[Path, bytes] = {}
+
+    def lookup(name: str) -> bytes | None:
+        if search:
+            paths = search.resolve(name)
+            path = paths[0] if paths else None
+        else:
+            path = available.get(name.casefold())
+        if path is None:
+            return None
+        if path not in library_bytes:
+            data = read_bounded(path, maximum=16 * 1024 * 1024)
+            if sum(map(len, library_bytes.values())) + len(data) > 64 * 1024 * 1024:
+                raise ProjectAdoptError("source library closure exceeds the bounded inspection limit")
+            library_bytes[path] = data
+        return library_bytes[path]
 
     def include(name: str, *, definition: bool = True) -> None:
         nonlocal reason
@@ -119,7 +140,7 @@ def select_modules(
             stock_names.add(name.casefold())
             return
         suffix = PureWindowsPath(name).suffix.casefold()
-        if search and suffix in search.roots:
+        if search and suffix in search.roots and (definition or suffix != ".clz"):
             if definition:
                 for path in search.resolve(name):
                     select(path)
@@ -158,7 +179,9 @@ def select_modules(
             continue
         inspected.add(path)
         try:
-            raw = read_bounded(path, maximum=16 * 1024 * 1024)
+            raw = library_bytes[path] if path in library_bytes else read_bounded(path, maximum=16 * 1024 * 1024)
+            if path == source:
+                program = raw
             if observed is not None:
                 observed[path] = sha256(raw).hexdigest()
             total_bytes += len(raw)
@@ -170,16 +193,19 @@ def select_modules(
             suffix = path.suffix.casefold()
             decoded = raw if suffix == ".smw" else decode_shifted_module_body(raw)
             if suffix in {".usp", ".usl"}:
-                from simpl_compiler.splus_translate import requested_libraries
-                from .ide_archive import user_libraries
+                from .ide_archive import direct_libraries
 
                 text = decoded.decode("latin-1").upper()
                 if "SIMPLPLUS_LIBRARY" in text:
                     reason = "a SIMPL+ library include requires the complete local folder"
                     continue
-                for library in requested_libraries(raw):
+                if callable(series) and "#IF_" in text and "_LIBRARY" in text:
+                    series = series(program)
+                target = None if callable(series) else series
+                sources, managed = direct_libraries(raw, lookup, series=target, stock=False if search else None)
+                for library in managed:
                     include(library + ".clz")
-                for library in user_libraries(raw):
+                for library in sources:
                     include(library)
                 continue
             document = RawDocument.parse_bytes(decoded if suffix == ".smw" else plaintext_region(decoded))

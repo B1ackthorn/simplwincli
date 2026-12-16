@@ -59,6 +59,47 @@ def _request(**over):
     return ClzRequest(**base)
 
 
+@pytest.mark.parametrize("series", [0, 2, 5, 3.0, True, "3"])
+def test_invalid_series_is_refused_before_opening_files(tmp_path, series):
+    request = _file_request(tmp_path, input_root=tmp_path / "missing", series=series)
+    with pytest.raises(ClzError, match="series must be 3 or 4"):
+        package_clz_files(request)
+    assert not Path(request.output).exists()
+
+
+def test_target_is_bound_to_the_request_without_changing_the_archive(tmp_path):
+    plain = package_clz_files(_file_request(tmp_path))
+    targeted = package_clz_files(_file_request(tmp_path, output=tmp_path / "other.clz", series=4))
+    assert "series" not in plain
+    assert targeted["series"] == 4
+    assert plain["package_sha256"] == targeted["package_sha256"]
+    assert plain["request_sha256"] != targeted["request_sha256"]
+
+
+@pytest.mark.parametrize("role", ["dependencies", "resources"])
+def test_series_three_checks_each_managed_member_before_packaging(tmp_path, monkeypatch, role):
+    from simpl_compiler import splus_managed
+
+    members = {"dependencies": {}, "resources": {}}
+    members[role] = {"Helper.dll": "Helper.dll"}
+    request = _file_request(tmp_path, series=3, **members)
+    main = managed_assembly("DemoLib", (), compact=True)
+    helper = managed_assembly("Helper", (), compact=True)
+    (Path(request.input_root) / "DemoLib.dll").write_bytes(main)
+    (Path(request.input_root) / "Helper.dll").write_bytes(helper)
+    monkeypatch.setattr(splus_managed, "has_authenticode_certificate", lambda data: data == main)
+    with pytest.raises(ClzError) as error:
+        package_clz_files(request)
+    assert error.value.code == "CLZ-LIBRARY-SIGNATURE"
+    assert "Helper.dll" in str(error.value)
+    assert not Path(request.output).exists()
+
+    monkeypatch.setattr(splus_managed, "has_authenticode_certificate", lambda data: True)
+    assert package_clz_files(request)["series"] == 3
+    with zipfile.ZipFile(request.output) as archive:
+        assert archive.read("DemoLib.dll") == main and archive.read("Helper.dll") == helper
+
+
 def test_the_archive_carries_the_members_the_format_requires():
     with zipfile.ZipFile(BytesIO(build_clz(_request()))) as archive:
         assert set(archive.namelist()) == {
@@ -718,10 +759,12 @@ def test_package_contract_schemas_validate_success_and_refusal(tmp_path: Path) -
     for schema in schemas.values():
         Draft202012Validator.check_schema(schema)
 
-    result = package_clz_files(_file_request(tmp_path))
+    result = package_clz_files(_file_request(tmp_path, series=4))
     Draft202012Validator(schemas["clz-package-result-v1.schema.json"]).validate(result)
     error = ClzError("collision", code=REFUSAL_COLLISION).to_dict()
     Draft202012Validator(schemas["clz-package-error-v1.schema.json"]).validate(error)
+    for code in ("CLZ-FRAMEWORK-MISMATCH", "CLZ-LIBRARY-SIGNATURE"):
+        Draft202012Validator(schemas["clz-package-error-v1.schema.json"]).validate({**error, "refusal_code": code})
 
 
 @pytest.mark.skipif(not VENDOR.is_file(), reason="Supply BiampTesiraLib3.clz (docs/FIRST-RUN.md#optional-test-inputs)")
@@ -740,3 +783,13 @@ def test_a_vendor_manifest_ser_decodes_with_the_same_reader():
         document = read_manifest_ser(archive.read("manifest.ser"))
     assert document["Name"] == "BiampTesiraLib3.clz"
     assert document["MainAssembly"]["Hash"]
+
+
+@pytest.mark.skipif(not VENDOR.is_file(), reason="Supply BiampTesiraLib3.clz (docs/FIRST-RUN.md#optional-test-inputs)")
+def test_embedded_signatures_in_the_reference_library():
+    from simpl_compiler.splus_managed import series3_library_problem
+
+    with zipfile.ZipFile(VENDOR) as archive:
+        assemblies = {name: archive.read(name) for name in archive.namelist() if name.lower().endswith(".dll")}
+    assert len(assemblies) > 1
+    assert series3_library_problem(assemblies) is None

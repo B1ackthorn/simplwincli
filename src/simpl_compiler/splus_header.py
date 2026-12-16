@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 import re
 import zipfile
 
+from . import splus_source
 from .splus import SPLUS_COMPILER_STAMP, SPlusSignatureError, compiled_stem
 from .splus_translate import SPlusTranslateError, active_source
 
@@ -30,6 +31,7 @@ _EXCLUSIONS_34 = (
 )
 _EXCLUSIONS_234 = "1,19,20,21,88,89,167,168,179,213,214,215,216,217,225,226,248,249,266,267,310,718,756,854,"
 TARGETS = {
+    frozenset({3}): (_EXCLUSIONS_34 + "6089,6101,6114,6136,6343,6356,6357,6423,8939,8943,17537,17561,17569,17579,", "5,7", "6"),
     frozenset({4}): (_EXCLUSIONS_4, "5,6", "7"),
     frozenset({3, 4}): (_EXCLUSIONS_34, "5", "6,7"),
     frozenset({2, 3, 4}): (_EXCLUSIONS_234, "", "5,6,7"),
@@ -158,6 +160,9 @@ _PLAIN_DIRECTIVES = frozenset(
         "define_constant",
         "if_defined",
         "if_not_defined",
+        "if_series2",
+        "if_series3",
+        "if_series4",
         "endif",
         "else",
     }
@@ -603,9 +608,9 @@ def _used_words(code: list[_Token]) -> set[str]:
     return words
 
 
-def _revisions(words: set[str]) -> tuple[str, str]:
+def _revisions(words: set[str], *, minimum_simpl: str = "") -> tuple[str, str]:
     system = ""
-    simpl = ""
+    simpl = minimum_simpl
     open_simpl = ""
     for word in words:
         revisions = REVISIONS.get(word)
@@ -873,28 +878,54 @@ def library_words(container: bytes, library: str) -> frozenset[str]:
 
 
 def build_header(source: str, source_name: str | Path, *, targets=DEFAULT_TARGET,
-                 libraries: dict[str, frozenset[str]] | None = None) -> bytes:
+                 libraries: dict[str, frozenset[str]] | None = None,
+                 source_libraries: dict[str, bytes] | None = None, containers: dict[str, bytes] | None = None) -> bytes:
     target = TARGETS.get(frozenset(targets))
     if target is None:
         raise _refuse(f"target series {sorted(targets)} is not supported")
-    if re.search(r"^[ \t]*#IF_SERIES[234]\b", source, re.I | re.M):
-        raise _refuse("series conditionals are not supported")
     try:
-        text = active_source(source.replace("\r\n", "\n").replace("\r", "\n"), series=max(targets))
+        normalized = source.replace("\r\n", "\n").replace("\r", "\n")
+        sources = splus_source.resolve(normalized, source_libraries, series=max(targets))
+        if len(targets) != 1 and re.search(r"^[ \t]*#IF_SERIES[234]\b", source, re.I | re.M):
+            raise _refuse("series conditionals need a single target")
+        text = sources.module.text if sources else active_source(normalized, series=max(targets))
     except SPlusTranslateError as exc:
         raise _refuse(str(exc)) from exc
     module, code = _read_source(text)
-    constants = _constants(text)
+    constants = _constants(sources.module.declarations if sources else text)
     _declarations(module, code, constants)
     words = _used_words(code) | module.words
+    help_text = _help_text(source, module.help) if module.help else ""
+    minimum_simpl = ""
+    if sources:
+        for unit in sources.libraries:
+            support, body = _read_source(unit.text.replace("\r\n", "\n"))
+            library_words_used = _used_words(body) | support.words
+            if library_words_used.intersection({"long_integer", "long_integer_function", "signed_long_integer", "signed_long_integer_function"}):
+                minimum_simpl = "2.02.00"
+            words |= library_words_used
+            if support.symbol_name is not None:
+                module.symbol_name = support.symbol_name
+            if support.help:
+                if help_text:
+                    raise _refuse("help is declared in both a module and a SIMPL+ source library")
+                help_text = _help_text(unit.text, support.help)
+            for library in support.libraries:
+                if library not in module.libraries:
+                    module.libraries.append(library)
     for _names, tokens in module.properties:
         words |= _used_words(tokens)
     for library in module.libraries:
         carried = (libraries or {}).get(library.casefold())
+        if carried is None and containers is not None:
+            container = containers.get(f"{library}.clz".casefold())
+            if container is None:
+                raise _refuse(f"SIMPL# library {library}.clz is not in the archive")
+            carried = library_words(container, library)
         if carried is None:
             raise _refuse(f"SIMPL# library {library} is not supplied")
         words |= carried
-    system, simpl = _revisions(words)
+    system, simpl = _revisions(words, minimum_simpl=minimum_simpl)
     if _EVENTS in words and system < "4.000":
         raise _refuse("a SIMPL# library declares events and the module's control-system revision depends on them")
 
@@ -909,7 +940,7 @@ def build_header(source: str, source_name: str | Path, *, targets=DEFAULT_TARGET
         for name in names:
             found.setdefault(name.casefold(), {}).update(_properties(declared[name.casefold()], tokens))
 
-    comment = _comment_lines(_help_text(source, module.help)) if module.help else []
+    comment = _comment_lines(help_text) if help_text else []
     if module.include_paths and (comment or len(module.include_paths) > 1):
         raise _refuse("#INCLUDEPATH beside help text or another #INCLUDEPATH is not supported")
     name = Path(source_name).stem
@@ -989,6 +1020,7 @@ def build_header(source: str, source_name: str | Path, *, targets=DEFAULT_TARGET
         "SymJam=NonExclusive",
         f"FileName={name}.ush",
         f"SIMPLPlusModuleEncoding={module.encoding or 0}",
+        *(f"Usl{index}={library}" for index, library in enumerate(sources.order if sources else (), start=1)),
         *(f"clz{index}={library}" for index, library in enumerate(module.libraries, start=1)),
     ]
 
@@ -1021,18 +1053,12 @@ def build_header(source: str, source_name: str | Path, *, targets=DEFAULT_TARGET
         raise _refuse("header text must be ASCII") from exc
 
 
-def archive_header(source: bytes, source_name: str, *, series: int | None, containers: dict[str, bytes]) -> bytes:
+def archive_header(source: bytes, source_name: str, *, series: int | None, containers: dict[str, bytes],
+                   source_libraries: dict[str, bytes] | None = None) -> bytes:
     from .splus_translate import decode_module_source
 
     if series not in (3, 4):
         raise _refuse("the program's SIMPL+ target series is not known")
-    if series != 4:
-        raise _refuse(f"{series}-Series SIMPL+ headers are not supported")
     text = decode_module_source(source)
-    words = {}
-    for library in dict.fromkeys(re.findall(r'^[ \t]*#USER_SIMPLSHARP_LIBRARY[ \t]+"([^"\r\n]+)"', text, re.I | re.M)):
-        container = {name.casefold(): data for name, data in containers.items()}.get(f"{library}.clz".casefold())
-        if container is None:
-            raise _refuse(f"SIMPL# library {library}.clz is not in the archive")
-        words[library.casefold()] = library_words(container, library)
-    return build_header(text, source_name, targets={series}, libraries=words)
+    return build_header(text, source_name, targets={series}, source_libraries=source_libraries,
+                        containers={name.casefold(): data for name, data in containers.items()})

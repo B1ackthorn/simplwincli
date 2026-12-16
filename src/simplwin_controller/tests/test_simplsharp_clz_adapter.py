@@ -46,6 +46,16 @@ def test_simplsharp_clz_adapter_preserves_typed_result(tmp_path: Path) -> None:
     assert Path(str(result.data["output"])).is_file()
 
 
+def test_series_check_follows_the_controller_request(tmp_path):
+    controller = SimplWinController(ControllerConfig(repo_root=ROOT))
+    payload = _payload(tmp_path)
+    result = controller.execute("module.package.simplsharp.clz", {**payload, "series": 3})
+    assert result.result_kind == "CLZ-FRAMEWORK-MISMATCH"
+    assert not Path(payload["output"]).exists()
+    result = controller.execute("module.package.simplsharp.clz", {**payload, "series": 4})
+    assert result.success and result.data["series"] == 4
+
+
 def test_simplsharp_clz_adapter_preserves_typed_refusal(tmp_path: Path) -> None:
     controller = SimplWinController(ControllerConfig(repo_root=ROOT))
     payload = _payload(tmp_path)

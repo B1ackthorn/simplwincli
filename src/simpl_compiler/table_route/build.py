@@ -207,6 +207,11 @@ def build(
     measured_links = {}
     # The image places each module's stored data after the claims before it, so every claim is settled first.
     if splus is not None and any(instance.compiled for instance in flat.instances):
+        if finder.series not in (3, 4):
+            raise TableRouteRefused([admission.refusal(
+                "splus-target-unknown", ["rack"],
+                "The locked device table must identify a 3-Series or 4-Series control system to build SIMPL+.",
+            )])
         outputs = (
             splus_reuse.ProjectOutputs(splus.project_work, splus.include_stamp, splus.program_directory, splus.source_directories, splus.source_copies, splus.stock)
             if splus.project_work is not None else None

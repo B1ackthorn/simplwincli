@@ -87,6 +87,7 @@ def managed_assembly(
     version: tuple[int, int, int, int] = (1, 0, 0, 0),
     resources: Sequence[tuple[str, bytes]] = (),
     overlap_resources: bool = False,
+    compact: bool = False,
 ) -> bytes:
     strings = _Heap()
     blobs = _Heap(blobs=True)
@@ -119,6 +120,8 @@ def managed_assembly(
             if target.assembly is not None
         }
     )
+    if compact and "mscorlib" not in assembly_ref_names:
+        assembly_ref_names.append("mscorlib")
     assembly_ref_rids = {
         name: index for index, name in enumerate(assembly_ref_names, start=1)
     }
@@ -247,15 +250,13 @@ def managed_assembly(
 
     assembly_refs = bytearray()
     for name in assembly_ref_names:
+        compact_core = compact and name == "mscorlib"
         assembly_refs.extend(
             struct.pack(
                 "<HHHHIHHHH",
-                1,
+                *((3, 5, 0, 0) if compact_core else (1, 0, 0, 0)),
                 0,
-                0,
-                0,
-                0,
-                0,
+                blobs.add(bytes.fromhex("969db8053d3322ac")) if compact_core else 0,
                 strings.add(name),
                 0,
                 0,

@@ -1110,9 +1110,20 @@ def test_a_function_takes_a_file_information_variable_as_the_variable_itself() -
         _translate(FILE_GLOBALS.replace("Look(FILE_INFO info)", "Look(BYVAL FILE_INFO info)"))
 
 
-def test_a_file_information_variable_outside_a_function_is_refused_under_a_nonvolatile_default() -> None:
-    with pytest.raises(SPlusTranslateError, match="FILE_INFO outside a function under #DEFAULT_NONVOLATILE"):
-        _translate("#DEFAULT_NONVOLATILE\nDIGITAL_INPUT go;\nFILE_INFO found;\nPUSH go { }\n")
+@pytest.mark.parametrize("qualifier", ["", "VOLATILE ", "NONVOLATILE "])
+def test_file_information_stays_on_the_module_between_stored_fields(qualifier: str) -> None:
+    cs = _translate(f"""#DEFAULT_NONVOLATILE
+DIGITAL_INPUT go;
+INTEGER first;
+{qualifier}FILE_INFO found, entries[2];
+INTEGER last;
+PUSH go {{ first=last; }}
+""")
+    assert _has(cs, "FOUND = new FILE_INFO(); FOUND.PopulateDefaults();")
+    assert _has(cs, "ENTRIES = new FILE_INFO[3];")
+    assert _has(cs, "ENTRIES[i].PopulateDefaults();")
+    assert _has(cs, "_SplusNVRAM.FIRST = (ushort)(_SplusNVRAM.LAST);")
+    assert "FILE_INFO" not in cs.split("class SplusNVRAM")[1]
 
 
 STORED = """\
@@ -1434,7 +1445,9 @@ def test_a_gather_handler_assigns_managed_string_values_to_its_variables():
         ("BUFFER_INPUT rx$[200];", "BUFFER_INPUT rx$[2][200];", "takes a BUFFER_INPUT"),
         ('GatherAsync("\\x0A", rx$, OnDone);', 'GatherAsync("\\x0A", rx$, Missing);', "names no GATHEREVENTHANDLER"),
         ('GatherAsync("\\x0A", rx$, OnDone);', "GatherAsync(limit, rx$, OnDone);", "string literal or a STRING variable"),
-        ("RemoveGatherAsync(done.input);", "RemoveGatherAsync(done.input); RETURN;", "RETURN in a GATHEREVENTHANDLER"),
+        ("RemoveGatherAsync(done.input);", "RemoveGatherAsync(done.input); RETURN;", "RETURN in a GATHEREVENTHANDLER.*CS0126"),
+        ("RemoveGatherAsync(done.input);", "IF (1) RETURN;", "CS0126"),
+        ("RemoveGatherAsync(done.input);", "RETURN (1);", "error 1002"),
         ("RemoveGatherAsync(done.input);", "total = done.Count;", "GatherEventArgs has no member"),
         ("RemoveGatherAsync(done.input);", "done.Results = 3;", "unsupported assignment target"),
         ("RemoveGatherAsync(done.input);", "text$ = done.Input;", "only handed back"),

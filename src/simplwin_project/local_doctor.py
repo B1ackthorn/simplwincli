@@ -34,6 +34,7 @@ def prerequisites():
 
 def check_local(store_root, *, as_json=False):
     from simpl_compiler.dataset.snapshot import DatasetSnapshot
+    from simpl_compiler.splus_managed import CompactFrameworkError, compact_references
     from simplwin_assets import AssetStore
     from simplwin_assets.store import AssetStoreError
     from smw_parser.bounded_io import read_verified
@@ -48,6 +49,14 @@ def check_local(store_root, *, as_json=False):
         report.update(prerequisites())
     except ValueError as exc:
         problems.append(str(exc))
+    try:
+        compact_references()
+    except CompactFrameworkError as exc:
+        compact_ready = False
+        report["netcf35_references"] = str(exc)
+    else:
+        compact_ready = True
+        report["netcf35_references"] = "ready for 3-Series SIMPL+ compilation"
     try:
         selected = selected_installation(store_root)
         store = AssetStore(store_root, read_only=True)
@@ -93,6 +102,8 @@ def check_local(store_root, *, as_json=False):
                 print(f"{key}: {value}")
         for problem in problems:
             print(f"FAIL  {problem}", file=sys.stderr)
-        if not problems:
+        if not problems and compact_ready:
             print("Ready for local adoption and native build.")
+        elif not problems:
+            print("Ready for local adoption and builds that do not compile SIMPL+ for 3-Series.")
     return 1 if problems else 0

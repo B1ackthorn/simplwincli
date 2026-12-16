@@ -509,6 +509,22 @@ def resolve_ir_drivers(
     return [(name, origins[name.casefold()], blob) for name, blob in resolved.assets]
 
 
+def program_series(program: bytes, root: str | Path, tables: tuple[str, str], *, expected: str | None = None) -> int | None:
+    """Only the device table is needed to select target-specific SIMPL+ dependencies."""
+    from simpl_compiler.data_errors import DatasetError
+    from simpl_compiler.dataset.snapshot import IODEV_ROLE, DatasetSnapshot
+    from simpl_compiler.table_route.blocks import blocks_from_bytes
+    from simpl_compiler.table_route.firmware import header_splus_series
+    from simpl_compiler.table_route.io_library import parse_io_library
+
+    try:
+        snapshot = DatasetSnapshot.open(root, *tables, expected_snapshot_sha256=expected)
+        header = next((block for block in blocks_from_bytes(program) if block.get("ObjTp") == "Hd"), None)
+        return header_splus_series(header, parse_io_library(snapshot.read_bytes(IODEV_ROLE)))
+    except (DatasetError, ValueError, OSError):
+        return None
+
+
 def resolve_panel_definitions(source: bytes, program_dir: Path) -> list[Path]:
     """Prefer the IDE's working copy, then its decoded source beside the program."""
 

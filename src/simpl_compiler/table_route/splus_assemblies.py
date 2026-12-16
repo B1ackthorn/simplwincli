@@ -10,11 +10,15 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 from hashlib import sha256
 
-from simpl_compiler import splus_thread_pool
+from simpl_compiler import splus_source, splus_thread_pool
 from simpl_compiler.splus_library import LibraryClosure, SPlusLibraryError, closure_from_assemblies, is_managed_assembly
-from simpl_compiler.splus_managed import ManagedCompileError, ReferenceSelectionError, ReferenceStage, compile_assembly
+from simpl_compiler.splus_managed import (
+    FRAMEWORK_FILES, FRAMEWORK_MISMATCH, LIBRARY_SIGNATURE, CompactFrameworkError, ManagedCompileError,
+    ReferenceSelectionError, ReferenceStage, compact_problem, compact_references, compile_assembly, series3_library_problem,
+)
 from simpl_compiler.splus_translate import (LANGUAGE_SYMBOLS, CompileSession, SPlusTranslateError, carries_socket_setup, decode_module_source,
                                             first_unlabelled_wait, is_crestron_module, tokenize, translate_module_bytes)
+from smw_parser.module_inline import ModuleDecodeLimitError
 
 from . import admission, classes, firmware
 from .image import ImageBuildError
@@ -38,6 +42,7 @@ LIBRARY_UNREADABLE = splus_layout.CONTAINER_UNREADABLE
 LIBRARY_UNPROVEN = splus_layout.CONTAINER_UNPROVEN
 HOST_FILE_MISSING = splus_layout.HOST_FILE_MISSING
 LIBRARY_CONFLICT = "simplsharp-library-member-conflict"
+SOURCE_LIBRARY_CONFLICT = "splus-library-member-conflict"
 LIBRARY_TYPE = "simplsharp-library-type-unresolved"
 SOURCE_UNREADABLE = "splus-source-unreadable"
 STORAGE_UNSUPPORTED = "splus-storage-unsupported"
@@ -120,9 +125,8 @@ def _program_library(
     return resolved if tuple(bindings) == tuple(imports) else _ProgramImports(resolved, imports)
 
 
-def _link(decision: splus_reuse.Decision, assembly: str, references: Mapping[str, bytes], steps=None) -> bytes:
+def _link(decision: splus_reuse.Decision, assembly: str, references: Mapping[str, bytes], compiler) -> bytes:
     name = assembly[:-len(ASSEMBLY_SUFFIX)]
-    compiler = steps.compile if steps is not None else compile_assembly
     if not decision.reference_checks:
         return compiler(decision.link_source, name, references)
     alternatives = []
@@ -202,6 +206,8 @@ def _missing_references(error: ManagedCompileError) -> set[str]:
 
 def _compile_error(name: str, error: ManagedCompileError, runtime: Sequence[RuntimeFile],
                    references: Mapping[str, bytes]) -> admission.Refusal:
+    if isinstance(error, CompactFrameworkError):
+        return _module_error(FRAMEWORK_MISMATCH, name, str(error))
     finding = _module_error(COMPILE_REFUSED, name, error)
     needed = _missing_references(error)
     if not needed:
@@ -269,6 +275,14 @@ def compiled_modules(flat: Flattened) -> list[str]:
     return list(seen)
 
 
+def _source_libraries(finder: ModuleFinder, data: bytes) -> splus_source.Sources | None:
+    try:
+        text = decode_module_source(data)
+    except ModuleDecodeLimitError as exc:
+        raise SPlusTranslateError(str(exc)) from exc
+    return splus_source.resolve(text, getattr(finder, "source_library", None), series=finder.series)
+
+
 def _instances(flat: Flattened, name: str) -> list[Instance]:
     return [item for item in flat.instances if item.compiled and (item.block.get("Nm", "") or "") == name]
 
@@ -294,9 +308,21 @@ def _reuse_evidence(
 
 
 class _CompileReferences:
-    def __init__(self, runtime: Sequence[RuntimeFile], load_hosts: HostLoader | None):
+    def __init__(self, runtime: Sequence[RuntimeFile], load_hosts: HostLoader | None, series=None, steps=None):
         self.runtime = runtime
         self.load_hosts = load_hosts
+        self.series = series
+        self.steps = steps
+
+    @cached_property
+    def compact(self):
+        return compact_references()
+
+    def compile(self, source, name, references, **options):
+        if self.series == 3:
+            options["compact_framework"] = self.compact
+        compiler = self.steps.compile if self.steps is not None else compile_assembly
+        return compiler(source, name, references, **options)
 
     @cached_property
     def hosts(self):
@@ -346,7 +372,7 @@ def settle_storage(
     """Measure the exact output assembly when the source rule cannot determine stored memory."""
 
     refusals: list[admission.Refusal] = []
-    compile_inputs = _CompileReferences(runtime, load_hosts)
+    compile_inputs = _CompileReferences(runtime, load_hosts, finder.series, steps)
     for name in compiled_modules(flat):
         instances = _instances(flat, name)
         first = instances[0]
@@ -365,6 +391,10 @@ def settle_storage(
             continue
         try:
             source_bytes = source.read_bytes()
+            sources = _source_libraries(finder, source_bytes)
+        except SPlusTranslateError as error:
+            refusals.append(_module_error(TRANSLATION_REFUSED, name, error))
+            continue
         except OSError:
             refusals.append(admission.refusal(SOURCE_UNREADABLE, [subject]))
             continue
@@ -388,11 +418,12 @@ def settle_storage(
             libraries=members,
             load_hosts=load_hosts,
             containers={key.casefold(): containers[key.casefold()] for key in first.libraries},
+            source_libraries=sources is not None,
         )
         if decision.link_source is not None:
             references, _ = compile_inputs.select(references)
             try:
-                current = _link(decision, assembly, references, steps)
+                current = _link(decision, assembly, references, compile_inputs.compile)
             except ReferenceSelectionError:
                 refusals.append(admission.refusal(OUTPUT_MISSING, [subject], splus_reuse.LINK_REFERENCE_UNPROVEN))
                 continue
@@ -487,8 +518,12 @@ def build_inputs(
     shipped_assemblies = {name: references[name] for name in shipped_names if name in references}
     owned: dict[str, bytes] = {}
     modules: dict[str, bytes] = {}
+    source_assemblies: dict[str, bytes] = {}
+    source_owners: dict[str, tuple[str, str]] = {}
+    source_links: dict[str, tuple[str, ...]] = {}
     decisions: list[splus_reuse.Decision] = []
-    compile_inputs = _CompileReferences(runtime, load_hosts)
+    names = compiled_modules(flat)
+    compile_inputs = _CompileReferences(runtime, load_hosts, finder.series if names else None, steps)
     libraries: dict[str, splusfiles.Library] = {}
     laid_out: dict[str, splus_layout.ContainerLayout | splus_layout.ContainerError] = {}
     if not runtime:
@@ -512,6 +547,15 @@ def build_inputs(
                 if absent:
                     raise splus_layout.ContainerError(HOST_FILE_MISSING, f"{len(absent)} host file(s) not in the runtime role",
                                                       missing=tuple(absent))
+                if finder.series == 3:
+                    supplied = {**found.own, **{name: by_name[folded[name.casefold()]] for name in found.host}}
+                    managed = {
+                        member: data for member, data in supplied.items()
+                        if member == found.main or (member.casefold().endswith(ASSEMBLY_SUFFIX) and is_managed_assembly(data))
+                    }
+                    if problem := series3_library_problem(managed):
+                        member, code, detail = problem
+                        raise splus_layout.ContainerError(code, detail, missing=(key, member))
                 merged = {}
                 for member, data in found.own.items():
                     kept = owned.get(member, data)
@@ -534,6 +578,25 @@ def build_inputs(
     session = CompileSession()
     assembly_order: dict[str, int] = {}
     wait_counter_known = True
+    module_names = {classes.compiled_module_library(name).casefold() for name in names}
+
+    def compile_libraries(sources, translated, assembly, inputs):
+        reserved = FRAMEWORK_FILES | module_names | {key.casefold() for key in (*inputs, *owned, *by_name)}
+        for source_name, csharp in translated.source_libraries.items():
+            member = classes.compiled_module_library(source_name)
+            key = member.casefold()
+            identity = (source_name, csharp)
+            if key in reserved or source_owners.get(key, identity) != identity:
+                raise SPlusTranslateError(f"SIMPL+ library assembly {member!r} collides with another build input")
+            if key not in source_owners:
+                data = compile_inputs.compile(csharp, member[:-4], inputs)
+                # A static helper can reference just the supplied runtime, without a direct core reference.
+                if finder.series == 3 and (problem := compact_problem(data, require_core=False)):
+                    raise CompactFrameworkError(problem)
+                source_owners[key] = identity
+                source_assemblies[member] = data
+            inputs[member] = source_assemblies[member]
+        source_links[assembly] = tuple(classes.compiled_module_library(item) for item in sources.order)
 
     def prepare(name: str, executor: ThreadPoolExecutor | None) -> _ModuleResult | Future[_ModuleResult] | None:
         nonlocal wait_counter_known
@@ -559,7 +622,12 @@ def build_inputs(
                 close_libraries = steps.closure if steps is not None else closure_from_assemblies
                 closure = _program_library(keys, layouts, assembly_order, close_libraries)
         except splus_layout.ContainerError as error:
-            return admission.refusal(error.code, [subject], error.detail, details=(name, *error.missing))
+            finding = admission.refusal(error.code, [subject], error.detail, details=(name, *error.missing))
+            if error.code in (FRAMEWORK_MISMATCH, LIBRARY_SIGNATURE):
+                key, member = error.missing
+                if all(re.fullmatch(r"[\w(][\w .()+-]{0,239}", part) for part in (key, member)):
+                    return replace(finding, incompatible_library=(key + ".clz", member))
+            return finding
         except SPlusLibraryError as error:
             return _module_error(LIBRARY_UNREADABLE, name, error)
         for key, layout in zip(keys, layouts):
@@ -574,6 +642,9 @@ def build_inputs(
             library_members.update({member: data for member, data in splus_layout.own_assemblies(layout).items() if is_managed_assembly(data)})
         try:
             source_bytes = source.read_bytes()
+            sources = _source_libraries(finder, source_bytes)
+        except SPlusTranslateError as error:
+            return _module_error(TRANSLATION_REFUSED, name, error)
         except OSError:
             return admission.refusal(SOURCE_MISSING, [subject])
         current, decision = splus_reuse.decide(
@@ -587,6 +658,7 @@ def build_inputs(
             libraries=library_members,
             load_hosts=load_hosts,
             containers={key.casefold(): containers[key.casefold()] for key in keys},
+            source_libraries=sources is not None,
         )
         if decision.reparsed:
             session.generate()
@@ -608,7 +680,7 @@ def build_inputs(
                 linked = measured.assembly
             else:
                 try:
-                    linked = _link(decision, assembly, link_references, steps)
+                    linked = _link(decision, assembly, link_references, compile_inputs.compile)
                 except ReferenceSelectionError:
                     linked = None
                     retained_session = True
@@ -629,11 +701,13 @@ def build_inputs(
         stem = name.rsplit(".", 1)[0] if "." in name else name
         first_wait = session.unlabelled_waits
         try:
-            translate = steps.translate if steps is not None else translate_module_bytes
-            translated = translate(
-                source_bytes, stem=stem, simplsharp=closure, session=module_session, crestron_module=is_crestron_module(name),
-                series=(finder.series,) if finder.series is not None else None,
-            )
+            options = dict(stem=stem, simplsharp=closure, session=module_session, crestron_module=is_crestron_module(name),
+                           series=(finder.series,) if finder.series is not None else None)
+            if sources is not None:
+                translated = sources.translate(**options)
+            else:
+                translate = steps.translate if steps is not None else translate_module_bytes
+                translated = translate(source_bytes, **options)
         except SPlusTranslateError as error:
             return _module_error(TRANSLATION_REFUSED, name, error)
         except SPlusLibraryError as error:
@@ -644,16 +718,18 @@ def build_inputs(
             return admission.refusal(REPARSE_SESSION_UNKNOWN, [subject])
         try:
             compile_references, pool = compile_inputs.select(compile_references)
+            if sources is not None:
+                compile_libraries(sources, translated, assembly, compile_references)
+        except SPlusTranslateError as error:
+            return _module_error(SOURCE_LIBRARY_CONFLICT, name, error)
         except ManagedCompileError as error:
             return _compile_error(name, error, runtime, compile_references)
-        compiler = steps.compile if steps is not None else compile_assembly
         decision = replace(decision, thread_pool_reference=pool)
-        args = compiler, decision, translated.csharp, assembly, compile_references, runtime
+        args = compile_inputs.compile, decision, translated.csharp, assembly, compile_references, runtime
         if executor is None:
             return _compile_translated(*args)
         return executor.submit(copy_context().run, _compile_translated, *args)
 
-    names = compiled_modules(flat)
     # Injected steps track the calling thread's translation and reference evidence.
     workers = min(len(names), _compile_workers()) if steps is None else 1
     with ReferenceStage(), ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext() as executor:
@@ -668,6 +744,9 @@ def build_inputs(
                     refusals.append(result)
                 elif result is not None:
                     decision, data = result
+                    if finder.series == 3 and (problem := compact_problem(data)):
+                        refusals.append(_module_error(FRAMEWORK_MISMATCH, decision.module, problem))
+                        continue
                     modules[classes.compiled_module_library(decision.module)] = data
                     decisions.append(decision)
     if refusals:
@@ -678,6 +757,9 @@ def build_inputs(
         if isinstance(layout, splus_layout.ContainerLayout):
             members.update({name: by_name[folded[name.casefold()]] for name in layout.host})
     members.update(modules)
+    if {key.casefold() for key in members}.intersection(source_owners):
+        raise SplusRefused([admission.refusal(SOURCE_LIBRARY_CONFLICT, ["library"])])
+    members.update(source_assemblies)
     decisions, refusals = _storage_evidence(flat, modules, decisions)
     if refusals:
         raise SplusRefused(refusals)
@@ -686,4 +768,4 @@ def build_inputs(
     except ImageBuildError as error:
         code, _, detail = str(error).partition(": ")
         raise SplusRefused([admission.refusal(code, ["runtime"], detail)]) from error
-    return splusfiles.SplusInputs(members, libraries, shipped_names, minimum, tuple(decisions))
+    return splusfiles.SplusInputs(members, libraries, shipped_names, minimum, tuple(decisions), source_links)

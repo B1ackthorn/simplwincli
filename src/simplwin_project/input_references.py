@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from functools import cached_property
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 import re
@@ -24,7 +25,7 @@ MAX_DEPTH = 32
 MAX_PATH_TEXT = 2048
 _KINDS = {
     ".umc": "macro", ".cmc": "macro", ".usp": "simplplus-source",
-    ".ush": "simplplus-interface", ".clz": "managed-library",
+    ".ush": "simplplus-interface", ".usl": "simplplus-library", ".clz": "managed-library",
     ".sgd": "graphics-definition", ".sgd_": "graphics-definition",
     ".sgd2": "graphics-cache", ".ir": "ir-driver", ".pkg": "runtime-package",
     ".dll": "runtime-library",
@@ -115,8 +116,10 @@ def _asset(descriptor, *, role: str) -> dict[str, Any]:
 
 
 class _Inventory:
-    def __init__(self, context: LockedProjectContext | None, store: AssetStore | None):
+    def __init__(self, context: LockedProjectContext | None, store: AssetStore | None, program: bytes = b""):
         self.context = context
+        self.store = store
+        self.program = program
         self.catalog = CatalogResolver(store, context.lock) if context is not None else None
         self.rows: list[dict[str, Any]] = []
         self.definitions: dict[str, bytes] = {}
@@ -143,10 +146,21 @@ class _Inventory:
                 for alias, ref in context.lock.overrides.items()
             ]
 
+    @cached_property
+    def series(self) -> int | None:
+        from .native_intake import TABLES_ROLE, program_series
+
+        if self.context and self.store:
+            for item in self.context.lock.snapshots:
+                if item.role == TABLES_ROLE:
+                    return program_series(self.program, self.store.root, (item.snapshot_id, item.version), expected=item.sha256)
+        return None
+
     def select_asset(self, row: dict[str, Any]):
         name, kind = row["filename"].casefold(), row["kind"]
         expected = {
             "graphics-definition": "graphics-definition", "managed-library": "simplsharp-module",
+            "simplplus-library": "simplplus-library",
         }.get(kind)
         if kind == "graphics-definition":
             name = name.removesuffix("_")
@@ -159,14 +173,17 @@ class _Inventory:
             role_assets = {"project": self.graphics_index.get(name, [])}
         roles = sorted(role_assets, key=lambda role: ({"user": 0, "official": 1}.get(role, 2), role))
         for role, candidates in [("override", overrides), *((role, role_assets[role]) for role in roles)]:
+            if kind == "simplplus-library" and role not in {"user", "override"}:
+                continue
             matched = []
             for descriptor in candidates:
-                if expected is not None and descriptor.kind != expected:
+                legacy = kind == "simplplus-library" and role == "user" and descriptor.kind == "module-support"
+                if expected is not None and descriptor.kind != expected and not legacy:
                     if role == "override":
                         row["resolution"] = {"status": "invalid-override-kind", "bytes_verified": False}
                         return None
                     continue
-                if kind == "managed-library" and asset_module_directory_error(descriptor):
+                if kind in {"managed-library", "simplplus-library"} and asset_module_directory_error(descriptor):
                     continue
                 matched.append(descriptor)
             if not matched:
@@ -238,7 +255,7 @@ class _Inventory:
         if kind == "simplplus-interface" and row["usage"] == "compiled-interface":
             row["source_pairing_verified"] = False
             row["next_step"] = "prepare_managed_inputs"
-        if kind not in {"macro", "simplplus-source", "unclassified-module"}:
+        if kind not in {"macro", "simplplus-source", "simplplus-library", "unclassified-module"}:
             return
         if descriptor.sha256 in self.active:
             row["nested_inspection"] = "cycle-refused"
@@ -251,23 +268,8 @@ class _Inventory:
         nested = {"filename": authoritative_source_name(descriptor), "sha256": descriptor.sha256}
         self.active.append(descriptor.sha256)
         try:
-            if nested["filename"].casefold().endswith(".usp"):
-                from simpl_compiler.splus_translate import requested_libraries
-
-                synthetic = {"block_index": None, "object_type": "USP", "handle": None,
-                             "document": nested, "contains_parent_directory": False,
-                             "resolution": {"status": "no-project-lock", "bytes_verified": False}}
-                header = str(PurePosixPath(nested["filename"]).with_suffix(".ush"))
-                self.append({
-                    **synthetic, "field": "compiled-interface", "declared_path": header,
-                    "filename": header, "kind": "simplplus-interface", "usage": "compiled-interface",
-                }, nested, depth=depth + 1)
-                for name in requested_libraries(payload):
-                    declared, filename = _path(name + ".clz")
-                    self.append({
-                        **synthetic, "field": "USER_SIMPLSHARP_LIBRARY", "declared_path": declared,
-                        "filename": filename, "kind": "managed-library", "usage": "managed-library",
-                    }, nested, depth=depth + 1)
+            if nested["filename"].casefold().endswith((".usp", ".usl")):
+                self.simplplus(payload, nested, depth=depth + 1)
             else:
                 self.walk(RawDocument.parse_bytes(plaintext_region(payload)), nested, depth=depth + 1)
         except (OSError, ValueError) as exc:
@@ -277,6 +279,41 @@ class _Inventory:
             self.diagnostics.append({"reference_index": row["index"], "code": "definition-inspection-refused"})
         finally:
             self.active.pop()
+
+    def simplplus(self, payload: bytes, document: dict[str, Any], *, depth: int) -> None:
+        from simpl_compiler.splus_translate import decode_module_source
+        from .ide_archive import direct_libraries
+
+        path = PurePosixPath(document["filename"])
+        source_type = path.suffix[1:].upper()
+
+        def record(field, name, kind, usage=None):
+            declared, filename = _path(name)
+            self.append({
+                "block_index": None, "object_type": source_type, "handle": None, "field": field,
+                "declared_path": declared, "filename": filename, "kind": kind, "usage": usage or kind,
+                "contains_parent_directory": ".." in PurePosixPath(declared).parts,
+                "declaration_unambiguous": declared == filename,
+                "resolution": {"status": "no-project-lock", "bytes_verified": False},
+            }, document, depth=depth)
+
+        def lookup(name):
+            descriptor = self.select_asset({"filename": name, "kind": "simplplus-library"})
+            return self.payload(descriptor) if descriptor else None
+
+        if source_type == "USP":
+            record("compiled-interface", str(path.with_suffix(".ush")), "simplplus-interface", "compiled-interface")
+        text = decode_module_source(payload).casefold()
+        target = self.series if "#if_" in text and "_library" in text else None
+        sources, managed = direct_libraries(payload, lookup, series=target, stock=False)
+        for name in sources:
+            record("USER_LIBRARY", name, "simplplus-library")
+        for name in managed:
+            record("USER_SIMPLSHARP_LIBRARY", name + ".clz", "managed-library")
+        if "crestron_simplsharp_library" in text:
+            _, stock = direct_libraries(payload, lookup, series=target, stock=True)
+            for name in stock:
+                record("CRESTRON_SIMPLSHARP_LIBRARY", name + ".clz", "managed-library")
 
     def walk(self, document: RawDocument, identity: dict[str, Any], *, depth: int = 0) -> None:
         for row in discover_references(document):
@@ -316,7 +353,7 @@ def inspect_program_inputs(
         entrypoint = matches[0]
     elif entrypoint is not None:
         raise InputReferenceError("entrypoint selection requires a project lock")
-    inventory = _Inventory(context, store)
+    inventory = _Inventory(context, store, source)
     inventory.walk(RawDocument.parse_bytes(source), {"filename": path.name, "sha256": source_digest})
     graphics = {
         "status": "not-checked", "scope": "entrypoint only", "controls_checked": 0,

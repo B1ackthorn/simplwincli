@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import operator
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 SIZE_INTEGER = 2
 SIZE_LONG_INTEGER = 4
@@ -240,7 +240,15 @@ def claim(text: str) -> int:
             continue
         if not stored or len(words) < 2:
             continue
+        declaration = source
+        if keyword in ("UTF16", "INHERIT"):
+            kind, *rest = words[1].split(None, 1)
+            if kind.upper() != "STRING" or not rest:
+                raise StorageError("unreadable declaration", head)
+            words = [kind, rest[0]]
+            # Explicit UTF16 and inherited strings both reserve four bytes per character.
+            declaration = replace(source, encodings={"#ENCODING_UTF16"})
         for declarator in _declarators(words[1]):
-            total += _size(words[0], _dimensions(declarator, source.constants), source)
+            total += _size(words[0], _dimensions(declarator, source.constants), declaration)
             stored_any = True
     return total + CLAIM_HEADER if stored_any else 0

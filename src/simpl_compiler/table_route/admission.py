@@ -34,6 +34,7 @@ class Refusal:
     # Private oracle attribution. Product reports serialize only the digest and classified cause.
     details: tuple[str, ...] = ()
     missing_compile_references: tuple[str, ...] = ()
+    incompatible_library: tuple[str, str] | None = None
 
     def to_dict(self) -> dict:
         found = {"code": self.code, "count": self.count, "subject_sha256": self.subject_sha256}
@@ -41,6 +42,9 @@ class Refusal:
             found["missing_modules"] = list(self.details)
         if self.cause:
             found["cause"] = self.cause
+        if self.incompatible_library:
+            container, assembly = self.incompatible_library
+            found["incompatible_library"] = {"container": container, "assembly": assembly}
         if self.missing_compile_references:
             found["missing_compile_references"] = list(self.missing_compile_references)
             found["remedy"] = ("Rerun simplwin setup with your original inputs and --extraction pointing to a "

@@ -77,14 +77,14 @@ def _locked_archive(manifest, lock, store, *, manual=False, build_result=None, a
     edited = source != inputs.source.data
     if edited:
         inputs = inputs.for_save(context.source.name, source, now)
+    series = locked_splus_series(context, asset_store, source)
     if manual:
-        inputs.require_user_files()
+        inputs.require_user_files(series=series)
         inputs = replace(inputs, previous=archive_companions(context, inputs.previous, edited=edited,
                                                              build_result=build_result))
     declared = context.snapshots[TABLE_SNAPSHOT_ROLE].compatibility.get(ARCHIVE_WRITER_VERSION_KEY)
     archive = project_archive(context.source.name, _archive_writer(inputs, declared) or "",
-                              inputs.items(source, _compile_preferences(context), {}, now,
-                                           splus_series=locked_splus_series(context, asset_store, source)), now, compiled=False,
+                              inputs.items(source, _compile_preferences(context), {}, now, splus_series=series), now, compiled=False,
                               manual=manual, manifest_attributes=inputs.new_attributes,
                               integrity=IntegrityGate(locked_integrity_library(context, asset_store),
                                                       allow_integrity_errors=allow_integrity_errors))

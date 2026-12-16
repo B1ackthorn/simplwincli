@@ -511,7 +511,14 @@ def dependencies(source: bytes, modules: Iterable[Path], graphics: Iterable[Path
                     help_records.add((help_file, owner))
                 # getProgramFiles adds a header's user libraries after its help and before its SIMPL# libraries, with
                 # the same owner and the same once-per-archive rule, and skips one whose file does not exist.
-                listed = header_user_libraries(header_item.data) if header_item else []
+                if header_item:
+                    listed = header_user_libraries(header_item.data)
+                else:
+                    def source_input(leaf):
+                        entry = available.get(leaf.casefold())
+                        return relative_item(entry).data if entry else None
+
+                    listed, libraries = _source_dependencies(source_item.data, source_input)
                 used = []
                 for library_file in [*listed, *(library + ".clz" for library in libraries)]:
                     container = available.get(library_file.casefold())
@@ -571,14 +578,55 @@ _USER_LIBRARY = re.compile(r'\s*#\s*USER_LIBRARY\s+"([^"\r\n]*)"', re.I)
 
 
 def user_libraries(data: bytes) -> list[str]:
-    """The ``.usl`` filenames a SIMPL+ source's active ``#USER_LIBRARY`` directives name, each once."""
-    from simpl_compiler.splus_translate import _directive_lines, decode_module_source
+    return direct_libraries(data)[0]
+
+
+def direct_libraries(data: bytes, lookup=None, *, series: int | None = None, stock: bool | None = None):
+    """Resolve active .usl and .clz imports without requiring the module body to compile."""
+    from simpl_compiler import splus_source
+    from simpl_compiler.splus_translate import (
+        _PREPROCESSOR_TOKEN, SPlusTranslateError, active_source, decode_module_source, library_names, remove_marked_spans,
+    )
+
+    def source(name):
+        contents = lookup(name) if lookup else None
+        return (name, contents) if contents is not None else None
+
+    text = decode_module_source(data)
+    try:
+        if re.search(r"#IF_(?:NOT_)?DEFINED\b", text, re.I):
+            resolved = splus_source.resolve(text, source, series=series)
+            if resolved:
+                return list(resolved.module.imports), library_names(resolved.module.text, stock=stock)
+        text = active_source(text, series=series)
+    except SPlusTranslateError:
+        # An existing interface can still travel with source outside the compiler subset.
+        text = remove_marked_spans(text.removeprefix("\ufeff"))
 
     found = {}
-    for _, line in _directive_lines(decode_module_source(data)):
-        if (match := _USER_LIBRARY.match(line)) and (name := match.group(1).strip()):
+    for token in _PREPROCESSOR_TOKEN.finditer(text):
+        if token.lastgroup == "source_library" and (match := _USER_LIBRARY.match(token.group())) and (name := match[1].strip()):
             found.setdefault(name.casefold(), name + ".usl")
-    return list(found.values())
+    return list(found.values()), library_names(text, stock=stock)
+
+
+def _source_dependencies(data: bytes, lookup, *, series: int | None = None):
+    files = {}
+    sources, managed = direct_libraries(data, lookup, series=series)
+    containers = list(managed)
+    pending = list(reversed(sources))
+    while pending:
+        name = pending.pop()
+        key = name.casefold()
+        if key in files:
+            continue
+        files[key] = name
+        if PureWindowsPath(name).name != name or (source := lookup(name)) is None:
+            continue
+        sources, managed = direct_libraries(source, lookup, series=series)
+        containers.extend(managed)
+        pending.extend(reversed(sources))
+    return list(files.values()), containers
 
 
 def source_help(data: bytes) -> str:
@@ -611,6 +659,7 @@ def with_headers(items: list[ArchiveFile], series: int | None, when: datetime, a
 
     present = {item.name.casefold() for item in items}
     containers = {item.name: item.data for item in items if item.name.casefold().endswith(".clz")}
+    source_libraries = {item.name: item.data for item in items if item.name.casefold().endswith(".usl")}
     output, refused, generated = [], {}, {}
     for item in items:
         stem = PureWindowsPath(item.name).stem
@@ -618,13 +667,8 @@ def with_headers(items: list[ArchiveFile], series: int | None, when: datetime, a
                 or stem.casefold() in generated or item.name in refused):
             output.append(item)
             continue
-        if libraries := user_libraries(item.data):
-            # Only the SIMPL+ compiler's header lists a user library, and the archive takes its libraries from that list.
-            refused[item.name] = (f"Uses {', '.join(libraries)}. Compile the module in SIMPL+ to create {stem}.ush "
-                                  "beside it, then re-adopt the job.")
-            continue
         try:
-            data = archive_header(item.data, item.name, series=series, containers=containers)
+            data = archive_header(item.data, item.name, series=series, containers=containers, source_libraries=source_libraries)
         except SPlusSignatureError as exc:
             refused[item.name] = str(exc)
             continue
@@ -634,7 +678,7 @@ def with_headers(items: list[ArchiveFile], series: int | None, when: datetime, a
     if refused:
         raise SPlusHeaderRefusal(refused)
     return [replace(item, module=generated[item.module.casefold()])
-            if item.module.casefold() in generated and item.name.casefold().endswith(".clz") else item for item in output]
+            if item.module.casefold() in generated and item.name.casefold().endswith((".usl", ".clz")) else item for item in output]
 
 
 @dataclass
@@ -691,25 +735,31 @@ class ArchiveInputs:
         return replace(self, source=top, previous=self.previous if same_program else [], dependencies=chosen,
                        existing=self.existing if same_program else None)
 
-    def require_user_files(self) -> None:
+    def require_user_files(self, *, series: int | None = None) -> None:
         """Check the selected files even for unedited jobs. The IDE can skip missing dependencies."""
-        from simpl_compiler.splus_translate import requested_libraries
         from simpl_compiler.table_route.blocks import blocks_from_bytes
 
         archived = {item.name.casefold(): item for item in [self.source, *self.dependencies]}
+
+        def lookup(name):
+            item = archived.get(name.casefold())
+            return item.data if item else None
+
         linked = remote_definitions(blocks_from_bytes(self.source.data))
         missing = {key: name for key, name in linked.items() if key not in archived}
         libraries = {}
         for key, item in archived.items():
             if not key.endswith((".usp", ".usl")):
                 continue
-            for name in requested_libraries(item.data, stock=False):
+            _, managed = direct_libraries(item.data, lookup, stock=False, series=series)
+            for name in managed:
                 library = PureWindowsPath(name + ".clz").name
                 if library.casefold() not in archived:
                     missing.setdefault(library.casefold(), library)
             if key.endswith(".usp") and (header := archived.get(key[:-4] + ".ush")):
                 listed = {name.casefold() for name in header_user_libraries(header.data)}
-                for name in user_libraries(item.data):
+                needed, _ = _source_dependencies(item.data, lookup, series=series)
+                for name in needed:
                     if name.casefold() not in listed:
                         raise ValueError(f"{header.name} omits {PureWindowsPath(name).name}. Recompile {item.name} "
                                          "in SIMPL+ and re-adopt the job.")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from simpl_compiler import splus_source
 from simpl_compiler.splus_translate import decode_module_source, parse
 from simpl_compiler.splus_ush import module_slots
 
@@ -10,11 +11,13 @@ PARAMETER_NUMERIC = "Numeric"
 FIRST_DECLARED_PARAMETER = 2
 
 
-def declared_slots(data: bytes, *, series: int | None = None) -> list[tuple[str, str]] | None:
+def declared_slots(data: bytes, *, series: int | None = None, lookup=None) -> list[tuple[str, str]] | None:
     """Interface keys for the slots a module's source declares, or ``None`` when the source cannot be read."""
 
     try:
-        module = parse(decode_module_source(data), series=series)
+        text = decode_module_source(data)
+        sources = splus_source.resolve(text, lookup, series=series)
+        module = sources.module.parse() if sources else parse(text, series=series)
         # The lists come as the interface names them, the parameters last.
         *pin_lists, (parameter_list, parameters) = module_slots(module).items()
     except Exception:  # noqa: BLE001 - an unreadable source is refused where the module is translated

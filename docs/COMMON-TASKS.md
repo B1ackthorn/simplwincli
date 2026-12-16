@@ -100,6 +100,19 @@ Use the project and build from the previous example to make a [SIMPL Windows arc
 simplwin project --store "$STORE" archive and-gate-or handoff --build-result or-build/compile-result.json
 ```
 
+## Use SIMPL+ libraries
+
+| Directive | File to supply |
+| --- | --- |
+| `#USER_LIBRARY "LevelMath"` | `LevelMath.usl` holds SIMPL+ functions and constants. Include any libraries it calls. |
+| `#USER_SIMPLSHARP_LIBRARY "Mixer"` | `Mixer.clz` holds compiled C# code. Check the [processor target](FIRST-RUN.md#choose-the-processor-target) before you build. |
+
+Put the files beside the job or in the configured SIMPL+ user folder before adoption. Use bare names in the directives. After changing a library, adopt the updated inputs again so the lock records the new bytes.
+
+You can adopt a job with a missing `.clz` to find out which file requested it. Run `simplwin render inputs Room.smw --manifest "$P" --lock "$L" --store "$STORE"` or use MCP `program_input_references` with the manifest, lock and `section="references"`. Restore missing dependencies and adopt again before building or archiving.
+
+A module can call functions and use constants from its direct `.usl` imports. Each library compiles separately. The compiler rejects circular imports and module-level variables or I/O in a library. Installed `#CRESTRON_LIBRARY` sources (`.csl`) remain unsupported. Stock SIMPL# libraries use a different directive, `#CRESTRON_SIMPLSHARP_LIBRARY`.
+
 ## SIMPL+ files need CRLF line endings
 
 Keep `.usp` and `.usl` files in CRLF line endings. SIMPL Windows ends a SIMPL+ line only at a carriage return: in a file saved with Unix (LF) endings it silently drops everything after the first `//` comment, fails a `#HELP_BEGIN` block with "End of file reached", and reports every error on line 1. SimplWinCLI builds such a file as written and converts it to CRLF in every archive it writes, but adoption, `simplwin build` and `simplwin lint` warn about it so the copy in your folder is fixed too. Both compilers read files with bare CR endings. In Git, add this line to `.gitattributes`:
@@ -121,6 +134,10 @@ simplwin author device-tree-apply --manifest "$P" --lock "$L" --store "$STORE" -
 `device-tree-plan --edit peer.json` previews it. For a second edit, adopt the example into a new project with `--entrypoint-source "$PWD/Room-peer.smw"`. `simplwin catalog lookup --store "$STORE" DM-NVX-384` checks a model against the device database.
 
 ## Build a SIMPL# library
+
+For **3-Series**, use the original `.clz` from the Crestron SIMPL# plugin when you have it. If you need to package existing DLLs, add `--series 3` to `simplwin build simplsharp-clz` or pass `series=3` to the MCP tool `package_simplsharp_clz`. This checks [Compact Framework references and embedded signatures](FIRST-RUN.md#choose-the-processor-target) before writing the archive. Packaging preserves the DLLs and cannot sign them.
+
+The following example targets .NET Framework 4.7.2 for **4-Series**.
 
 `simplwin build simplsharp-clz` packages an assembly that is already built, so compile the C# first. The library example locks an asset snapshot, `example/simplsharp@1.0`, that holds the compiler profile for your .NET SDK. Create it once per store:
 
@@ -149,11 +166,13 @@ cp -r examples/simplsharp/lib sharp-lib
 simplwin project --store "$STORE" resolve sharp-lib/simplwin.project.json --output sharp-lib/simplwin.lock.json
 simplwin build simplsharp --manifest sharp-lib/simplwin.project.json --lock sharp-lib/simplwin.lock.json \
     --store "$STORE" --output "$PWD/sharp-lib-build" --offline
-simplwin build simplsharp-clz --name ExampleMath --input-root sharp-lib-build --assembly ExampleMath.dll \
+simplwin build simplsharp-clz --series 4 --name ExampleMath --input-root sharp-lib-build --assembly ExampleMath.dll \
     --minimum-firmware 1.007.0017 --version 1.0.0.0 --output "$PWD/ExampleMath.clz"
 ```
 
 ## Build a SIMPL# Pro program
+
+This example targets 4-Series.
 
 ```sh
 cp -r examples/simplsharp/pro sharp-pro

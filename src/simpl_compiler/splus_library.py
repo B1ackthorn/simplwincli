@@ -94,7 +94,7 @@ class LibraryMember:
 
 
 def _public_members(data: bytes, owner: PublicType, *, static: bool) -> dict[str, LibraryMember]:
-    """The type's public primitive members and static properties of a locally declared delegate type."""
+    """Public members whose value types can be resolved within this assembly."""
     from .splus_assembly_identity import _Tables
 
     type_def, field_def, method_def, property_map, prop, semantics = 2, 4, 6, 21, 23, 24
@@ -110,17 +110,33 @@ def _public_members(data: bytes, owner: PublicType, *, static: bool) -> dict[str
     def accessible(flags):
         return flags & 7 == 6 and bool(flags & 0x10) == static
 
+    def class_argument(spec):
+        element = spec.blob[spec.position]
+        if element == 0x12:
+            spec.byte()
+            return spec.compressed()
+        if element == 0x13:
+            spec.byte()
+            return arguments.get(spec.compressed())
+        spec.kind()
+        return None
+
     def add(name, signature, prefix, readable, writable, *, literal=False):
-        if inherited and (name in shadowed or not signature.startswith(prefix + b"\x11")):
+        tagged = signature.startswith((prefix + b"\x11", prefix + b"\x12", prefix + b"\x13"))
+        if inherited and (name in shadowed or not tagged):
             return
         if name in members:
             raise SPlusLibraryError("duplicate library member")
         if signature[:-1] == prefix and (kind := _PRIMITIVE_ELEMENTS.get(signature[-1])) is not None:
             members[name] = LibraryMember(kind, readable, writable)
-        elif signature.startswith(prefix + b"\x11") or (static and signature.startswith(prefix + b"\x12")):
+        elif tagged:
             reference = _Signature(signature[len(prefix) + 1:])
             coded = reference.compressed()
-            if reference.position != len(reference.blob) or coded & 3 or not 0 < coded >> 2 <= tables.rows.get(type_def, 0):
+            element = signature[len(prefix)]
+            if element == 0x13:
+                coded = arguments.get(coded)
+            if (reference.position != len(reference.blob) or not coded or coded & 3
+                    or not 0 < coded >> 2 <= tables.rows.get(type_def, 0)):
                 return
             type_row = (coded >> 2) - 1
             base = tables.number(type_def, type_row, 3)
@@ -128,15 +144,14 @@ def _public_members(data: bytes, owner: PublicType, *, static: bool) -> dict[str
             if base & 3 == 1 and 0 < base >> 2 <= tables.rows.get(1, 0):
                 row = (base >> 2) - 1
                 base_type = tables.string(1, row, 2), tables.string(1, row, 1)
-                if base_type == ("System", "MulticastDelegate") and signature[len(prefix)] == 0x12 and prefix == b"\x08\x00":
+                if base_type == ("System", "MulticastDelegate") and element == 0x12 and prefix == b"\x08\x00":
                     members[name] = LibraryMember("delegate", readable, writable)
-                if base_type == ("System", "Enum") and signature[len(prefix)] == 0x11:
+                if base_type == ("System", "Enum") and element == 0x11:
                     full = ".".join(filter(None, (tables.string(type_def, type_row, 2), tables.string(type_def, type_row, 1))))
                     if not static or (literal and owner.full_name == full):
                         members[name] = LibraryMember(f"enum:{full}", readable, writable)
-            if static and signature[len(prefix)] == 0x12 and base_type not in (
-                    ("System", "MulticastDelegate"), ("System", "Enum")):
-                # A static field or property holding an object of a class the library declares.
+            if element in (0x12, 0x13) and base_type not in (
+                    ("System", "MulticastDelegate"), ("System", "Enum"), ("System", "ValueType")):
                 full = ".".join(filter(None, (tables.string(type_def, type_row, 2), tables.string(type_def, type_row, 1))))
                 members[name] = LibraryMember(f"object:{full}", readable, writable)
 
@@ -153,6 +168,7 @@ def _public_members(data: bytes, owner: PublicType, *, static: bool) -> dict[str
         row = owners[0]
         seen = set()
         shadowed = set()
+        arguments = {}
         while True:
             if row in seen:
                 raise SPlusLibraryError("cyclic library base type")
@@ -185,13 +201,24 @@ def _public_members(data: bytes, owner: PublicType, *, static: bool) -> dict[str
                             prefix = b"\x08\x00" if static else b"\x28\x00"
                             add(tables.string(prop, pid, 1), tables.blob(prop, pid, 2), prefix, bool(modes & 2), bool(modes & 1))
             base = tables.number(type_def, row, 3)
+            if not static and base & 3 == 2 and 0 < base >> 2 <= tables.rows.get(0x1B, 0):
+                # A property on EventArgs<T> has type !0. Its derived class supplies the actual type.
+                spec = _Signature(tables.blob(0x1B, (base >> 2) - 1, 0))
+                if spec.byte() != 0x15 or spec.byte() != 0x12:
+                    break
+                base = spec.compressed()
+                arguments = {i: class_argument(spec) for i in range(spec.compressed())}
+                if spec.position != len(spec.blob):
+                    raise SPlusLibraryError("invalid generic base class signature")
+            else:
+                arguments = {}
             if static or base & 3 or not (0 < base >> 2 <= tables.rows.get(type_def, 0)):
                 break
             shadowed.update(declared)
             row = (base >> 2) - 1
     except SPlusLibraryError:
         raise
-    except (struct.error, ValueError, IndexError, KeyError) as error:
+    except (struct.error, ValueError, IndexError, KeyError, RecursionError) as error:
         raise SPlusLibraryError("library member metadata is unreadable") from error
     return members
 

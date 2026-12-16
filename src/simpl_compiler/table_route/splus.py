@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import struct
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import classes
 from . import image as imaging
@@ -36,6 +36,7 @@ class SplusInputs:
     runtime: Sequence[str]
     minimum_firmware: str | None = None
     decisions: Sequence[Decision] = ()
+    source_libraries: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def library_keys(definition) -> list[str]:
@@ -78,6 +79,9 @@ def arrange(instances, inputs: SplusInputs) -> Layout:
         name = classes.compiled_module_library(instance.block.get("Nm", "") or "")
         if name not in linked:
             linked.append(name)
+        for library_name in inputs.source_libraries.get(name, ()):
+            if library_name not in linked:
+                linked.append(library_name)
         for key in instance_libraries(instance):
             library = inputs.libraries.get(key)
             if library is None:

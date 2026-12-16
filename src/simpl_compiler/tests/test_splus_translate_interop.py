@@ -111,8 +111,57 @@ def test_library_object_arrays_handlers_and_delegate_removal():
     assert "EventArgs" in _translate(source.replace("EventArgs", "eVeNtArGs"))
     with pytest.raises(SPlusTranslateError, match="EventArgs member"):
         _translate(source.replace("level = 1", "level = data.Missing"))
-    with pytest.raises(SPlusTranslateError, match="order for several"):
-        _translate(source + "Hub second[3];")
+
+
+@pytest.mark.parametrize("series", [3, 4])
+def test_mutexes_scalars_then_object_arrays_in_declaration_order(series):
+    body = """Hub units[4];
+    CMutex gate;
+    Switcher spares[2];
+    Switcher rear;
+    Hub backups[1];
+    CMutex other;
+    FUNCTION Main() { units[4].Start(); spares[1].Run(); }
+    """
+    closure = _Closure(Hub="Lib.Hub", Switcher="Lib.Switcher")
+    cs = _squash(translate_source(HEADER + body, stem="Probe", simplsharp=closure, series=(series,)).csharp)
+    constructors = ["GATE=new__CMutex__();", "OTHER=new__CMutex__();", "HUB=newLib.Hub();", "REAR=newLib.Switcher();"]
+    for name, kind, length in [("UNITS", "Hub", 5), ("SPARES", "Switcher", 3), ("BACKUPS", "Hub", 2)]:
+        constructors.append(f"{name}=newLib.{kind}[{length}];for(uinti=0;i<{length};i++){{{name}[i]=newLib.{kind}();}}")
+    assert "".join(constructors) in cs
+
+
+def test_event_payload_and_direct_property_assignments_resolve_the_declared_class():
+    from simpl_compiler.splus_library import closure_from_assemblies
+
+    library = """namespace Example {
+      public class Hub { public void Start() {} }
+      public class Port { public Hub Device { get; set; } }
+      public class Notice<T> : System.EventArgs { public T Payload { get; private set; } }
+      public class Forward<T> : Notice<T> { }
+      public class Ready : Forward<Hub> { }
+      public class Wrong : Notice<Port> { }
+      public class Hidden : Notice<Hub> { private new Port Payload { get; set; } }
+    }"""
+    try:
+        image = compile_assembly(library, "Lib", {})
+    except ManagedCompileError as error:
+        pytest.skip(f"Check the .NET SDK and net472 references (docs/FIRST-RUN.md#install): {error}")
+    closure = closure_from_assemblies(("Lib",), {"Lib.dll": image})
+    header = HEADER + "Port ports[2];\n"
+    body = """EVENTHANDLER OnReady(Port origin, Ready data) { hub=data.Payload; hub.Start(); }
+        PUSH go { hub=ports[1].Device; }"""
+    for series in (3, 4):
+        cs = translate_source(header + body, stem="Probe", series=(series,), simplsharp=closure).csharp
+        assert _has(cs, "HUB=DATA.Payload;")
+        assert _has(cs, "HUB=PORTS[1].Device;")
+    for invalid, reason in (("Wrong", "same declared type"), ("Hidden", "readable member")):
+        with pytest.raises(SPlusTranslateError, match=reason):
+            _translate(body.replace("Ready data", invalid + " data"), header=header, closure=closure)
+    with pytest.raises(SPlusTranslateError, match="requires an element"):
+        _translate(body.replace("ports[1]", "ports"), header=header, closure=closure)
+    with pytest.raises(SPlusTranslateError, match="read-only"):
+        _translate(body.replace("hub=data.Payload", "data.Payload=hub"), header=header, closure=closure)
 
 
 def test_enum_members_ref_arguments_and_static_event_metadata():
@@ -458,6 +507,14 @@ def _built_library(tmp_path: Path, references: dict[str, bytes]) -> ResolvedLibr
     )
 
 
+def test_two_object_arrays_compile_against_the_declaring_library(tmp_path: Path) -> None:
+    references = _references()
+    library = _built_library(tmp_path, references)
+    source = HEADER + 'Hub mainGroup[4]; Hub spare[2]; FUNCTION Main() { mainGroup[4].Start("a","b"); spare[0].Start("c","d"); }'
+    translated = translate_source(source, stem="Probe", simplsharp=library)
+    compile_assembly(translated.csharp, "Probe", references, extra_references=list(library.assemblies))
+
+
 def test_callbacks_and_long_parameters_compile_against_a_library_that_takes_them(tmp_path: Path) -> None:
     references = _references()
     library = _built_library(tmp_path, references)
@@ -664,7 +721,7 @@ def test_the_last_storage_default_directive_decides_for_the_whole_source() -> No
     "declaration, message",
     [
         ("NONVOLATILE DIGITAL_INPUT x;", "does not apply"),
-        ("Item grid[2][3];", "two-dimensional"),
+        ("Item grid[2][3];", "error 1002.*two-dimensional"),
     ],
 )
 def test_storage_forms_without_an_established_lowering_are_refused(declaration: str, message: str) -> None:

@@ -1,8 +1,8 @@
 {
   "schema_version": "simplwin.capability-registry/v1",
-  "registry_version": "b6b64339f257",
+  "registry_version": "3023a593b96d",
   "profile": "product-native",
-  "content_sha256": "b6b64339f257b781cf9a48c381ebc89cd24bea3c95aa92f38de0c50083209c44",
+  "content_sha256": "3023a593b96dbe467ad84e95a4b48e366e74523fe101e5734ece2c7f94c1ad8b",
   "surface_counts": {
     "cli-command": 147,
     "mcp-prompt": 2,
@@ -432,7 +432,7 @@
     },
     {
       "id": "module.package.simplsharp.clz",
-      "description": "Package an explicit, already-built managed assembly set into a deterministic, self-verifying CLZ with fail-closed assembly safety and atomic exclusive creation; an existing output is refused rather than replaced.",
+      "description": "Package compiled assemblies in a deterministic CLZ after checking assembly safety. Select 3-Series to check Compact Framework references and embedded signatures. Existing outputs are preserved.",
       "provider": "portable",
       "product_plane": "native-product",
       "risk_class": "workspace-mutating",

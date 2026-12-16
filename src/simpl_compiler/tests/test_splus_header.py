@@ -116,7 +116,6 @@ def test_revisions_are_the_highest_any_used_word_requires() -> None:
     (
         ('#SYMBOL_NAME "x"\n#HELP "a\\b"\n', "backslash"),
         ('#SYMBOL_NAME "x"\n#CRESTRON_LIBRARY "y"\n', "CRESTRON_LIBRARY"),
-        ('#SYMBOL_NAME "x"\n#IF_SERIES4\nDIGITAL_INPUT a;\n#ENDIF\n', "series conditionals"),
         ('#SYMBOL_NAME "x"\nLONG_INTEGER n;\n', "LONG_INTEGER"),
         ('#SYMBOL_NAME "x"\n#CATEGORY "abc"\n', "CATEGORY"),
         ('#SYMBOL_NAME "x"\nSIGNED_INTEGER_PARAMETER p;\n', "SIGNED_INTEGER_PARAMETER"),
@@ -130,11 +129,25 @@ def test_unproven_header_inputs_are_refused(source: str, match: str) -> None:
         build_header(source, "x.usp")
 
 
+def test_a_single_target_determines_the_header_pins_and_libraries() -> None:
+    source = ('#SYMBOL_NAME "x"\n#IF_SERIES4\n#USER_SIMPLSHARP_LIBRARY "Desktop"\n'
+              'DIGITAL_INPUT four;\n#ELSE\nDIGITAL_INPUT three;\n#ENDIF\n')
+    third = archive_header(source.encode(), "x.usp", series=3, containers={})
+    assert b"three" in third and b"Desktop" not in third and b"four" not in third
+    with pytest.raises(SPlusSignatureError, match="Desktop.clz"):
+        archive_header(source.encode(), "x.usp", series=4, containers={})
+    with pytest.raises(SPlusSignatureError, match="single target"):
+        build_header(source, "x.usp", targets={3, 4})
+
+
 def test_only_proven_targets_are_written() -> None:
     source = '#SYMBOL_NAME "x"\nDIGITAL_INPUT a;\n'
     assert "Inclusions_CDS=6,7" in _symbol(build_header(source, "x.usp", targets={3, 4}))
+    third = archive_header(source.encode(), "x.usp", series=3, containers={})
+    assert "Inclusions_CDS=6" in _symbol(third)
+    assert "Exclusions_CDS=5,7" in _symbol(third)
     with pytest.raises(SPlusSignatureError, match="target series"):
-        build_header(source, "x.usp", targets={3})
+        build_header(source, "x.usp", targets={2})
     with pytest.raises(SPlusSignatureError, match="series is not known"):
         archive_header(source.encode(), "x.usp", series=None, containers={})
 

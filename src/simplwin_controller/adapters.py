@@ -3948,6 +3948,7 @@ def package_simplsharp_clz(payload: Mapping[str, Any]) -> AdapterResult:
         report = package_clz_files(
             ClzFileRequest(
                 name=_bounded_text(payload, "name", maximum=96),
+                series=payload.get("series"),
                 input_root=_required_path(payload, "input_root"),
                 assembly=_bounded_text(payload, "assembly", maximum=1024),
                 documentation=documentation,

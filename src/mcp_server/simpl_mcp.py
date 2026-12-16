@@ -16,7 +16,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Annotated, Any, Callable, Mapping, NoReturn
+from typing import TYPE_CHECKING, Annotated, Any, Callable, Literal, Mapping, NoReturn
 
 if TYPE_CHECKING:
     from simplwin_project import ProjectLock
@@ -4050,11 +4050,14 @@ def package_simplsharp_clz(
     version: str = "0.0.0.0",
     compiler_rev: str = "",
     replace_sha256: str | None = None,
+    series: Literal[3, 4] | None = None,
 ) -> dict[str, Any]:
-    """Package an already-built set of managed assemblies as a CLZ; returns the package report.
+    """Package compiled assemblies as a CLZ and return the package report.
 
     Every input is an explicit path under the programs folder, and each dependency or
-    resource maps one archive member name to one path. It compiles no C#.
+    resource maps one archive member name to one path. Set series=3 to check
+    Compact Framework references and embedded signatures. Supply signed
+    3-Series DLLs from the Crestron SIMPL# plugin.
     """
 
     main = _safe_path(assembly, suffixes=(".dll", ".exe"))
@@ -4078,6 +4081,7 @@ def package_simplsharp_clz(
             ),
             "dependencies": confined(dependencies),
             "resources": confined(resources),
+            **({"series": series} if series is not None else {}),
             "minimum_firmware": minimum_firmware,
             "version": version,
             "compiler_rev": compiler_rev,

@@ -115,10 +115,7 @@ _IGNORABLE_DIRECTIVES = {
     # A folder the vendor's compile searches for libraries; the build's libraries are the lock's.
     "includepath",
 }
-_UNSUPPORTED_DIRECTIVES = {
-    "crestron_library",
-    "user_library",
-}
+_SOURCE_LIBRARY_DIRECTIVES = {"crestron_library", "user_library"}
 # The vendor's string-constructor encoding argument per directive; an inheriting module uses its own object's.
 _ASCII_ENCODING = "Crestron.Logos.SplusObjects.CrestronStringEncoding.eEncodingASCII"
 _INHERITED_ENCODING = "InheritedStringEncoding"
@@ -304,6 +301,7 @@ _PREPROCESSOR_TOKEN = re.compile(
     r"""//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\[\s\S]|[^"\\])*(?:"|\Z)|'(?:\\.|[^'\\\n])*'"""
     # Help text is not source: a directive named in it conditions nothing.
     r"|(?m:^)[ \t]*#help_begin(?![A-Za-z0-9_$#])[\s\S]*?(?:#help_end|\Z)"
+    r"|(?P<source_library>(?m:^)[ \t]*#[ \t]*(?:user|crestron)_library\b[^\n]*)"
     r"|(?<![A-Za-z0-9_$#])#(?:define_constant|if_defined|if_not_defined|if_series[234]|else|endif)(?![A-Za-z0-9_$#])",
     re.I,
 )
@@ -344,8 +342,15 @@ def _ends_in_block_comment(line: str, in_comment: bool) -> bool:
 
 def _directive_lines(text: str):
     in_comment = False
+    in_help = False
     for number, line in enumerate(text.splitlines(), 1):
+        if in_help:
+            in_help = "#help_end" not in line.casefold()
+            continue
         if not in_comment and line.lstrip().startswith("#"):
+            if re.match(r"[ \t]*#help_begin\b", line, re.I):
+                in_help = "#help_end" not in line.casefold()
+                continue
             yield number, line
         if in_comment or "/*" in line:
             in_comment = _ends_in_block_comment(line, in_comment)
@@ -393,10 +398,10 @@ def _lines_lost_in_dropped(text: str) -> int:
     return lost
 
 
-def resolve_conditional_compilation(text: str, *, series: Optional[int] = None) -> str:
+def resolve_conditional_compilation(text: str, *, series: Optional[int] = None, import_library=None) -> str:
     """IF_DEFINED skips through its matching ENDIF, including ELSE; series conditionals take the ELSE branch."""
 
-    if not _CONDITIONAL_NAME.search(text):
+    if import_library is None and not _CONDITIONAL_NAME.search(text):
         return text
     defined = set(_PREDEFINED_CONSTANTS)
     out = []
@@ -410,12 +415,20 @@ def resolve_conditional_compilation(text: str, *, series: Optional[int] = None) 
 
     for match in _PREPROCESSOR_TOKEN.finditer(text):
         token = match.group()
-        if token[0] != "#" or token[1:11].casefold() == "help_begin":
+        if match.lastgroup == "source_library":
+            if import_library is None:
+                continue
+        elif token[0] != "#" or token[1:11].casefold() == "help_begin":
             continue
         chunk = text[cursor:match.start()]
         number += chunk.count("\n")
         append(chunk, active)
         cursor = match.end()
+        if match.lastgroup == "source_library":
+            if active:
+                defined.update(import_library(token, number))
+            out.append(" ")
+            continue
         kind = token[1:].casefold()
         if kind == "define_constant":
             if active and (constant := _DEFINE_CONSTANT.match(text, match.start())):
@@ -465,19 +478,21 @@ def resolve_conditional_compilation(text: str, *, series: Optional[int] = None) 
     return "".join(out)
 
 
-def active_source(text: str, *, series: Optional[int]) -> str:
+def active_source(text: str, *, series: Optional[int], import_library=None) -> str:
     """The source visible to one compiler pass, preserving source line numbers."""
     text = re.sub(r"\r(?!\n)", "\r\n", text)
-    return resolve_conditional_compilation(remove_marked_spans(text.removeprefix("\ufeff")), series=series)
+    return resolve_conditional_compilation(remove_marked_spans(text.removeprefix("\ufeff")), series=series, import_library=import_library)
 
 
-def tokenize(text: str, directives: Optional[dict] = None, *, series: Optional[int] = None) -> tuple[list[Token], dict[str, int]]:
+def tokenize(text: str, directives: Optional[dict] = None, *, series: Optional[int] = None,
+             imported_constants: str | None = None) -> tuple[list[Token], dict[str, int]]:
     """The last live storage directive sets the module default."""
 
-    text = active_source(text, series=series)
+    if imported_constants is None:
+        text = active_source(text, series=series)
     if directives is not None:
         directives["simplsharp_libraries"] = scan_simplsharp_libraries(text)
-    constants, bare_constants = _scan_define_constants(text)
+    constants, bare_constants = _scan_define_constants((imported_constants or "") + text)
     tokens: list[Token] = []
     i = 0
     n = len(text)
@@ -594,16 +609,8 @@ def tokenize(text: str, directives: Optional[dict] = None, *, series: Optional[i
                     directives.setdefault("library_line", start_line)
                 skip_directive_line()
                 continue
-            if directive in _UNSUPPORTED_DIRECTIVES:
-                rest_start = i
-                skip_directive_line()
-                rest = text[rest_start:i].strip()
-                if rest:
-                    raise SPlusTranslateError(
-                        f"line {start_line}: unsupported directive "
-                        f"#{directive} {rest!r}"
-                    )
-                continue
+            if directive in _SOURCE_LIBRARY_DIRECTIVES:
+                raise SPlusTranslateError(f"line {start_line}: #{directive.upper()} requires a resolved SIMPL+ source library")
             raise SPlusTranslateError(
                 f"line {start_line}: unsupported preprocessor directive #{directive}"
             )
@@ -908,6 +915,13 @@ class HelperFunction:
         return self.result == "string"
 
 
+@dataclass(frozen=True)
+class SourceExports:
+    namespace: str
+    class_name: str
+    helpers: tuple[HelperFunction, ...]
+
+
 @dataclass
 class CallbackFunction:
     """``CALLBACK FUNCTION`` / ``INTEGER_FUNCTION`` / ``STRING_FUNCTION``: a delegate target a SIMPL# object calls."""
@@ -1154,11 +1168,11 @@ def first_unlabelled_wait(assembly: bytes) -> int:
     return min(numbers, default=0)
 
 
-def header_encoding(text: str, *, series: Optional[int] = None) -> int:
+def header_encoding(text: str, *, series: Optional[int] = None, imported_constants: str | None = None) -> int:
     """The encoding the vendor's interface header states for a module: its encoding directive's number, 0 without one."""
 
     directives: dict = {}
-    tokenize(text, directives, series=series)
+    tokenize(text, directives, series=series, imported_constants=imported_constants)
     return directives.get("header_encoding", 0)
 
 
@@ -2049,19 +2063,15 @@ class _Parser:
                 field_items.extend(self.parse_global_var(kw, self.default_stored))
                 continue
             if kw in ("utf16", "inherit") and self.tokens[self.i + 1].value.casefold() == "string":
-                if kw == "inherit":
-                    raise SPlusTranslateError("INHERIT STRING declaration encoding is unproven")
                 self._advance()
                 for variable in self.parse_global_var("string", self.default_stored):
-                    variable.encoding = _STRING_ENCODINGS["encoding_utf16"]
+                    variable.encoding = _INHERITED_ENCODING if kw == "inherit" else _STRING_ENCODINGS["encoding_utf16"]
                     field_items.append(variable)
                 continue
             if kw == "structure":
                 structures.append(self._parse_structure(self.default_stored))
                 continue
             if kw in (_FILE_INFO, _RAMP_INFO):
-                if kw == _FILE_INFO and self.default_stored:
-                    raise SPlusTranslateError(f"line {self.cur.line}: a FILE_INFO outside a function under #DEFAULT_NONVOLATILE is not supported")
                 field_items.extend(self._parse_runtime_info_vars())
                 continue
             if kw == "dynamic":
@@ -2074,7 +2084,7 @@ class _Parser:
                 kw = self._kw()
                 if kw == "structure":
                     structures.append(self._parse_structure(stored))
-                elif kw == _RAMP_INFO:
+                elif kw in (_FILE_INFO, _RAMP_INFO):
                     field_items.extend(self._parse_runtime_info_vars())
                 elif kw == "dynamic":
                     field_items.extend(self._parse_dynamic(stored))
@@ -2291,7 +2301,6 @@ class _Parser:
         return [RuntimeInfoVar(name, decl.kind, bound) for name, bound in decl.names]
 
     def _parse_struct_vars(self, stored: bool) -> list:
-        line = self.cur.line
         structure = self.struct_types[self._advance().value.casefold()]
         out: list[StructVar] = []
         while True:
@@ -2300,7 +2309,7 @@ class _Parser:
             if self.cur.value == "[":
                 count = self._bracket_int()
                 if self.cur.value == "[":
-                    raise SPlusTranslateError(f"line {line}: two-dimensional array {name!r} of a STRUCTURE is not supported")
+                    raise _source_error(self.cur.line, 1002, f"unexpected '[': a two-dimensional array {name!r} of a STRUCTURE is invalid")
             out.append(StructVar(structure.name, name, count, stored))
             if self.cur.value == ",":
                 self._advance()
@@ -2375,17 +2384,21 @@ class _Parser:
         )
 
 
-def parse(text: str, *, series: Optional[int] = None) -> Module:
+def parse(
+    text: str, *, series: Optional[int] = None, imported_constants: str | None = None,
+    imported_names: Sequence[str] = (),
+) -> Module:
     """The module a source declares; ``series`` is the series its C# is generated for, when the caller states one."""
 
     directives: dict = {}
-    tokens, bare_constants = tokenize(text, directives, series=series)
+    tokens, bare_constants = tokenize(text, directives, series=series, imported_constants=imported_constants)
     parser = _Parser(
         tokens,
         bare_constants=bare_constants,
         simplsharp_libraries=directives["simplsharp_libraries"],
         default_stored=directives.get("default_nonvolatile", False),
     )
+    parser.module_names.update((name.casefold(), "import") for name in imported_names)
     try:
         module = parser.parse_module(directives.get("directive_gaps"))
     except RecursionError as exc:
@@ -2931,11 +2944,15 @@ def _module_waits(module: Module) -> list[Wait]:
 
 class Emitter:
     def __init__(
-        self, module: Module, class_name: str, simplsharp=None, *, socket_setup: bool = True, first_wait: int = 0
+        self, module: Module, class_name: str, simplsharp=None, *, socket_setup: bool = True, first_wait: int = 0,
+        imports: Sequence[SourceExports] = (), library: bool = False,
     ) -> None:
         self.module = module
         self.class_name = class_name
         self.simplsharp = simplsharp
+        self.library = library
+        self.caller = "__caller__" if library else "this"
+        self.receiver = "__caller__." if library else ""
         self._public_members: dict[tuple[str, bool], dict[str, LibraryMember]] = {}
         self.socket_setup = socket_setup
         self.alloc = allocate(module)
@@ -2954,6 +2971,14 @@ class Emitter:
         self._functions: dict[str, HelperFunction] = {
             h.name.casefold(): h for h in module.helpers
         }
+        self._owners: dict[str, str] = {}
+        for imported in imports:
+            for helper in imported.helpers:
+                key = helper.name.casefold()
+                if key in self._functions and key not in self._owners:
+                    raise _vendor_error(1000, f"function {helper.name!r} is already declared by a SIMPL+ library")
+                self._owners[key] = imported.class_name
+                self._functions[key] = helper
         self._event_handlers: dict[str, EventHandlerDef] = {
             h.name.casefold(): h for h in module.event_handlers
         }
@@ -3257,8 +3282,10 @@ class Emitter:
                 pad = "" if expr.op in ("==", "!=") else " "
                 return f"Functions.BoolToInt ({pad}{self._bool_operand(expr)}{pad})"
             if expr.op == "%":
-                return f"Mod( {self.csharp(expr.left)} , {self.csharp(expr.right)} )"
+                return f"{self.receiver}Mod( {self.csharp(expr.left)} , {self.csharp(expr.right)} )"
             if expr.op == "s/":
+                if self.library:
+                    raise _vendor_error(1100, "signed division in a SIMPL+ library does not compile")
                 return f"Divide( {self.csharp(expr.left)} , {self.csharp(expr.right)} )"
             return f"({self.csharp(expr.left)} {expr.op} {self.csharp(expr.right)})"
         raise SPlusTranslateError(f"unsupported expression: {expr!r}")
@@ -3282,6 +3309,9 @@ class Emitter:
 
     def _rotate_wide(self, expr: Expr) -> bool:
         if isinstance(expr, Num):
+            return True
+        if isinstance(expr, Binary) and expr.op in (">>", "<<") and isinstance(expr.right, Num):
+            self._rotate_wide(expr.left)
             return True
         if isinstance(expr, Call) and expr.name.casefold() == "gethournum":
             return True
@@ -3366,7 +3396,7 @@ class Emitter:
         if lname == "byte":
             text_arg, index_arg = self._arguments(call, 2)
             space = self._parameter_gap(text_arg) if isinstance(text_arg, Ident) else ""
-            return f"Byte( {self._bare_ref(text_arg)}{space} , (int)( {self.csharp(index_arg)} ) )"
+            return f"{self.receiver}Byte( {self._bare_ref(text_arg)}{space} , (int)( {self.csharp(index_arg)} ) )"
         if lname in ("find", "reversefind"):
             if len(call.args) not in (2, 3):
                 raise SPlusTranslateError(f"{call.name.upper()} takes 2 or 3 arguments, got {len(call.args)}")
@@ -3477,7 +3507,7 @@ class Emitter:
                 "generateuserwarning": "GenerateUserWarning", "generateusererror": "GenerateUserError",
             }[lname]
             gap = " " if lname.startswith("generateuser") else ""
-            invocation = f"{runtime_name}{gap}( {_cs_string(fmt)}" + (", " + args if args else "") + ")"
+            invocation = f"{self.receiver}{runtime_name}{gap}( {_cs_string(fmt)}" + (", " + args if args else "") + ")"
             if lname == "trace" and not self.module.trace_enabled:
                 return "/* " + invocation.replace("*/", "* /") + " */"
             return invocation
@@ -3570,7 +3600,7 @@ class Emitter:
                 raise SPlusTranslateError("RETIMEWAIT takes a time and a WAIT label")
             return f"RetimeWait ( {self._wait_duration(call.args[0], cast=True)}, {self._wait_label(call.args[1])} )"
         if lname == "getsymbolinstancename" and not call.args:
-            return "GetSymbolInstanceName()"
+            return self.receiver + "GetSymbolInstanceName()"
         if lname == "registerevent":
             return self._register_event(call)
         if lname in ("registerdelegate", "unregisterdelegate"):
@@ -3619,6 +3649,11 @@ class Emitter:
             closes_tight = callback is not None and bool(call.args) and not params[-1].by_ref
             call_args = f" {args}" if closes_tight else f" {args} "
             if helper is not None:
+                owner = self._owners.get(lname)
+                if owner or self.library:
+                    target = f"{owner}." if owner else ""
+                    actuals = f"__context__, {self.caller}" + (f", {args}" if args else "")
+                    return f"{target}{mangle_ident(call.name)}( {actuals} )"
                 if not statement:
                     return f"{mangle_ident(call.name)}( __context__" + (f" , {args}" if args else "") + " )"
                 call_args = f"  __context__ , {args}" if args else "  __context__  "
@@ -3639,18 +3674,18 @@ class Emitter:
             filename = self._bare_ref(path, string_context=expanded)
             flags = self.csharp(mode)
             if expanded:
-                return f"{builtin.name} ( {filename} , (ushort) {flags})"
-            return f"{builtin.name}( {filename} ,(ushort) {flags} )"
+                return f"{self.receiver}{builtin.name} ( {filename} , (ushort) {flags})"
+            return f"{self.receiver}{builtin.name}( {filename} ,(ushort) {flags} )"
         if builtin.name == "SetString":
             value, position, target = call.args
             text = self._bare_ref(value, string_context=statement)
             index = self.csharp(position)
             destination = self._builtin_argument(call.name, "target", target)
             if statement:
-                return f"SetString ( {text} , (int){index}, {destination} )"
-            return f"SetString( {text} , (int){index} , {destination} )"
+                return f"{self.receiver}SetString ( {text} , (int){index}, {destination} )"
+            return f"{self.receiver}SetString( {text} , (int){index} , {destination} )"
         arguments = " , ".join(self._builtin_argument(call.name, kind, arg, expanded=expanded) for kind, arg in zip(shape, call.args))
-        name = ("Functions." if builtin.qualified else "") + builtin.name
+        name = ("Functions." if builtin.qualified else self.receiver) + builtin.name
         if expanded:
             close = ")" if shape and shape[-1].startswith("ref field ") else " )"
             return f"{name} ( {arguments}{close}" if arguments else f"{name} ( )"
@@ -3837,7 +3872,16 @@ class Emitter:
             raise SPlusTranslateError(f"STRING parameter {arg.name} cannot be handed on by reference")
         return ref
 
+    def _indexed_object(self, expr: Expr) -> Optional[ObjectVar]:
+        if isinstance(expr, Index) and isinstance(expr.base, Ident):
+            key = expr.base.name.casefold()
+            if key not in self.ctx.locals:
+                return self.ctx.object_arrays.get(key)
+        return None
+
     def _object_ref(self, expr: Expr, *, indexed: bool = False) -> str:
+        if array := self._indexed_object(expr):
+            return f"{mangle_ident(array.name)}[ {self._index(expr.index)} ]"
         if isinstance(expr, Ident) and self.ctx.is_object(expr.name):
             if (self._receiver_type(expr) or "").casefold() == "eventargs":
                 raise SPlusTranslateError("EventArgs member access is unsupported")
@@ -3868,6 +3912,8 @@ class Emitter:
         return self.simplsharp.resolve_type(simple_name).full_name
 
     def _receiver_type(self, base: Expr) -> Optional[str]:
+        if array := self._indexed_object(base):
+            return array.type_name
         if not isinstance(base, Ident):
             return None
         key = base.name.casefold()
@@ -4285,15 +4331,24 @@ class Emitter:
                 held := self._static_object(stmt.value)) is not None:
             if self._object_type(self._receiver_type(stmt.target)) != held[1]:
                 raise SPlusTranslateError("a library object takes a static object only of its own declared type")
-            out.append(f"{indent}{mangle_ident(stmt.target.name)} ={held[0]}; ")
+            out.append(f"{indent}{self._object_ref(stmt.target)} ={held[0]}; ")
+            return
+        if (isinstance(stmt.target, Ident) and self.ctx.is_object(stmt.target.name)
+                and isinstance(stmt.value, Member) and (owner := self._receiver_type(stmt.value.base))):
+            receiver = self._object_ref(stmt.value.base)
+            member = self._declared_member(self.simplsharp.resolve_type(owner), stmt.value.name, static=False)
+            if not member or not member.readable:
+                raise SPlusTranslateError("the SIMPL# instance has no readable member of that name")
+            if member.kind != "object:" + self._object_type(self._receiver_type(stmt.target)):
+                raise SPlusTranslateError("library object member assignment requires the same declared type")
+            out.append(f"{indent}{self._object_ref(stmt.target)} ={receiver}.{stmt.value.name}; ")
             return
         if (isinstance(stmt.target, Ident) and self.ctx.locals.get(stmt.target.name.casefold()) == "object"
                 and isinstance(stmt.value, Index) and isinstance(stmt.value.base, Ident)):
-            name = stmt.value.base.name.casefold()
-            array = self.ctx.object_arrays.get(name)
-            if not array or name in self.ctx.locals or self._receiver_type(stmt.target) != array.type_name:
+            array = self._indexed_object(stmt.value)
+            if not array or self._receiver_type(stmt.target) != array.type_name:
                 raise SPlusTranslateError("library object element assignment requires the same declared type")
-            out.append(f"{indent}{mangle_ident(stmt.target.name)} ={mangle_ident(array.name)}[ {self._index(stmt.value.index)} ]; ")
+            out.append(f"{indent}{mangle_ident(stmt.target.name)} ={self._object_ref(stmt.value)}; ")
             return
         target = self._static_member(stmt.target, write=True) if isinstance(stmt.target, Member) else None
         if target is None and isinstance(stmt.target, Member) and (owner := self._receiver_type(stmt.target.base)):
@@ -4334,6 +4389,9 @@ class Emitter:
                     return
                 value = self._typed_argument(stmt.value, kind)
             elif kind.startswith("object:") and instance and self._operand_kind(stmt.value) == "object":
+                value_type = self._receiver_type(stmt.value)
+                if not value_type or kind != "object:" + self._object_type(value_type):
+                    raise SPlusTranslateError("library object member assignment requires the same declared type")
                 out.append(f"{indent}{self._object_ref(stmt.target.base)} . {stmt.target.name} ={self._library_argument(stmt.value)}; ")
                 return
             else:
@@ -4471,7 +4529,7 @@ class Emitter:
         if isinstance(expr, Ident) and self.ctx.is_callback_string(expr.name):
             return f"{mangle_ident(expr.name)}  .ToString()"
         if isinstance(expr, Call) and expr.name.casefold() == "getsymbolinstancename" and not expr.args:
-            return "GetSymbolInstanceName ( )"
+            return self.receiver + "GetSymbolInstanceName ( )"
         if isinstance(expr, Binary) and expr.op == "+" and not expr.grouped:
             left = self._string_value(expr.left)
             right = self.csharp(expr.right) if isinstance(expr.right, Binary) else self._string_value(expr.right)
@@ -4595,7 +4653,8 @@ class Emitter:
         return isinstance(expr, Ident) and self.ctx.is_string(expr.name)
 
     def _stamp(self, line: int, out: list, indent: str) -> None:
-        out.append(f"{indent}__context__.SourceCodeLine = {line};")
+        if not self.library:
+            out.append(f"{indent}__context__.SourceCodeLine = {line};")
 
     def _emit_block(self, stmts: list, out: list, indent: str) -> None:
         for stmt in stmts:
@@ -4686,7 +4745,7 @@ class Emitter:
             out.append(f"{indent}    {{ ")
             out.append(
                 f"{indent}    SimplPlusException __splus_exceptionobj__ = "
-                "new SimplPlusException(__splus_exception__, this );"
+                f"new SimplPlusException(__splus_exception__, {self.caller} );"
             )
             out.append(indent + "    ")
             self._in_catch += 1
@@ -4705,7 +4764,7 @@ class Emitter:
             if isinstance(stmt.dest, Index) and isinstance(stmt.dest.base, Ident):
                 trail = "" if self.ctx.signal_kind(stmt.dest.base.name) or stmt.dest.base.name.casefold() in self.ctx.params else " "
                 dest = f"{self.csharp(stmt.dest.base)} [ {self._index(stmt.dest.index)}{trail}]"
-            call = f"MakeString ( {dest} , {_cs_string(fmt)}"
+            call = f"{self.receiver}MakeString ( {dest} , {_cs_string(fmt)}"
             if args:
                 call += f", {args})"
             else:
@@ -4756,7 +4815,12 @@ class Emitter:
             return
         if isinstance(stmt, Return):
             if self.ctx.gather_args is not None:
-                raise SPlusTranslateError(f"line {stmt.line}: RETURN in a GATHEREVENTHANDLER is not supported")
+                if stmt.value is not None:
+                    raise _source_error(stmt.line, 1002, "a GATHEREVENTHANDLER cannot return a value")
+                raise SPlusTranslateError(
+                    f"line {stmt.line}: RETURN in a GATHEREVENTHANDLER produces invalid C# (CS0126). "
+                    "Use IF to guard the remaining statements."
+                )
             if stmt.value is None and self.ctx.returns in ("helper_integer", "helper_string"):
                 raise _source_error(stmt.line, 1002, "missing '(': a RETURN in a value function must give the value")
             self._stamp(stmt.line, out, indent)
@@ -4769,6 +4833,8 @@ class Emitter:
             elif self.ctx.returns == "string":
                 out.append(f"{indent}return ( {self._string_value(stmt.value)} )  .ToString() ; ")
             elif self.ctx.returns == "helper_string":
+                if self.library and isinstance(stmt.value, Binary) and stmt.value.op == "+":
+                    raise _source_error(stmt.line, 1002, "assign the concatenation to a STRING before returning it")
                 out.append(f"{indent}return ( {self._string_value(stmt.value)} ) ; ")
             else:
                 number = self.ctx.return_kind
@@ -4799,20 +4865,22 @@ class Emitter:
         text = stmt.kind == "string"
         base = "CrestronString" if text else _LOCAL_CTYPE[stmt.kind]
         encoding = self.module.string_encoding
+        if encoding == _INHERITED_ENCODING:
+            encoding = self.receiver + encoding
         declared: list[str] = []
         passes: tuple[list[str], list[str]] = ([], [])
         for name, length in stmt.names:
             ref, outer = mangle_ident(name), stmt.outer.get(name.casefold())
             if text and outer is None:
                 declared.append(f"{indent}CrestronString {ref};")
-                passes[0].append(f"{indent}{ref}  = new CrestronString( {encoding}, {length if length is not None else 0}, this );")
+                passes[0].append(f"{indent}{ref}  = new CrestronString( {encoding}, {length if length is not None else 0}, {self.caller} );")
             elif text:
                 declared.append(f"{indent}CrestronString [] {ref};")
                 passes[1].extend(
                     [
                         f"{indent}{ref}  = new CrestronString[ {outer + 1} ];",
                         f"{indent}for( uint i = 0; i < {outer + 1}; i++ )",
-                        f"{indent}    {ref} [i] = new CrestronString( {encoding}, {length}, this );",
+                        f"{indent}    {ref} [i] = new CrestronString( {encoding}, {length}, {self.caller} );",
                     ]
                 )
             elif outer is not None:
@@ -5205,16 +5273,13 @@ class Emitter:
 
     def emit_simplsharp_initialize(self) -> str:
         out = []
-        arrays = self.ctx.object_arrays
-        if len(arrays) > 1:
-            raise SPlusTranslateError("construction order for several library object arrays is unproven")
         for item in self.module.field_items:
-            if isinstance(item, ObjectVar) and item.bound is not None:
-                continue
-            if isinstance(item, (MutexVar, ObjectVar)):
-                kind = "__CMutex__" if isinstance(item, MutexVar) else self._object_type(item.type_name)
-                out.append(f"    {mangle_ident(item.name)}  = new {kind}();")
-        for item in arrays.values():
+            if isinstance(item, MutexVar):
+                out.append(f"    {mangle_ident(item.name)}  = new __CMutex__();")
+        for item in self.module.field_items:
+            if isinstance(item, ObjectVar) and item.bound is None:
+                out.append(f"    {mangle_ident(item.name)}  = new {self._object_type(item.type_name)}();")
+        for item in self.ctx.object_arrays.values():
             kind, name, count = self._object_type(item.type_name), mangle_ident(item.name), item.bound + 1
             out.extend((f"    {name} = new {kind}[ {count} ];", f"    for( uint i = 0; i < {count}; i++ )",
                         "    {", f"        {name} [i] = new {kind}();", "    }"))
@@ -5367,6 +5432,10 @@ class Emitter:
         ret_type = "CrestronString" if helper.string_result else (_LOCAL_CTYPE[helper.result] if helper.returns else "void")
         params = " , ".join(f"{' ' if param.by_value else ''}{_parameter_type(param)} {mangle_ident(param.name)}" for param in helper.params)
         param_sig = ", " + params if params else ""
+        access = "private"
+        if self.library:
+            access = "static public"
+            param_sig = ", SplusObject __caller__" + param_sig
         if _returns_at_top_level(helper.body):
             trailer = "\n            }"
         elif helper.string_result:
@@ -5378,7 +5447,7 @@ class Emitter:
                 else "\n            }"
             )
         rendered = (
-            f"        private {ret_type} {mangle_ident(helper.name)} "
+            f"        {access} {ret_type} {mangle_ident(helper.name)} "
             f"(  SplusExecutionContext __context__{param_sig} ) "
             "\n            { \n"
             + "\n".join(body)
@@ -5838,6 +5907,11 @@ def _padded_lowering(width: int, long: bool, conversion: str) -> tuple[str, str]
     return None
 
 
+_CONSTRUCTOR = (
+    "public {class_name} ( string InstanceName, string ReferenceID, Crestron.Logos.SplusObjects.CrestronStringEncoding nEncodingType )"
+    " : base( InstanceName, ReferenceID, nEncodingType ) {{}}"
+)
+
 _BOILERPLATE_TEMPLATE = """\
     public override void LogosSimplSharpInitialize()
     {{
@@ -5845,7 +5919,7 @@ _BOILERPLATE_TEMPLATE = """\
 {inner}
     }}
 {indent}
-    public {class_name} ( string InstanceName, string ReferenceID, Crestron.Logos.SplusObjects.CrestronStringEncoding nEncodingType ) : base( InstanceName, ReferenceID, nEncodingType ) {{}}
+    {constructor}
 {indent}
 {indent}
 {wait_fields}{indent}
@@ -5862,22 +5936,25 @@ _BOILERPLATE_TEMPLATE = """\
 {indent}
     SplusNVRAM _SplusNVRAM = null;
 {indent}
-    public class __CEvent__ : CEvent
+"""
+
+_HELPER_TYPES = """\
+    public class __CEvent__{suffix} : CEvent
     {{
-        public __CEvent__() {{}}
+        public __CEvent__{suffix}() {{}}
         public void Close() {{ base.Close(); }}
         public int Reset() {{ return base.Reset() ? 1 : 0; }}
         public int Set() {{ return base.Set() ? 1 : 0; }}
         public int Wait( int timeOutInMs ) {{ return base.Wait( timeOutInMs ) ? 1 : 0; }}
     }}
-    public class __CMutex__ : CMutex
+    public class __CMutex__{suffix} : CMutex
     {{
-        public __CMutex__() {{}}
+        public __CMutex__{suffix}() {{}}
         public void Close() {{ base.Close(); }}
         public void ReleaseMutex() {{ base.ReleaseMutex(); }}
         public int WaitForMutex() {{ return base.WaitForMutex() ? 1 : 0; }}
     }}
-     public int IsNull( object obj ){{ return (obj == null) ? 1 : 0; }}
+     {static}public int IsNull{suffix}( object obj ){{ return (obj == null) ? 1 : 0; }}
 }}
 
 """
@@ -5888,6 +5965,7 @@ class TranslationResult:
     namespace: str
     class_name: str
     csharp: str
+    source_libraries: dict[str, str] = field(default_factory=dict)
 
 
 # The writer leaves the rest of a source body one level deeper after CATCH.
@@ -5917,6 +5995,8 @@ def translate_module(
     session: CompileSession | None = None,
     series=None,
     crestron_module: bool = False,
+    imports: Sequence[SourceExports] = (),
+    library: str = "",
 ) -> TranslationResult:
     """Return the final generation for the requested series, advancing the supplied compile session."""
 
@@ -5932,7 +6012,8 @@ def translate_module(
     pending = CompileSession() if session is None else replace(session)
     socket_setup = pending.generate(passes)
     first_wait = pending.number_waits(sum(wait.label is None for wait in _module_waits(module)), passes)
-    emitter = Emitter(module, class_name, simplsharp, socket_setup=socket_setup, first_wait=first_wait)
+    emitter = Emitter(module, class_name, simplsharp, socket_setup=socket_setup, first_wait=first_wait,
+                      imports=imports, library=bool(library))
 
     event_numbers = {id(block): n for n, block in emitter._numbered_events()}
     methods = []
@@ -5993,6 +6074,7 @@ def translate_module(
         "using Crestron.Logos.SplusLibrary;",
         "using Crestron.Logos.SplusObjects;",
         "using Crestron.SimplSharp;",
+        *(f"using {item.namespace};" for item in imports),
         *(f"using {name};" for name in (simplsharp.using_namespaces if simplsharp is not None else ())),
         "",
         f"namespace {namespace}",
@@ -6002,6 +6084,12 @@ def translate_module(
         "        static CCriticalSection g_criticalSection = new CCriticalSection();",
         *methods,
     ]
+    constructor = _CONSTRUCTOR.format(class_name=class_name)
+    if library:
+        parts.append("        " + constructor)
+        parts.append(_HELPER_TYPES.format(suffix=mangled_upper if module.helpers else mangle_stem(library), static="static "))
+        parts.append("}")
+        return TranslationResult(namespace, class_name, "\n".join(parts))
     tail = [
         "    ",
         "    public override void LogosSplusInitialize()",
@@ -6011,12 +6099,12 @@ def translate_module(
         "    ",
         _BOILERPLATE_TEMPLATE.format(
             indent="    ", inner="        ",
-            class_name=class_name,
+            constructor=constructor,
             consts=consts + "\n" if consts else "",
             wait_fields="".join(f"    private WaitFunction {name}_Callback;\n" for name in emitter._wait_names.values()),
             simplsharp_initialize="".join("    " + line + "\n" for line in simplsharp_initialize.splitlines()),
             nvram_members=nvram_members + ("\n" + " " * max(0, 8 - indent) if nvram_members else ""),
-        ).rstrip("\n"),
+        ) + _HELPER_TYPES.format(suffix="", static="").rstrip("\n"),
     ]
     parts.append(_at_indent("\n".join(tail), 4, indent))
     outside = max(0, indent - 4)
@@ -6040,7 +6128,13 @@ def translate_source(
     session: CompileSession | None = None,
     series=None,
     crestron_module: bool = False,
+    source_libraries=None,
 ) -> TranslationResult:
+    from .splus_source import resolve
+
+    sources = resolve(text, source_libraries, series=csharp_target(series))
+    if sources is not None:
+        return sources.translate(stem=stem, simplsharp=simplsharp, session=session, series=series, crestron_module=crestron_module)
     module = parse(text, series=csharp_target(series))
     return translate_module(
         module, mangle_stem(stem).upper(), simplsharp, session=session, series=series, crestron_module=crestron_module
@@ -6066,7 +6160,10 @@ _LIBRARY_NAME_PLACEHOLDER = "[**SimplSharp Library Name**]"
 
 
 def requested_libraries(usp_bytes: bytes, *, stock: Optional[bool] = None) -> tuple[str, ...]:
-    text = decode_module_source(usp_bytes)
+    return library_names(decode_module_source(usp_bytes), stock=stock)
+
+
+def library_names(text: str, *, stock: Optional[bool] = None) -> tuple[str, ...]:
     return tuple(
         name
         for name in scan_simplsharp_libraries(text, stock=stock)
@@ -6082,6 +6179,7 @@ def translate_module_bytes(
     session: CompileSession | None = None,
     series=None,
     crestron_module: bool = False,
+    source_libraries=None,
 ) -> TranslationResult:
     from smw_parser.module_inline import ModuleDecodeLimitError
 
@@ -6090,5 +6188,6 @@ def translate_module_bytes(
     except ModuleDecodeLimitError as exc:
         raise SPlusTranslateError(str(exc)) from exc
     return translate_source(
-        text, stem=stem, simplsharp=simplsharp, session=session, series=series, crestron_module=crestron_module
+        text, stem=stem, simplsharp=simplsharp, session=session, series=series, crestron_module=crestron_module,
+        source_libraries=source_libraries,
     )

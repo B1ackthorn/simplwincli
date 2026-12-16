@@ -38,7 +38,7 @@ MODULE_SUFFIXES = frozenset({".cmc", ".umc", ".usp", ".ush", ".csp", ".csh", ".c
 ARCHIVES = frozenset({"cresirdb.zip", "crssplus.dat", "crsprtct.dat", "crsnoimp.dat"})
 EXCLUDED_DIRECTORIES = frozenset({".git", "bin", "obj", ".venv", "__pycache__"})
 _COMMENT = re.compile(r'"(?:\\.|[^"\\])*"|/\*[\s\S]*?\*/|//[^\r\n]*')
-_LIBRARY = re.compile(r'^\s*#(USER|CRESTRON)_SIMPL(SHARP|PLUS)_LIBRARY\s+"([^"\r\n]+)"', re.I | re.M)
+_LIBRARY = re.compile(r'^\s*#\s*(USER|CRESTRON)_(?:SIMPL(SHARP|PLUS)_)?LIBRARY\s+"([^"\r\n]+)"', re.I | re.M)
 
 
 def _ref(descriptor: AssetDescriptor) -> dict[str, str]:
@@ -126,7 +126,7 @@ def _module_entry(blob: bytes, name: str, origin: str) -> dict[str, Any]:
             library = match[3].strip()
             if not library or library.startswith("[**"):
                 continue
-            kind = ".clz" if match[2].casefold() == "sharp" else (".csl" if match[1].casefold() == "crestron" else ".usl")
+            kind = ".clz" if (match[2] or "").casefold() == "sharp" else (".csl" if match[1].casefold() == "crestron" else ".usl")
             dependency = _dependency(library if library.casefold().endswith(kind) else library + kind,
                                      "official" if match[1].casefold() == "crestron" else "user")
             result["dependencies"].append(dependency)
@@ -246,6 +246,7 @@ class _Importer:
         suffix = PurePosixPath(logical).suffix.casefold()
         name = PurePosixPath(logical).name
         kinds = {".umc": "user-module", ".cmc": "stock-module", ".usp": "simplplus-module", ".clz": "simplsharp-module",
+                 ".usl": "simplplus-library",
                  ".ir": "ir-driver", ".ush": "simplplus-interface", ".csp": "crestron-simplplus-source", ".csh": "crestron-simplplus-interface"}
         descriptor = self.input(blob, logical, kinds.get(suffix, "module-support"), metadata=metadata)
         if self.pool and len(blob) <= MAX_MODULE_SOURCE_BYTES:

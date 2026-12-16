@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+from simpl_compiler import splus_source
 from simpl_compiler.splus_translate import SPlusTranslateError, active_source, decode_module_source, header_encoding
+from smw_parser.bounded_io import BoundedReadError, read_bounded
 from smw_parser.module_inline import ModuleDecodeLimitError
 
 from .blocks import Block, blocks_from_bytes, read_blocks
@@ -318,21 +320,45 @@ class ModuleFinder:
         self._interfaces: dict[Path, Block | None] = {}
         self._declared: dict[tuple[Path, int], Block | None] = {}
         self._source_facts: dict[Path, SourceFacts] = {}
+        self._ambiguous_libraries: set[str] = set()
+        self._source_inputs: dict[str, tuple[str, bytes]] = {}
         self._directive_encodings: dict[Path, int | None] = {}
         for directory in directories:
             if not directory.is_dir():
                 continue
             for entry in directory.iterdir():
-                self._index.setdefault(entry.name.lower(), entry)
+                key = entry.name.lower()
+                previous = self._index.setdefault(key, entry)
+                if key.endswith(".usl") and previous != entry:
+                    self._ambiguous_libraries.add(key)
 
     def find(self, name: str) -> Path | None:
         return self._index.get(name.lower())
+
+    def source_library(self, name: str) -> tuple[str, bytes] | None:
+        key = name.lower()
+        if key in self._ambiguous_libraries:
+            raise SPlusTranslateError(f"ambiguous SIMPL+ source library {name!r}")
+        if not key.endswith(".usl") or (path := self.find(name)) is None:
+            return None
+        if key not in self._source_inputs:
+            if path.is_symlink() or not path.is_file():
+                raise SPlusTranslateError(f"expected a regular SIMPL+ source library {name!r}")
+            try:
+                self._source_inputs[key] = (path.name, read_bounded(path, maximum=splus_source.MAX_SOURCE_BYTES))
+            except (OSError, BoundedReadError) as exc:
+                raise SPlusTranslateError(f"cannot read SIMPL+ source library {name!r}") from exc
+        return self._source_inputs[key]
 
     def overlay(self, files: dict[str, Path]) -> ModuleFinder:
         """A finder over the same files in which ``files`` stand in for the names they list; what was read is shared."""
 
         other = copy.copy(self)
         other._index = {**self._index, **{name.lower(): path for name, path in files.items()}}
+        other._source_inputs = {}
+        other._source_facts = {}
+        other._declared = {}
+        other._directive_encodings = {}
         return other
 
     def interface(self, name: str) -> Block | None:
@@ -367,7 +393,7 @@ class ModuleFinder:
         if found is None:
             return ENCODING_ASCII
         if found not in self._directive_encodings:
-            self._directive_encodings[found] = directive_encoding(found, series=self.series)
+            self._directive_encodings[found] = directive_encoding(found, series=self.series, lookup=self.source_library)
         return self._directive_encodings[found]
 
     def declared_interface(self, name: str, shell: Block | None) -> Block | None:
@@ -377,7 +403,7 @@ class ModuleFinder:
         key = (found, id(shell))
         if key not in self._declared:
             try:
-                pairs = splus_slots.declared_slots(found.read_bytes(), series=self.series)
+                pairs = splus_slots.declared_slots(found.read_bytes(), series=self.series, lookup=self.source_library)
             except OSError:
                 pairs = None
             self._declared[key] = None if pairs is None else Block([*shell.pairs, *pairs])
@@ -390,7 +416,10 @@ class ModuleFinder:
         if found not in self._source_facts:
             try:
                 text = decode_module_source(found.read_bytes())
-                if self.series is not None:
+                sources = splus_source.resolve(text, self.source_library, series=self.series)
+                if sources is not None:
+                    text = sources.module.declarations
+                elif self.series is not None:
                     text = active_source(text, series=self.series)
             except (OSError, ModuleDecodeLimitError):
                 facts = SourceFacts(cause=SOURCE_UNREADABLE)
@@ -398,6 +427,9 @@ class ModuleFinder:
                 facts = SourceFacts(cause=SOURCE_REGION_UNRESOLVED, case=str(error))
             else:
                 libraries = splus_storage.libraries(text)
+                if sources is not None:
+                    libraries = tuple(dict.fromkeys((*libraries, *(key for unit in sources.libraries
+                                                                  for key in splus_storage.libraries(unit.text)))))
                 try:
                     facts = SourceFacts(splus_storage.claim(text), libraries)
                 except splus_storage.StorageError as error:
@@ -714,7 +746,7 @@ def bounded_by_header(block: Block, header: Block) -> Block:
     return Block(pairs)
 
 
-def directive_encoding(path: Path, *, series: int | None = None) -> int | None:
+def directive_encoding(path: Path, *, series: int | None = None, lookup=None) -> int | None:
     """The number a module source's encoding directive states, the first without one; ``None`` unreadable."""
 
     try:
@@ -724,6 +756,9 @@ def directive_encoding(path: Path, *, series: int | None = None) -> int | None:
     if all(word.lower() == ASCII_DIRECTIVE for word in ENCODING_DIRECTIVE.findall(text)):
         return ENCODING_ASCII
     try:
+        sources = splus_source.resolve(text, lookup, series=series)
+        if sources is not None:
+            return header_encoding(sources.module.text, series=series, imported_constants=sources.module.constants)
         return header_encoding(text, series=series)
     except ValueError:
         return None

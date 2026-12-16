@@ -116,8 +116,11 @@ def test_doctor_requires_the_converter_and_a_paired_module_index(tmp_path, monke
     assert "versions differ from the installed" in capsys.readouterr().err
     assert catalog.main(command[2:]) == 0
     capsys.readouterr()
+    monkeypatch.setenv("SIMPLWIN_NETCF35_REFERENCE_DIR", str(tmp_path / "absent"))
     assert local_doctor.check_local(root, as_json=True) == 0
-    assert json.loads(capsys.readouterr().out)["problems"] == []
+    report = json.loads(capsys.readouterr().out)
+    assert report["problems"] == []
+    assert "3-Series" in report["netcf35_references"] and "SIMPLWIN_NETCF35_REFERENCE_DIR" in report["netcf35_references"]
     (inputs.ide.parent / "cmcvtbin.dll").write_bytes(b"unrecognized")
     assert local_doctor.check_local(root, as_json=True) == 1
     problem, = json.loads(capsys.readouterr().out)["problems"]

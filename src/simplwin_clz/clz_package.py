@@ -68,6 +68,7 @@ class ClzRequest:
     documentation: bytes | None = None
     resources: Mapping[str, bytes] = field(default_factory=dict)
     dependencies: Sequence[Dependency] = ()
+    series: int | None = None
 
     @property
     def assembly_filename(self) -> str:
@@ -91,6 +92,7 @@ class ClzFileRequest:
     dependencies: Mapping[str, str] = field(default_factory=dict)
     resources: Mapping[str, str] = field(default_factory=dict)
     replace_sha256: str | None = None
+    series: int | None = None
 
 
 def _program_info(request: ClzRequest) -> str:
@@ -226,21 +228,11 @@ def build_clz(request: ClzRequest) -> bytes:
         roles[normalized.casefold()] = normalized
         members[normalized] = dependency.payload
 
-    safety = analyze_assembly_set(
-        (
-            AssemblyInput(request.assembly_filename, request.assembly),
-            *(
-                AssemblyInput(item.filename, item.payload)
-                for item in request.dependencies
-            ),
-            *(
-                AssemblyInput(filename, payload)
-                for filename, payload in request.resources.items()
-                if filename.casefold().endswith((".dll", ".exe"))
-                and filename != request.assembly_filename
-            ),
-        )
-    )
+    assemblies = {
+        name: data for name, data in members.items()
+        if name.casefold().endswith((".dll", ".exe"))
+    }
+    safety = analyze_assembly_set(AssemblyInput(name, data) for name, data in assemblies.items())
     if not safety.safe:
         document = safety.to_dict()
         if safety.errors:
@@ -263,6 +255,16 @@ def build_clz(request: ClzRequest) -> bytes:
                 f"assembly member {filename!r} does not match its managed identity",
                 code=REFUSAL_ASSEMBLY_IDENTITY,
                 safety_result=safety.to_dict(),
+            )
+
+    if request.series == 3:
+        from simpl_compiler.splus_managed import FRAMEWORK_MISMATCH, series3_library_problem
+
+        if problem := series3_library_problem(assemblies):
+            member, code, detail = problem
+            raise ClzError(
+                f"{request.name}.clz ({member}): {detail}",
+                code="CLZ-FRAMEWORK-MISMATCH" if code == FRAMEWORK_MISMATCH else "CLZ-LIBRARY-SIGNATURE",
             )
 
     out = BytesIO()
@@ -362,6 +364,7 @@ def package_clz_files(request: ClzFileRequest) -> dict[str, Any]:
         ),
         resources=resources,
         dependencies=dependencies,
+        series=request.series,
     )
     blob = build_clz(low_level)
     problems = verify_clz(blob)
@@ -397,6 +400,8 @@ def package_clz_files(request: ClzFileRequest) -> dict[str, Any]:
         "compiler_rev": request.compiler_rev,
         "inputs": identities,
     }
+    if request.series is not None:
+        request_document["series"] = request.series
     request_sha256 = hashlib.sha256(
         json.dumps(
             request_document,
@@ -422,6 +427,7 @@ def package_clz_files(request: ClzFileRequest) -> dict[str, Any]:
             "proves_spluscc_consumption": False,
         },
         "request_sha256": request_sha256,
+        **({"series": request.series} if request.series is not None else {}),
         "package_sha256": package_sha256,
         "package_bytes": len(blob),
         "output": str(Path(request.output).expanduser().absolute()),
@@ -434,6 +440,8 @@ def package_clz_files(request: ClzFileRequest) -> dict[str, Any]:
 
 
 def _validate_library_metadata(request: ClzRequest) -> None:
+    if request.series is not None and (type(request.series) is not int or request.series not in (3, 4)):
+        raise ClzError("series must be 3 or 4")
     if not isinstance(request.name, str) or not _LIBRARY_NAME.fullmatch(request.name):
         raise ClzError(
             "library name must be a bounded filename-safe identifier",
@@ -481,6 +489,7 @@ def _validate_file_request(request: ClzFileRequest) -> None:
             request.minimum_firmware,
             request.version,
             request.compiler_rev,
+            series=request.series,
         )
     )
     if request.replace_sha256 is not None and not _SHA256.fullmatch(

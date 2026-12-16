@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from contextvars import ContextVar
-from itertools import product
+from itertools import chain, product
 from pathlib import Path
 
-from simplwin_clz.open_compiler import discover_open_toolchain
+from simplwin_clz.open_compiler import NET472_REFERENCE_NAMES, discover_open_toolchain
 
+from .splus_assembly_identity import read_identity, read_references
+from .splus_certificate import has_authenticode_certificate
+from .splus_library import SPlusLibraryError
 from .version_resource import VersionResourceError, pad_string_lengths
 
 # The CLI metadata version vendor modules carry; the open compiler emits a later one in the same 12-byte field.
@@ -19,6 +23,15 @@ VENDOR_METADATA_VERSION = b"v2.0.50727"
 OPEN_COMPILER_METADATA_VERSION = b"v4.0.30319"
 COMPILE_SECONDS = 60
 MAX_CHECKED_REFERENCES = 2
+COMPACT_DIRECTORY = "SIMPLWIN_NETCF35_REFERENCE_DIR"
+FRAMEWORK_MISMATCH = "splus-framework-mismatch"
+LIBRARY_SIGNATURE = "simplsharp-library-signature"
+COMPACT_ASSEMBLIES = ("mscorlib", "System", "System.Core", "System.Xml")
+FRAMEWORK_FILES = frozenset(name.casefold() for name in NET472_REFERENCE_NAMES) | {
+    name.casefold() + ".dll" for name in COMPACT_ASSEMBLIES
+}
+COMPACT_IDENTITY = ((3, 5, 0, 0), bytes.fromhex("969db8053d3322ac"))
+_LEGACY_CORE = ((2, 0, 0, 0), bytes.fromhex("b77a5c561934e089"))
 
 
 class ManagedCompileError(ValueError):
@@ -29,6 +42,75 @@ class ManagedCompileError(ValueError):
 
 class ReferenceSelectionError(ManagedCompileError):
     """Two candidate references did not establish one compiled assembly."""
+
+
+class CompactFrameworkError(ManagedCompileError):
+    """A 3-Series compile needs the Compact Framework reference assemblies."""
+
+
+def compact_references() -> dict[str, bytes]:
+    directory = os.environ.get(COMPACT_DIRECTORY)
+    if not directory and os.name == "nt":
+        base = os.environ.get("ProgramFiles(x86)") or os.environ.get("ProgramFiles")
+        if base:
+            directory = str(Path(base) / "Microsoft.NET/SDK/CompactFramework/v3.5/WindowsCE")
+    if not directory or not Path(directory).is_absolute():
+        raise CompactFrameworkError(f"3-Series needs .NET Compact Framework 3.5. Set {COMPACT_DIRECTORY} to the WindowsCE reference folder.")
+    references = {}
+    for name in COMPACT_ASSEMBLIES:
+        path = Path(directory) / (name + ".dll")
+        try:
+            if not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+                raise OSError
+            data = path.read_bytes()
+            identity = read_identity(data)
+        except (OSError, SPlusLibraryError) as exc:
+            raise CompactFrameworkError(f"3-Series needs a readable {path.name} in {COMPACT_DIRECTORY}.") from exc
+        if identity.name != name or (identity.version, identity.public_key_token) != COMPACT_IDENTITY:
+            raise CompactFrameworkError(f"{path.name} in {COMPACT_DIRECTORY} must target .NET Compact Framework 3.5 for 3-Series.")
+        references[path.name] = data
+    return references
+
+
+def compact_problem(data: bytes, *, require_core: bool = True) -> str | None:
+    """The CLR metadata label alone does not identify the framework the assembly references."""
+
+    try:
+        references = read_references(data)
+    except SPlusLibraryError:
+        return "3-Series cannot verify the assembly's .NET Compact Framework references."
+    uses_compact = any(ref.name.casefold() == "mscorlib" and (ref.version, ref.public_key_token) == COMPACT_IDENTITY
+                       for ref in references)
+    for ref in references:
+        name = ref.name.casefold()
+        # Accepted stock libraries can also carry a secondary CLR 2.0 core reference.
+        if uses_compact and name == "mscorlib" and (ref.version, ref.public_key_token) == _LEGACY_CORE:
+            continue
+        if name in {"netstandard", "system.runtime", "system.private.corelib"} or (
+            name.startswith("system.") and ref.version[0] >= 4
+        ) or (
+            name in {"mscorlib", "system", "system.core", "system.xml"}
+            and (ref.version, ref.public_key_token) != COMPACT_IDENTITY
+        ):
+            version = ".".join(map(str, ref.version))
+            return f"3-Series requires .NET Compact Framework 3.5. A dependency references {ref.name} {version} for a different framework."
+    if require_core and not uses_compact:
+        return "3-Series cannot verify the assembly's .NET Compact Framework 3.5 core reference."
+    return None
+
+
+def series3_library_problem(assemblies: Mapping[str, bytes]) -> tuple[str, str, str] | None:
+    """Report the member, code and remedy for a SIMPL# package that cannot target 3-Series."""
+    for member, data in assemblies.items():
+        if problem := compact_problem(data):
+            return member, FRAMEWORK_MISMATCH, problem
+    for member, data in assemblies.items():
+        if not has_authenticode_certificate(data):
+            return member, LIBRARY_SIGNATURE, (
+                "3-Series requires an embedded Authenticode signature on each SIMPL# DLL. "
+                "Use a signed 3-Series library and its original dependencies from the Crestron SIMPL# plugin."
+            )
+    return None
 
 
 class ReferenceStage:
@@ -98,6 +180,7 @@ def compile_assembly(
     references: Mapping[str, bytes],
     *,
     extra_references: Sequence[Path] = (),
+    compact_framework: Mapping[str, bytes] | None = None,
     alternate_references: Sequence[tuple[str, bytes]] = (),
     reference_public_key: bytes | None = None,
     input_checks: list[bool] | None = None,
@@ -112,9 +195,9 @@ def compile_assembly(
         scratch = Path(raw)
         staged = scratch / "references"
         staged.mkdir()
-        references_by_name = list(toolchain.reference_files)
+        references_by_name = [] if compact_framework is not None else list(toolchain.reference_files)
         seen = {path.name.casefold() for path in references_by_name}
-        for name, data in references.items():
+        for name, data in chain((compact_framework or {}).items(), references.items()):
             if Path(name).name != name or name.casefold() in seen:
                 continue
             seen.add(name.casefold())

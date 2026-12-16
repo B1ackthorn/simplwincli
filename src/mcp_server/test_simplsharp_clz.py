@@ -58,6 +58,21 @@ def test_simplsharp_clz_tool_routes_confined_explicit_members(
     }
 
 
+def test_simplsharp_clz_tool_checks_the_selected_processor(monkeypatch, tmp_path):
+    from simplwin_clz.tests.managed_assembly import managed_assembly
+
+    programs = tmp_path / "programs"
+    outputs = tmp_path / "outputs"
+    programs.mkdir()
+    outputs.mkdir()
+    (programs / "Main.dll").write_bytes(managed_assembly("Main", (), compact=True))
+    monkeypatch.setattr(server, "PROGRAMS_ROOT", programs)
+    monkeypatch.setattr(server, "OUTPUT_ROOT", outputs)
+    result = server.package_simplsharp_clz("Main", "Main.dll", "Main.clz", "1.0", series=3)
+    assert result["refusal_code"] == "CLZ-LIBRARY-SIGNATURE"
+    assert not (outputs / "Main.clz").exists()
+
+
 def test_simplsharp_clz_tool_refuses_program_root_escape_before_controller(
     monkeypatch, tmp_path
 ) -> None:

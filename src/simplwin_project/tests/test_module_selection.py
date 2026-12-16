@@ -32,6 +32,32 @@ def test_transitive_modules_interfaces_and_managed_library_are_selected(tmp_path
     assert report["omitted_files"] == 2
 
 
+@pytest.mark.parametrize("series", [3, 4])
+def test_only_active_libraries_are_requested_from_the_user_directory(tmp_path, series):
+    user = tmp_path / "user"
+    user.mkdir()
+    program = tmp_path / "Program.smw"
+    program.write_bytes(source("Control.usp"))
+    (tmp_path / "Control.usp").write_bytes(
+        f'#IF_SERIES{series}\r\n#USER_LIBRARY "Present"\r\n#ELSE\r\n#USER_LIBRARY "Absent"\r\n#ENDIF\r\n'
+        '#IF_NOT_DEFINED WIDTH\r\n#USER_LIBRARY "Missing"\r\n#USER_SIMPLSHARP_LIBRARY "Other"\r\n#ENDIF\r\n'.encode()
+    )
+    (user / "Present.usl").write_bytes(
+        f'#DEFINE_CONSTANT WIDTH 4\r\n#IF_SERIES{series}\r\n#USER_SIMPLSHARP_LIBRARY "Managed"\r\n#ELSE\r\n'
+        '#USER_SIMPLSHARP_LIBRARY "Unavailable"\r\n#ENDIF\r\n'.encode()
+    )
+    (tmp_path / "Managed.clz").write_bytes(b"library")
+    files = [tmp_path / "Control.usp", tmp_path / "Managed.clz"]
+    search = UserModuleSearch(tmp_path, None, user, set())
+    targets = []
+    selected, report = select_modules(program, files, search=search, series=lambda raw: targets.append(raw) or series)
+    assert targets == [program.read_bytes()]
+    assert report["mode"] == "referenced"
+    assert {p.name for p in selected} == {"Control.usp", "Present.usl", "Managed.clz"}
+    with pytest.raises(NativeIntakeError, match=r"Absent\.usl"):
+        select_modules(program, files, search=search, series=7 - series)
+
+
 def test_splus_selection_keeps_each_source_and_header_at_one_origin(tmp_path):
     job = tmp_path / "job"
     user = tmp_path / "user"
@@ -172,6 +198,41 @@ def test_unnamed_module_instance_preserves_the_folder(tmp_path):
     selected, report = select_modules(program, [module])
     assert selected == [module]
     assert report["mode"] == "folder-fallback"
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_configured_user_containers_follow_only_user_imports(tmp_path, nested):
+    program = tmp_path / "Job.smw"
+    program.write_bytes(source("Button.usp"))
+    user = tmp_path / "user"
+    user.mkdir()
+    module = tmp_path / "Button.usp"
+    imports = b'#USER_SIMPLSHARP_LIBRARY "Parts"\r\n#CRESTRON_SIMPLSHARP_LIBRARY "Stock"\r\n'
+    module.write_bytes(b'#USER_LIBRARY "Utils"\r\n' if nested else imports)
+    (user / "Utils.usl").write_bytes(imports)
+    (user / "Stock.clz").write_bytes(b"unrelated")
+    library = user / "Parts.clz"
+
+    def choose():
+        search = UserModuleSearch(tmp_path, None, user, set())
+        files = [module, *tmp_path.glob("*.clz")]
+        selected, report = select_modules(program, files, search=search)
+        assert report["mode"] == "referenced"
+        return set(selected), search.origins
+
+    expected = {module, user / "Utils.usl"} if nested else {module}
+    assert choose()[0] == expected
+    library.write_bytes(b"managed")
+    selected, origins = choose()
+    assert selected == expected | {library}
+    assert origins[library] == "user-simplplus"
+    local = tmp_path / "PARTS.clz"
+    local.write_bytes(library.read_bytes())
+    assert choose()[0] == expected | {local}
+    local.write_bytes(b"different")
+    with pytest.raises(NativeIntakeError, match=r"Parts\.clz differs between") as refused:
+        choose()
+    assert refused.value.code == MODULE_AMBIGUOUS
 
 
 def test_device_logic_and_parameter_file_references_are_preserved(tmp_path):

@@ -658,14 +658,57 @@ def test_header_libraries_follow_help_lead_simplsharp_libraries_and_appear_once(
     ]
 
 
-def test_a_missing_header_for_a_source_with_a_user_library_is_refused_with_instructions():
+@pytest.mark.parametrize("series", [3, 4])
+@pytest.mark.parametrize("manual", [False, True])
+def test_a_new_header_carries_the_library_closure_through_an_archive_and_import(tmp_path, series, manual):
+    from simplwin_project.archive_import import import_archive
+    from simplwin_project.ide_archive import capture, header_user_libraries, inventory_bytes, read_inventory
+    from simplwin_project.module_selection import select_modules
+
+    conditional = (f'#IF_SERIES{series}\r\n#USER_LIBRARY "SampleUtil"\r\n#ELSE\r\n#USER_LIBRARY "Missing"\r\n'
+                   '#USER_SIMPLSHARP_LIBRARY "Inactive"\r\n#ENDIF\r\n#IF_NOT_DEFINED WIDTH\r\n'
+                   '#USER_LIBRARY "Other"\r\n#USER_SIMPLSHARP_LIBRARY "Hidden"\r\n#ENDIF').encode()
+    files = {
+        "Plus.smw": USL_JOB["Plus.smw"],
+        "RelayCue.usp": USL_JOB["RelayCue.usp"].replace(b'#USER_LIBRARY "SampleUtil"', conditional)
+                        + b'ANALOG_OUTPUT Count;\r\nPUSH Trigger { Count=One(); }\r\n',
+        "SampleUtil.usl": b'#DEFINE_CONSTANT WIDTH 2\r\n#USER_LIBRARY "Numbers"\r\nINTEGER_FUNCTION One() { RETURN(UnitValue()); }\r\n',
+        "Numbers.usl": b'INTEGER_FUNCTION UnitValue() { RETURN(1); }\r\n',
+        "Other.usl": USL_JOB["Other.usl"],
+    }
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    program = tmp_path / "Plus.smw"
+    modules, report = select_modules(program, [tmp_path / name for name in files if name != program.name], series=series)
+    assert report["mode"] == "referenced"
+    assert {p.name for p in modules} == {"RelayCue.usp", "SampleUtil.usl", "Numbers.usl"}
+    inputs = read_inventory(inventory_bytes(capture(program, modules, [], [])))
+    inputs.require_user_files(series=series)
+    items = inputs.items(inputs.source.data, Preferences(), {}, NEW, splus_series=series)
+    archive = tmp_path / "Plus.zip"
+    archive.write_bytes(project_archive(program.name, "4.1", items, NEW, compiled=False, manual=manual))
+    with ZipFile(archive) as z:
+        assert set(z.namelist()) == {"Plus.smw", "Plus_Manifest.arcv", "RelayCue.usp", "RelayCue.ush", "SampleUtil.usl", "Numbers.usl"}
+        assert header_user_libraries(z.read("RelayCue.ush")) == ["SampleUtil.usl", "Numbers.usl"]
+        assert z.read("Numbers.usl") == files["Numbers.usl"]
+    with import_archive(archive, {}) as staged:
+        restored = [p for p in staged.source.parent.iterdir() if p.suffix.lower() in {".ush", ".usp", ".usl"}]
+        selected, _ = select_modules(staged.source, restored, series=series)
+        again = capture(staged.source, selected, [], [])
+        again.require_user_files(series=series)
+        with pytest.raises(ValueError, match=r"omits Missing\.usl"):
+            again.require_user_files(series=7 - series)
+        assert {i.name for i in again.dependencies} == {"RelayCue.ush", "RelayCue.usp", "SampleUtil.usl", "Numbers.usl"}
+
+
+def test_a_missing_user_library_is_named_when_the_header_must_be_generated():
     from simpl_compiler.project_build import SPlusHeaderRefusal
     from simplwin_project.ide_archive import user_libraries, with_headers
 
     source = (b'// #USER_LIBRARY "Commented"\r\n/*\r\n#USER_LIBRARY "Hidden"\r\n*/\r\n#user_library "SampleUtil"\r\n'
               b'#USER_LIBRARY "sampleutil"\r\n#USER_LIBRARY ""\r\n#USER_SIMPLSHARP_LIBRARY "Managed"\r\n')
     assert user_libraries(source) == ["SampleUtil.usl"]
-    with pytest.raises(SPlusHeaderRefusal, match=r"RelayCue\.usp .*SampleUtil\.usl.*SIMPL\+.*RelayCue\.ush.*re-adopt"):
+    with pytest.raises(SPlusHeaderRefusal, match=r"RelayCue\.usp .*1701.*SampleUtil\.usl"):
         with_headers([ArchiveFile("RelayCue.usp", source, OLD)], 4, NEW, 0x20)
     kept = [ArchiveFile("RelayCue.ush", USL_JOB["RelayCue.ush"], OLD),
             ArchiveFile("RelayCue.usp", source, OLD, in_manifest=False)]

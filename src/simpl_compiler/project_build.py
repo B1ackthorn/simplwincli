@@ -725,7 +725,10 @@ def _materialize_simplplus_inputs(context: LockedBuildContext, root: Path, writt
     for role in ("user", "official"):
         for reference in context.snapshot_assets.get(role, ()):
             descriptor = context.descriptors[(reference.asset_id, reference.version)]
-            if descriptor.kind not in _PLACED_INPUT_KINDS or asset_module_directory_error(descriptor):
+            # Catalogs written before source libraries had their own kind store them as support files.
+            legacy_library = (role == "user" and descriptor.kind == "module-support"
+                              and _module_filename(descriptor).casefold().endswith(".usl"))
+            if (descriptor.kind not in _PLACED_INPUT_KINDS and not legacy_library) or asset_module_directory_error(descriptor):
                 continue
             name = _module_filename(descriptor)
             existing = placed.get(name.casefold())

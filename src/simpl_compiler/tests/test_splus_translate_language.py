@@ -540,8 +540,22 @@ def test_expand_arguments_utf16_declarations_and_long_hex_formats():
     assert len(set(outputs)) == 1
     cs = outputs[0]
     assert "eEncodingASCII, 12" in cs and cs.count("eEncodingUTF16, 10") == 2 and '"{0:X8}"' in cs
-    with pytest.raises(SPlusTranslateError, match="INHERIT STRING"):
-        translate_source(source.replace("UTF16 STRING", "INHERIT STRING"), stem="P")
+    inherited = translate_source(source.replace("UTF16 STRING", "INHERIT STRING"), stem="P").csharp
+    assert "eEncodingASCII, 12" in inherited and inherited.count("InheritedStringEncoding, 10") == 2
+
+
+@pytest.mark.parametrize("series", [3, 4])
+def test_an_inherited_string_keeps_its_own_encoding_in_stored_data(series):
+    source = """#DEFAULT_NONVOLATILE
+#ENCODING_ASCII
+INHERIT STRING wide[10], words[2][8];
+STRING plain[4];
+FUNCTION Main() { wide=words[2]; }
+"""
+    cs = translate_source(source, stem="P", series=(series,)).csharp
+    assert "_SplusNVRAM.WIDE" in cs and "_SplusNVRAM.WORDS" in cs
+    assert "InheritedStringEncoding, 10" in cs and "InheritedStringEncoding, 8" in cs
+    assert "eEncodingASCII, 4" in cs
 
 
 @pytest.mark.parametrize(

@@ -18,6 +18,7 @@
   ],
   "properties": {
     "schema_version": {"const": "simplwin.clz-package-result/v1"},
+    "series": {"type": "integer", "enum": [3, 4]},
     "success": {"const": true},
     "request_sha256": {"$ref": "#/$defs/digest"},
     "package_sha256": {"$ref": "#/$defs/digest"},

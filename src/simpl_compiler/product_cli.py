@@ -126,6 +126,10 @@ def _parser() -> argparse.ArgumentParser:
         help="package an already-built SIMPL# assembly and its files as a .clz library",
     )
     clz.add_argument("--name", required=True, help="the library's name; its DLL is packaged as NAME.dll")
+    clz.add_argument(
+        "--series", type=int, choices=(3, 4),
+        help="target processor series. Select 3 to check Compact Framework references and embedded signatures",
+    )
     clz.add_argument("--input-root", type=Path, required=True, help="the folder holding the built assembly and its files")
     clz.add_argument(
         "--assembly",
@@ -282,6 +286,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             value = package_clz_files(
                 ClzFileRequest(
                     name=args.name,
+                    series=args.series,
                     input_root=args.input_root,
                     assembly=args.assembly,
                     documentation=args.documentation,
