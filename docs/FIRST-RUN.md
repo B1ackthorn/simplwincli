@@ -120,6 +120,8 @@ If setup cannot tell where the symbol list ends, pass `--symbol-snippets` with i
 
 ## Adopt, build and export
 
+To begin without an existing job, [create a project from a processor model](COMMON-TASKS.md#start-a-new-program). Then use the build and archive commands below.
+
 Keep the installation's SIMPL folder available. Adoption reads its crosspoint listing formats from `cmcvtbin.dll`. To select another copy, pass `--smpwin-ini` with the path to an ini file beside that DLL.
 
 Adopting a job puts it in a project folder with a `simplwin.project.json` and a `simplwin.lock.json` that pins the modules and Crestron files it builds against. Build commands read both.

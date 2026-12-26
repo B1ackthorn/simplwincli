@@ -97,8 +97,8 @@ The server reports the source commit through `server_release_identity` when buil
 
 Grant only the operations needed. `read`, `edit-build`, `bench-live` (load and debug) and `field-live`
 are independent. `--corpus` names a prefix under the programs root. A private login with `read` and
-`--corpus '*'` can also read local lessons and site naming conventions. Live grants need
-`--target HOST:SLOTS`, for example `--target 192.0.2.10:1`. Revoke a credential by its printed handle
+`--corpus '*'` can also read local lessons and site naming conventions. For SIMPL slot access use
+`--target 192.0.2.10:1`. Revoke a credential by its printed handle
 with `docker compose run --rm access-cli revoke "$handle"`. The next request checks the store again.
 
 Without Docker, run `runtime.py` as an unprivileged account. For a network bind, set
@@ -172,6 +172,43 @@ until removed. Regular HTTP Basic bindings inherit the linked credential's expir
 Get operator approval before driving a signal. A field stimulus needs both `authorize_live=true` and
 `acknowledge_unverified_source=true`. Read the restoration result before retrying.
 
+### Crestron Home logs
+
+`field_home_log` uses the field route, host pin and server credential. `home_log_read(call_id=...)`
+pages the private capture without reconnecting. The log covers the whole processor. A SIMPL slot grant
+or wildcard host alone grants no Home log access.
+
+Pass `kinds=["timeline"]` to see buttons, schedules, macros, scenes, errors and trace records together.
+Use `kinds=["trace"]` for event logic, IF results, operations, room changes and callbacks alone.
+In private, `trace_details=true` adds names, IF values and route arguments.
+For a saved console transcript, use `home_log_read(path="2026-01-02.log", console=true)`.
+
+Set `watch_seconds` on `field_home_log` to follow new lines for 1–60 seconds. It starts
+no subscriptions and returns one report at the end. Home may write events in batches.
+A quiet log cannot rule out activity. Timing alone cannot identify the caller or prove
+a device responded. [Watch and replay examples](../../docs/COMMON-TASKS.md#watch-a-home-log).
+
+For an authenticated Home operator, grant `read` and `field-live` with `--target 192.0.2.10:home-logs`.
+The equivalent target in a field grant is `{"host":"192.0.2.10","slots":[],"home_logs":true}`.
+That target grants no SIMPL slots. Use `--target 192.0.2.10:1,home-logs` to grant both.
+
+By default, live reads use only SFTP. To permit one filtered console log request on the same connection,
+grant `--target 192.0.2.10:home-logs,home-log-refresh` or set `"home_log_refresh":true` alongside
+`"home_logs":true` for that host. Check `server_connection_info.targets` before using `refresh_log=true`.
+It requires an authenticated grant and existing Program 0 command support. The tool never turns that support
+on. The request runs before a current log snapshot or the last watch poll. An acknowledgement cannot
+guarantee that Home has written every event.
+
+[Read Crestron Home logs](../../docs/COMMON-TASKS.md#read-crestron-home-logs) gives examples.
+
+### Crestron Home Setup maps
+
+`home_map_read` finds what is configured to run a scene, or what a button runs, in a
+[map recorded by hand](../../docs/COMMON-TASKS.md#search-a-crestron-home-setup-map). `home_map_diff` compares two maps.
+Put the maps under the programs root. Both tools need only `read` and contact no processor. The caller's corpus
+grant must cover each map, including both sides of a comparison. On Windows the server checks the
+opened file and each directory under the programs root for links and junctions.
+
 ### Deploy
 
 Loading a program needs the processor login, the processor in `SIMPL_BENCH_ALLOWLIST` (`--bench-allowlist`) and its
@@ -188,13 +225,36 @@ who receives live authority. See [Load and check](../../docs/LOAD-AND-CHECK.md).
 ## Programming standards
 
 The authoring route points to `simpl://programming-standards`. Its [layout examples](../../docs/COMMON-TASKS.md#organize-logic)
-apply to `organize_program` as well as the CLI. Use a project from `adopt_program_project` in your output
-namespace. Saving requires `edit-build` access, the preview's `plan_sha256`, a new `output_name` and
-`authorize_write=true`. The source stays unchanged.
+apply to `organize_program` as well as the CLI. Use a project from `create_program_project` or
+`adopt_program_project` in your output namespace. Saving requires `edit-build` access, the preview's
+`plan_sha256`, a new `output_name` and `authorize_write=true`. The source stays unchanged.
+
+`create_program_project` [starts a new program](../../docs/COMMON-TASKS.md#start-a-new-program). To build an edit, use the lock for that revision.
+
+1. Pass the returned `manifest` and `lock` to the draft and apply tools. Apply saves a separate `.smw` in
+   your outputs and leaves the project unchanged.
+2. Call `adopt_program_project` with the `program` that `create_program_project` returned, the saved `.smw`
+   as `entrypoint_source` and a new `output_name`. Repeat any `library_entries`.
+3. Pass the `manifest` and `lock` from that adoption to `compile_native_project`. Use them for the next edit
+   too, then repeat step 2 with the same `program`.
+
+For an existing job, use the original `program` with its modules in step 2. Keep the original as the base
+even after organizing or bundling a project, since those copies may lack external modules. For files in
+your outputs, `program` must be the unchanged entry point of a locked project.
+
+Pass `manifest`, `lock` and `program` exactly as returned. A relative path such as
+`room/simplwin.project.json` is tried under the programs root first, so it can open another job with the
+same folder name.
+
+`program_inspection_page`, `read_program`, `read_symbol`, `trace_signal` and `resolve_signal` need a
+`discover_programs` handle or a path under the programs root. For a project in your outputs, list Logic
+symbols with `organize_program` or read the `.smw` with `read_output_artifact`.
 
 Run structural `lint_program` to [check for missing connections](../../docs/COMMON-TASKS.md#check-for-missing-connections).
-Only mark confirmed single-pin spares with `spare_signals`. Named `//` signals can still be found with
-`resolve_signal` when they appear in the program's `.sig`.
+For a program in your outputs, also pass its `project_manifest` and `project_lock`. After adoption, `program`
+is the returned `project_root` joined with `entrypoint`. Only mark confirmed single-pin spares with
+`spare_signals`. Named `//` signals can still be found with `resolve_signal` when they appear in the
+program's `.sig`.
 
 For a team, set `programming_standards` in the JSON file selected by `SIMPLWIN_SITE_PROFILE`.
 Use `naming_conventions` for `simpl://naming-conventions`. Each field accepts up to 8192 UTF-8 bytes of

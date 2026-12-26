@@ -1,0 +1,88 @@
+{
+  "schema_version": "simplwin.home-setup-map/v1",
+  "map_id": "second-visit",
+  "origin": "synthetic",
+  "system": "example-home",
+  "firmware": "synthetic-1",
+  "observed_at": "2026-01-17T18:00:00Z",
+  "evidence": [
+    {"id": "keypads", "description": "Every action of every keypad button"},
+    {"id": "automation", "description": "Every schedule, Quick Action and sequence with its steps"},
+    {"id": "scenes", "description": "Every scene with the devices it sets"}
+  ],
+  "buttons": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "button-kitchen-2", "label": "Button 2", "room": "Kitchen", "fires": "Press", "coverage": "complete",
+        "steps": [{"run": {"target": "qa-goodnight"}}], "evidence": ["keypads"]
+      }
+    ]
+  },
+  "schedules": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "schedule-sunset", "label": "Sunset", "fires": "Daily at sunset", "native_ids": {"event_id": "-7"},
+        "coverage": "complete",
+        "steps": [
+          {
+            "if": {
+              "condition": "Dusk sensor is Dark", "tests": ["dusk-sensor"],
+              "then": [{"recall": {"target": "scene-kitchen-evening"}}]
+            }
+          }
+        ],
+        "evidence": ["automation"]
+      }
+    ]
+  },
+  "events": {"coverage": "not-observed", "items": []},
+  "quick_actions": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "qa-evening", "label": "Evening", "coverage": "complete",
+        "steps": [
+          {"delay": {"seconds": 5}},
+          {"recall": {"target": "scene-kitchen-evening"}},
+          {"operate": {"target": "porch-light", "operation": "On"}}
+        ],
+        "evidence": ["automation"]
+      },
+      {
+        "id": "qa-goodnight", "label": "Goodnight", "coverage": "complete",
+        "steps": [{"operate": {"target": "porch-light", "operation": "Off"}}], "evidence": ["automation"]
+      }
+    ]
+  },
+  "sequences": {"coverage": "complete", "items": []},
+  "scenes": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "scene-kitchen-evening", "label": "Evening", "room": "Kitchen", "native_ids": {"scene_id": "45"},
+        "coverage": "complete",
+        "devices": [
+          {"target": "kitchen-pendants", "setting": "40%"},
+          {"target": "kitchen-shade", "setting": "Closed"}
+        ],
+        "evidence": ["scenes"]
+      },
+      {
+        "id": "scene-den-evening", "label": "Evening", "room": "Den", "native_ids": {"scene_id": "46"},
+        "coverage": "complete", "devices": [{"target": "den-lamp", "setting": "30%"}], "evidence": ["scenes"]
+      }
+    ]
+  },
+  "devices": {
+    "coverage": "complete",
+    "items": [
+      {"id": "kitchen-pendants", "label": "Pendants", "room": "Kitchen", "evidence": ["scenes"]},
+      {"id": "kitchen-shade", "label": "Shade", "room": "Kitchen", "evidence": ["scenes"]},
+      {"id": "den-lamp", "label": "Lamp", "room": "Den", "evidence": ["scenes"]},
+      {"id": "porch-light", "label": "Porch light", "evidence": ["automation"]},
+      {"id": "dusk-sensor", "label": "Dusk sensor", "evidence": ["automation"]}
+    ]
+  }
+}

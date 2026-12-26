@@ -398,6 +398,8 @@ def test_desynchronized_console_preserves_files_and_reports_recovery_failure(tmp
     device = Interrupted()
     result = _deploy(tmp_path, device)
     assert result["state"] == "rollback_failed"
+    assert device.sent[-1] == "progreset -P:1"
+    assert not result["rollback"]["attempted"]
     assert (tmp_path / "saved" / "old.bin").read_bytes() == LEFTOVER["old.bin"]
     assert device.registered and device.files["Example.dll"] == b"MZ program"
 

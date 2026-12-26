@@ -1,0 +1,109 @@
+{
+  "schema_version": "simplwin.home-setup-map/v1",
+  "map_id": "example-evening-2",
+  "origin": "synthetic",
+  "system": "example-home",
+  "firmware": "synthetic-1",
+  "observed_at": "2026-01-17T18:00:00Z",
+  "evidence": [
+    {"id": "keypads", "description": "Every action of every keypad button"},
+    {"id": "schedules", "description": "Every scheduled event and its steps"},
+    {"id": "actions", "description": "Every Quick Action and sequence with its steps", "observed_at": "2026-01-17T17:30:00Z"},
+    {"id": "scenes", "description": "Every scene with the devices it sets"},
+    {"id": "devices", "description": "The device list"}
+  ],
+  "buttons": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "button-kitchen-2", "label": "Button 2", "room": "Kitchen", "fires": "Press",
+        "native_ids": {"device_id": "31", "button": "2", "action": "Pressed"},
+        "coverage": "complete", "steps": [{"run": {"target": "qa-goodnight"}}], "evidence": ["keypads"]
+      },
+      {
+        "id": "button-den-1", "label": "Button 1", "room": "Den", "fires": "Press",
+        "coverage": "complete", "steps": [{"recall": {"target": "scene-den-evening"}}], "evidence": ["keypads"]
+      }
+    ]
+  },
+  "schedules": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "schedule-sunset", "label": "Sunset", "fires": "Daily at sunset", "native_ids": {"event_id": "-7"},
+        "coverage": "complete",
+        "steps": [
+          {
+            "if": {
+              "condition": "Dusk sensor is Dark", "tests": ["dusk-sensor"],
+              "then": [{"delay": {"seconds": 30}}, {"recall": {"target": "scene-kitchen-evening"}}],
+              "else": [{"operate": {"target": "porch-light", "operation": "Off"}}]
+            }
+          }
+        ],
+        "evidence": ["schedules"]
+      }
+    ]
+  },
+  "events": {"coverage": "complete", "items": []},
+  "quick_actions": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "qa-evening", "label": "Evening", "coverage": "complete",
+        "steps": [
+          {"delay": {"seconds": 5}},
+          {"recall": {"target": "scene-kitchen-evening"}},
+          {"run": {"target": "sequence-porch"}}
+        ],
+        "evidence": ["actions"]
+      },
+      {
+        "id": "qa-goodnight", "label": "Goodnight", "coverage": "complete",
+        "steps": [{"operate": {"target": "porch-light", "operation": "Off"}}], "evidence": ["actions"]
+      }
+    ]
+  },
+  "sequences": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "sequence-porch", "label": "Porch welcome", "coverage": "complete",
+        "steps": [
+          {"operate": {"target": "porch-light", "operation": "On"}},
+          {"delay": {"seconds": 600}},
+          {"operate": {"target": "porch-light", "operation": "Level 30%"}}
+        ],
+        "evidence": ["actions"]
+      }
+    ]
+  },
+  "scenes": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "scene-kitchen-evening", "label": "Evening", "room": "Kitchen", "native_ids": {"scene_id": "45"},
+        "coverage": "complete",
+        "devices": [
+          {"target": "kitchen-shade", "setting": "Closed"},
+          {"target": "kitchen-pendants", "setting": "40%"}
+        ],
+        "evidence": ["scenes"]
+      },
+      {
+        "id": "scene-den-evening", "label": "Evening", "room": "Den", "native_ids": {"scene_id": "46"},
+        "coverage": "complete", "devices": [{"target": "den-lamp", "setting": "30%"}], "evidence": ["scenes"]
+      }
+    ]
+  },
+  "devices": {
+    "coverage": "complete",
+    "items": [
+      {"id": "kitchen-pendants", "label": "Pendants", "room": "Kitchen", "evidence": ["devices"]},
+      {"id": "kitchen-shade", "label": "Shade", "room": "Kitchen", "evidence": ["devices"]},
+      {"id": "den-lamp", "label": "Lamp", "room": "Den", "evidence": ["devices"]},
+      {"id": "porch-light", "label": "Porch light", "evidence": ["devices"]},
+      {"id": "dusk-sensor", "label": "Dusk sensor", "evidence": ["devices"]}
+    ]
+  }
+}

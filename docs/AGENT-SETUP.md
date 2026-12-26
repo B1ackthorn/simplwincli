@@ -30,7 +30,8 @@ For CH5 panel work, copy `skills/ch5-touch-panel/` into the project's `.claude/s
 ## Authoring logic
 
 Read `simpl://programming-standards` before editing. Follow the project's room names and existing layout.
-Use `organize_program` on an adopted copy to [preview and save a layout](COMMON-TASKS.md#organize-logic).
+[Start a new program](COMMON-TASKS.md#start-a-new-program) with `create_program_project`.
+Use `organize_program` on a created or adopted project to [preview and save a layout](COMMON-TASKS.md#organize-logic).
 For an edit intent, use the saved folder's handle in `"parent": {"ref":"original","handle":23}`.
 Run structural `lint_program` and [check every missing connection](COMMON-TASKS.md#check-for-missing-connections).
 Wire used joins. Prefix only intentional spares with `//`. Named `//` signals can still appear in the debugger.

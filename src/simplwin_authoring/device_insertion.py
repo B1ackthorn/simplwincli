@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from simpl_compiler.dataset.snapshot import IODEV_ROLE, SYMLIB2_ROLE, SYMLIB_ROLE, DatasetSnapshot
+from simpl_compiler.encoder_support import validate_constant_literal
 from simpl_compiler.table_route import TABLE_SNAPSHOT_ROLE
 from simplwin_catalog.device_construction import (
     DeviceConstructionError,
@@ -11,6 +12,7 @@ from simplwin_catalog.device_construction import (
     EthernetDeviceChoices,
     NodeChoices,
     PortDeviceChoices,
+    constant_parameters,
     construct_device_tree,
     construct_ethernet_device,
     declares_slots,
@@ -84,6 +86,21 @@ def _node_choices(stated: DeviceNodeChoicesV20, signals: _Signals) -> NodeChoice
                        signals.bind(stated.inputs, stated.outputs), stated.parameters)
 
 
+def _check_constants(definitions: DeviceDefinitions, node: DeviceNodeConstruction) -> None:
+    """A child without a symbol has only its parent's constants to be set by. The build drops a blank one and writes one
+    past 16 bits as stated, so neither is accepted."""
+
+    if all(item.occupant is None or item.occupant.symbol for item in node.slots):
+        return
+    fields = dict(node.symbol)
+    symbol = definitions.symbols[int(fields["SmC"])]
+    for key, cue in constant_parameters(symbol, int(fields.get("mP", "0"))).items():
+        try:
+            validate_constant_literal(fields[key])
+        except ValueError as exc:
+            raise DeviceConstructionError("DEVICE-PARAMETERS", f"{key} {cue} of device {dict(node.device)['DvC']}: {exc}") from None
+
+
 def _lay_out(tree: DeviceNodeConstruction) -> tuple[list[RawBlock], list[RawBlock], list[RawBlock]]:
     """Match the editor's handle order, grouping empty slots of the same kind in one block."""
 
@@ -97,10 +114,11 @@ def _lay_out(tree: DeviceNodeConstruction) -> tuple[list[RawBlock], list[RawBloc
         return counters[kind]
 
     def place(node: DeviceNodeConstruction, parent_slot: int, parent_symbol: int) -> int:
-        handle, symbol_handle = take("Dv"), take("Sm")
+        handle, symbol_handle = take("Dv"), take("Sm") if node.symbol else 0
         fields = list(node.device)
         _after(fields, "Nm", [("H", str(handle)), ("PrH", str(parent_slot))])
-        _after(fields, "Ad", [("SmH", str(symbol_handle))])
+        if node.symbol:
+            _after(fields, "Ad", [("SmH", str(symbol_handle))])
         for field, kind in _RECORD_FIELDS:
             if kind in node.records:
                 number = take(kind)
@@ -109,11 +127,11 @@ def _lay_out(tree: DeviceNodeConstruction) -> tuple[list[RawBlock], list[RawBloc
                 records.append(RawBlock([head, ("H", str(number)), ("DvH", str(handle)), *rest]))
         block = RawBlock(fields)
         devices.append((handle, block))
-        symbol = list(node.symbol)
-        _after(symbol, "ObjTp", [("H", str(symbol_handle))])
-        _after(symbol, "SmVr", [("DvH", str(handle)), ("PrH", str(parent_symbol))])
-        symbol_block = RawBlock(symbol)
-        symbols.append(symbol_block)
+        symbol_block = RawBlock(list(node.symbol))
+        if node.symbol:
+            _after(symbol_block.pairs, "ObjTp", [("H", str(symbol_handle))])
+            _after(symbol_block.pairs, "SmVr", [("DvH", str(handle)), ("PrH", str(parent_symbol))])
+            symbols.append(symbol_block)
         slot_handles: list[int] = []
         child_symbols: list[int] = []
         empty: dict[tuple[tuple[str, str], ...], list[tuple[int, str]]] = {}
@@ -125,7 +143,8 @@ def _lay_out(tree: DeviceNodeConstruction) -> tuple[list[RawBlock], list[RawBloc
                 continue
             head, *rest = item.fields
             name = rest.pop(0)
-            child_symbols.append(counters["Sm"] + 1)
+            if item.occupant.symbol:
+                child_symbols.append(counters["Sm"] + 1)
             child = place(item.occupant, slot_handle, symbol_handle)
             devices.append((slot_handle, RawBlock([
                 head, name, ("H", str(slot_handle)), ("PrH", str(handle)), *rest, ("Ad", item.address),
@@ -176,6 +195,7 @@ def insert_ethernet_device(
             nodes += 1
             inputs, outputs = stated.get(node.path, ({}, {}))
             signals.check({**inputs, **outputs}, node.pin_types)
+            _check_constants(definitions, node)
             pending.extend(item.occupant for item in node.slots if item.occupant is not None)
         devices, symbols, records = _lay_out(tree)
     else:

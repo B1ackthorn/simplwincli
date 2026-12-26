@@ -5985,6 +5985,7 @@ def _bind_signals(
     plan: EditPlan, program: Program
 ) -> tuple[dict[str, _BoundSignal], list[RawBlock]]:
     next_handle = max(program.signals, default=0) + 1
+    reserved = reserved_node_handles(program)
     existing_names = {signal.name.casefold() for signal in program.signals.values()}
     bindings: dict[str, _BoundSignal] = {}
     blocks: list[RawBlock] = []
@@ -6021,6 +6022,8 @@ def _bind_signals(
                 f"created signal name already exists; bind its handle explicitly: {spec.name}"
             )
         existing_names.add(spec.name.casefold())
+        while next_handle in reserved:
+            next_handle += 1
         pairs = [("ObjTp", "Sg"), ("H", str(next_handle)), ("Nm", spec.name)]
         signal_type_code = {"digital": None, "analog": "2", "serial": "4"}[
             spec.signal_type

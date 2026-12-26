@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simplwincli"
-version = "0.1.1"
+version = "0.2.0"
 description = "Command-line tools to inspect, build, edit, load and debug Crestron programs"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

@@ -1,0 +1,81 @@
+{
+  "schema_version": "simplwin.home-setup-map/v1",
+  "map_id": "example-gaps",
+  "origin": "synthetic",
+  "system": "example-home-2",
+  "firmware": "synthetic-1",
+  "observed_at": "2026-01-10T18:00:00Z",
+  "evidence": [
+    {"id": "walk", "description": "An unfinished walk through Setup"},
+    {"id": "scenes", "description": "Every scene with the devices it sets"}
+  ],
+  "buttons": {
+    "coverage": "partial",
+    "items": [
+      {
+        "id": "button-hall-1", "label": "Button 1", "room": "Hall", "fires": "Press",
+        "coverage": "complete", "steps": [{"recall": {"target_label": "evening"}}], "evidence": ["walk"]
+      },
+      {
+        "id": "button-hall-1-hold", "label": "Button 1", "room": "Hall", "fires": "Hold",
+        "coverage": "complete", "steps": [{"run": {"target": "qa-movie"}}], "evidence": ["walk"]
+      },
+      {
+        "id": "button-hall-2", "label": "Button 2", "room": "Hall", "fires": "Press",
+        "coverage": "complete", "steps": [{"run": {"target": "qa-retired"}}], "evidence": ["walk"]
+      }
+    ]
+  },
+  "schedules": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "schedule-leave", "label": "Leave", "fires": "Weekdays at 08:00", "coverage": "complete",
+        "steps": [
+          {"unknown": {"text": "Set occupancy to Away"}},
+          {"if": {"condition": "Guest mode is Off", "tests": null, "then": [{"run": {"target": "qa-party"}}]}},
+          {"unknown": {"text": "Stop", "target": "scene-kitchen-evening"}}
+        ],
+        "evidence": ["walk"]
+      }
+    ]
+  },
+  "events": {"coverage": "not-observed", "items": []},
+  "quick_actions": {
+    "coverage": "partial",
+    "items": [
+      {
+        "id": "qa-movie", "label": "Movie", "coverage": "complete",
+        "steps": [{"run": {"target": "sequence-dim"}}, {"recall": {"target": "scene-den-evening"}}], "evidence": ["walk"]
+      },
+      {"id": "qa-party", "label": "Party", "coverage": "not-observed", "evidence": ["walk"]}
+    ]
+  },
+  "sequences": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "sequence-dim", "label": "Dim", "coverage": "partial",
+        "steps": [{"operate": {"target": "den-lamp", "operation": "Level 10%"}}, {"run": {"target": "qa-movie"}}],
+        "evidence": ["walk"]
+      }
+    ]
+  },
+  "scenes": {
+    "coverage": "complete",
+    "items": [
+      {
+        "id": "scene-kitchen-evening", "label": "Evening", "room": "Kitchen", "coverage": "complete",
+        "devices": [{"target_label": "Pendants", "setting": null}], "evidence": ["scenes"]
+      },
+      {
+        "id": "scene-den-evening", "label": "Evening", "room": "Den", "coverage": "complete",
+        "devices": [{"target": "den-lamp", "setting": "30%"}], "evidence": ["scenes"]
+      }
+    ]
+  },
+  "devices": {
+    "coverage": "partial",
+    "items": [{"id": "den-lamp", "label": "Lamp", "room": "Den", "evidence": ["scenes"]}]
+  }
+}

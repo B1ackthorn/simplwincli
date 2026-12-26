@@ -12,7 +12,7 @@ Independent project. Crestron Electronics, Inc. does not make, endorse or suppor
 
 | Project | Output |
 | --- | --- |
-| [SIMPL Windows and SIMPL+](docs/FIRST-RUN.md#adopt-build-and-export) | Build an `.lpz` for the processor. [Share an editable `.zip`](docs/FIRST-RUN.md#share-a-program) and a `.smw.ASV` recovery copy for SIMPL Windows. |
+| [SIMPL Windows and SIMPL+](docs/FIRST-RUN.md#adopt-build-and-export) | Build an `.lpz` with [SIMPL+ function libraries](docs/COMMON-TASKS.md#use-simpl-libraries). [Share an editable `.zip`](docs/FIRST-RUN.md#share-a-program) and a `.smw.ASV` recovery copy for SIMPL Windows. |
 | [SIMPL# library](docs/COMMON-TASKS.md#build-a-simpl-library) | `.clz` for use in SIMPL+ modules. |
 | [SIMPL# Pro program](docs/COMMON-TASKS.md#build-a-simpl-pro-program) | `.cpz` for the processor. |
 | [CH5 touch panel interface](skills/ch5-touch-panel/SKILL.md#wire-the-joins) | The Studio example builds a `.ch5z` and includes a SIMPL program with matching joins. |
@@ -21,11 +21,13 @@ Independent project. Crestron Electronics, Inc. does not make, endorse or suppor
 ## Working with a program
 
 - **Inspect** device settings, trace a signal through symbols and search Crestron’s libraries.
-- **Edit** logic, modules, pins, devices, IP IDs and parameters. Preview changes and save a new file.
+- **Start** [a new program](docs/COMMON-TASKS.md#start-a-new-program) for a supported processor model such as a PRO4, CP4N or DMPS3-4K-250-C.
+- **Edit** logic, modules, pins, IP IDs and parameters. [Add an Ethernet device](docs/COMMON-TASKS.md#add-an-ethernet-device) such as a TCP/IP Client. Preview changes and save a new file.
 - **Organize** [Logic by room and function](docs/COMMON-TASKS.md#organize-logic) in a separate copy. Keep signal wiring and symbol order.
 - **Compare** [logic records and signal tables](docs/COMMON-TASKS.md#check-a-simplwincli-build-against-simpl-windows) against a SIMPL Windows build. Test rebuilt modules separately.
 - **Load** a program into [an empty slot](docs/LOAD-AND-CHECK.md) or [plan a replacement with rollback](docs/COMMON-TASKS.md#deploy-with-rollback).
 - **Test and debug** a running program. Use [repeatable signal checks](docs/LOAD-AND-CHECK.md#scenario-steps) to verify button feedback, or inspect the console and error log.
+- **[Debug Crestron Home](docs/COMMON-TASKS.md#trace-home-logic)** with a timeline of button presses, schedules, IF results, operations and scene recalls. [Watch for new entries](docs/COMMON-TASKS.md#watch-a-home-log) or replay a saved log. [Record a Setup map](docs/COMMON-TASKS.md#search-a-crestron-home-setup-map) to look up what could run a scene.
 
 ## Try it
 
@@ -59,9 +61,6 @@ Crestron’s installers with your Master Installer login. Keep credentials out o
 [First run](docs/FIRST-RUN.md) · [Common tasks](docs/COMMON-TASKS.md) ·
 [Load and check](docs/LOAD-AND-CHECK.md) · [Agent setup](docs/AGENT-SETUP.md) ·
 [MCP server](src/mcp_server/README.md)
-
-SimplWinCLI 0.1.1 adds support for [SIMPL+ function libraries](docs/COMMON-TASKS.md#use-simpl-libraries)
-and checks SIMPL# dependencies for 3-Series builds.
 
 See [Contributing](docs/CONTRIBUTING.md) for issues and small pull requests, or
 [Security](docs/SECURITY.md) to report a vulnerability.

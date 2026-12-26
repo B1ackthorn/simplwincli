@@ -273,26 +273,24 @@ class SessionActor(_Owner):
         return self._sftp_channels
 
     def open_sftp(self) -> Any:
-        with self._state_lock:
-            transport = self._transport
-        if transport is None:
-            raise SessionDisconnected(f"no transport open for {self.target}")
-        opener = getattr(transport, "open_sftp", None)
-        if opener is None:
-            raise SessionActorError(
-                f"the transport for {self.target} carries no file subchannel; "
-                "SFTP is available on the SSH transport only"
-            )
-        channel = opener()
-        self._sftp_channels += 1
-        return channel
+        with self._op_lock:
+            transport = self._require_usable()
+            opener = getattr(transport, "open_sftp", None)
+            if opener is None:
+                raise SessionActorError(
+                    f"the transport for {self.target} carries no file subchannel; "
+                    "SFTP is available on the SSH transport only"
+                )
+            channel = opener()
+            self._sftp_channels += 1
+            return channel
 
     def target_identity_sha256(self, timeout: float) -> str:
-        with self._state_lock:
-            reader = getattr(self._transport, "target_identity_sha256", None)
-        if reader is None:
-            raise SessionActorError("the transport cannot verify the target policy identity")
-        return reader(timeout)
+        with self._op_lock:
+            reader = getattr(self._require_usable(), "target_identity_sha256", None)
+            if reader is None:
+                raise SessionActorError("the transport cannot verify the target policy identity")
+            return reader(timeout)
 
     def remote_host_key(self) -> tuple[str, bytes] | None:
         with self._state_lock:
@@ -626,20 +624,20 @@ class SessionActor(_Owner):
     def send_line(self, command: str) -> None:
         if not isinstance(command, str) or not command.isprintable():
             raise ValueError("console command must be one printable line")
-        with self._state_lock:
-            transport = self._transport
-        if transport is None:
-            raise SessionDisconnected(f"no transport open for {self.target}")
         # A leading CR queues a stray prompt-only reply.
-        try:
-            transport.send(command.encode("utf-8", "replace") + CR)
-        except OSError as exc:
-            with self._state_lock:
-                self._disconnected = True
-            raise SessionDisconnected(
-                f"transport to {self.target} failed on write ({exc}); "
-                "call reconnect() to recover"
-            ) from exc
+        payload = command.encode("utf-8", "replace") + CR
+        with self._op_lock:
+            transport = self._require_usable()
+            try:
+                transport.send(payload)
+            except Exception as exc:
+                # A failed send may have queued an echo that the next command would mistake for its reply.
+                with self._state_lock:
+                    self._disconnected = True
+                raise SessionDisconnected(
+                    f"transport to {self.target} failed on write ({type(exc).__name__}); "
+                    "call reconnect() to recover"
+                ) from None
 
     def run_command(
         self,
@@ -716,22 +714,23 @@ class SessionActor(_Owner):
                 )
             return result
 
-    def _require_usable(self) -> None:
-        if self._closed:
-            raise SessionClosed(f"session for {self.target} is closed")
-        if self._disconnected:
-            raise SessionDisconnected(
-                f"transport to {self.target} dropped; call reconnect() to recover"
-            )
-        if self._desync_reason is not None:
-            raise SessionDesynchronized(
-                f"session for {self.target} is desynchronized ({self._desync_reason}); "
-                "the outstanding reply has not arrived, so the next output cannot be "
-                "attributed -- call reconnect() to recover"
-            )
+    def _require_usable(self) -> Transport:
         with self._state_lock:
+            if self._closed:
+                raise SessionClosed(f"session for {self.target} is closed")
+            if self._disconnected:
+                raise SessionDisconnected(
+                    f"transport to {self.target} dropped; call reconnect() to recover"
+                )
+            if self._desync_reason is not None:
+                raise SessionDesynchronized(
+                    f"session for {self.target} is desynchronized ({self._desync_reason}); "
+                    "the outstanding reply has not arrived, so the next output cannot be "
+                    "attributed -- call reconnect() to recover"
+                )
             if self._transport is None:
                 raise SessionDisconnected(f"no transport open for {self.target}")
+            return self._transport
 
     def run_verb(
         self,

@@ -1,13 +1,13 @@
 {
   "schema_version": "simplwin.capability-registry/v1",
-  "registry_version": "3023a593b96d",
+  "registry_version": "66e32d1dcf01",
   "profile": "product-native",
-  "content_sha256": "3023a593b96dbe467ad84e95a4b48e366e74523fe101e5734ece2c7f94c1ad8b",
+  "content_sha256": "66e32d1dcf012a7159f2701a6eb522af727ae530c458eb0d5429fad491b55320",
   "surface_counts": {
-    "cli-command": 147,
+    "cli-command": 155,
     "mcp-prompt": 2,
     "mcp-resource": 6,
-    "mcp-tool": 110
+    "mcp-tool": 115
   },
   "capabilities": [
     {
@@ -283,6 +283,24 @@
       ]
     },
     {
+      "id": "home.diagnostics.logs",
+      "description": "Trace Crestron Home buttons, schedules, IF results, operations and feedback in one timeline. Watch the current diagnostic file or search saved logs and console listings. No subscriptions or settings changes.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "live-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-12-23",
+        "platform": "Linux x86-64, Python 3.12, Crestron Home CP4-R bench"
+      },
+      "entry_points": [
+        "mcp tool field_home_log",
+        "mcp tool home_log_read",
+        "simplwin home log-fetch",
+        "simplwin home log-read"
+      ]
+    },
+    {
       "id": "home.driver.build.package",
       "description": "Build a HomeDriver extension package (.pkg) and its assembly from a locked home-driver project, using exact local NuGet package assets and the locally installed .NET SDK. The package layout and file names follow the project's assembly name. The SDK is licensed local tooling; it is never redistributed or selected by fallback.",
       "provider": "ide",
@@ -314,6 +332,27 @@
         "mcp tool plan_home_package_import",
         "simplwin home import-handoff",
         "simplwin home import-plan"
+      ]
+    },
+    {
+      "id": "home.setup.map",
+      "description": "Find what is configured to run a Crestron Home scene, outline what a button or schedule runs, and compare two Setup maps recorded by hand. Contacts nothing.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "safe-readonly",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-12-24",
+        "platform": "Linux x86-64, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool home_map_diff",
+        "mcp tool home_map_read",
+        "simplwin home map-actions",
+        "simplwin home map-callers",
+        "simplwin home map-diff",
+        "simplwin home map-gaps",
+        "simplwin home map-items"
       ]
     },
     {
@@ -1052,6 +1091,22 @@
       },
       "entry_points": [
         "simplwin project bootstrap"
+      ]
+    },
+    {
+      "id": "project.create",
+      "description": "Create an empty locked project from one processor model in the installed tables. The native compiler builds the program before the project folder appears. No existing program is read and no folder is replaced. A model with an unsupported or unproven definition is refused with a named code. Values that no table states are listed as unproven, because SIMPL Windows may choose others for a new program.",
+      "provider": "portable",
+      "product_plane": "native-product",
+      "risk_class": "workspace-mutating",
+      "status": "partial",
+      "last_verified": {
+        "date": "2026-12-24",
+        "platform": "Linux, Python 3.12"
+      },
+      "entry_points": [
+        "mcp tool create_program_project",
+        "simplwin project create"
       ]
     },
     {
@@ -1860,6 +1915,55 @@
       "capability_id": "home.driver.import"
     },
     {
+      "id": "cli:home log-fetch",
+      "kind": "cli-command",
+      "entry_point": "simplwin home log-fetch",
+      "token": "home log-fetch",
+      "capability_id": "home.diagnostics.logs"
+    },
+    {
+      "id": "cli:home log-read",
+      "kind": "cli-command",
+      "entry_point": "simplwin home log-read",
+      "token": "home log-read",
+      "capability_id": "home.diagnostics.logs"
+    },
+    {
+      "id": "cli:home map-actions",
+      "kind": "cli-command",
+      "entry_point": "simplwin home map-actions",
+      "token": "home map-actions",
+      "capability_id": "home.setup.map"
+    },
+    {
+      "id": "cli:home map-callers",
+      "kind": "cli-command",
+      "entry_point": "simplwin home map-callers",
+      "token": "home map-callers",
+      "capability_id": "home.setup.map"
+    },
+    {
+      "id": "cli:home map-diff",
+      "kind": "cli-command",
+      "entry_point": "simplwin home map-diff",
+      "token": "home map-diff",
+      "capability_id": "home.setup.map"
+    },
+    {
+      "id": "cli:home map-gaps",
+      "kind": "cli-command",
+      "entry_point": "simplwin home map-gaps",
+      "token": "home map-gaps",
+      "capability_id": "home.setup.map"
+    },
+    {
+      "id": "cli:home map-items",
+      "kind": "cli-command",
+      "entry_point": "simplwin home map-items",
+      "token": "home map-items",
+      "capability_id": "home.setup.map"
+    },
+    {
       "id": "cli:home toolchain-profile",
       "kind": "cli-command",
       "entry_point": "simplwin home toolchain-profile",
@@ -1963,6 +2067,13 @@
       "entry_point": "simplwin project bootstrap",
       "token": "project bootstrap",
       "capability_id": "project.bootstrap"
+    },
+    {
+      "id": "cli:project create",
+      "kind": "cli-command",
+      "entry_point": "simplwin project create",
+      "token": "project create",
+      "capability_id": "project.create"
     },
     {
       "id": "cli:project declare-installation",
@@ -2546,6 +2657,13 @@
       "capability_id": "program.edit.structured"
     },
     {
+      "id": "mcp-tool:create_program_project",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool create_program_project",
+      "token": "create_program_project",
+      "capability_id": "project.create"
+    },
+    {
       "id": "mcp-tool:deploy_program",
       "kind": "mcp-tool",
       "entry_point": "mcp tool deploy_program",
@@ -2623,6 +2741,13 @@
       "capability_id": "processor.scenario"
     },
     {
+      "id": "mcp-tool:field_home_log",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool field_home_log",
+      "token": "field_home_log",
+      "capability_id": "home.diagnostics.logs"
+    },
+    {
       "id": "mcp-tool:field_open",
       "kind": "mcp-tool",
       "entry_point": "mcp tool field_open",
@@ -2663,6 +2788,27 @@
       "entry_point": "mcp tool handoff_home_package_import",
       "token": "handoff_home_package_import",
       "capability_id": "home.driver.import"
+    },
+    {
+      "id": "mcp-tool:home_log_read",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool home_log_read",
+      "token": "home_log_read",
+      "capability_id": "home.diagnostics.logs"
+    },
+    {
+      "id": "mcp-tool:home_map_diff",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool home_map_diff",
+      "token": "home_map_diff",
+      "capability_id": "home.setup.map"
+    },
+    {
+      "id": "mcp-tool:home_map_read",
+      "kind": "mcp-tool",
+      "entry_point": "mcp tool home_map_read",
+      "token": "home_map_read",
+      "capability_id": "home.setup.map"
     },
     {
       "id": "mcp-tool:inspect_target_route",

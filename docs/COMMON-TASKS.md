@@ -35,14 +35,62 @@ dummy logic to clear a message.
 Lint and build the copy again. For an IDE handoff, check **Project → Recompile All** in SIMPL Windows
 when available. Report any remaining messages. The lint totals and IDE compiler counts can differ.
 
+## Start a new program
+
+After [setup](FIRST-RUN.md), create an empty project from the exact name of a processor model.
+
+```sh
+simplwin project --store "$STORE" create CP4N room
+P=room/simplwin.project.json L=room/simplwin.lock.json
+```
+
+This writes `room/Program/room.smw` with its manifest and lock. Choose a new folder outside the asset
+store. Its name also names the program. The folder appears only after the native compiler builds the
+program.
+
+These commands add an Ethernet peer and build the edited project in `room-peer`. The example uses
+loopback. Set `address` in a copy of `add-peer.json` for a remote system.
+
+```sh
+simplwin author device-tree-draft --manifest "$P" --lock "$L" --store "$STORE" \
+    --operations examples/ethernet-room/add-peer.json > room-peer.json
+simplwin author device-tree-apply --manifest "$P" --lock "$L" --store "$STORE" \
+    --edit room-peer.json --output "$PWD/room-peer.smw" --authorize-write
+simplwin project --store "$STORE" adopt room/Program/room.smw room-peer --installed \
+    --entrypoint-source room-peer.smw
+P=room-peer/simplwin.project.json L=room-peer/simplwin.lock.json
+simplwin build smw --store "$STORE" --manifest "$P" --lock "$L" --output room-peer-build
+```
+
+The edited program is `room-peer-build/room.lpz`. `room` is still empty, so use `room-peer` and
+`room-peer-build` in the [archive command](FIRST-RUN.md#adopt-build-and-export).
+
+Keep `P` and `L` on the newest project after each edit.
+
+- A [device edit](#add-an-ethernet-device) saves a `.smw`. Adopt `room/Program/room.smw` into another new
+  folder with that file as `--entrypoint-source`.
+- [Organizing](#organize-logic) or a [logic edit](#edit-stock-logic) saves a complete project. Set `P` and
+  `L` to its manifest and lock.
+
+Over MCP, start with `create_program_project(model="CP4N", output_name="room", authorize_write=true)`, then
+[adopt and build each edit](../src/mcp_server/README.md#programming-standards).
+
+Lint can report `sm.no_io` until the program has connections.
+
+A mistyped model is refused with similar names. A processor that SimplWinCLI cannot construct with
+certainty is refused with a code such as `DEVICE-TREE-UNPROVEN`. Under `unproven`, the result lists
+settings that the database does not state. SIMPL Windows may choose other values for a new program, so
+review it there when you can.
+
 ## Organize Logic
 
 Use `simplwin lint Room.smw --rule-set organization` to spot crowded folders, missing or duplicate
 subsystem names and repeated modules that need distinct comments. These are suggestions. Default lint
 and builds keep their existing checks.
 
-On an [adopted project](FIRST-RUN.md), list the Logic root, then pass `--parent` with a folder handle
-to see its children. The list is in SIMPL order. Use `--offset` with `next_offset` for another page.
+On a [new](#start-a-new-program) or [adopted project](FIRST-RUN.md), list the Logic root, then pass
+`--parent` with a folder handle to see its children. The list is in SIMPL order. Use `--offset` with
+`next_offset` for another page.
 
 ```sh
 simplwin project --store "$STORE" organize "$P"
@@ -88,7 +136,9 @@ simplwin author intent-bundle --manifest "$P" --lock "$L" --store "$STORE" --int
 simplwin build smw --store "$STORE" --manifest and-gate-or/simplwin.project.json --lock and-gate-or/simplwin.lock.json --output or-build
 ```
 
-An operation names symbols and signals by handle: over MCP, `program_inspection_page(section="symbols")` and `read_symbol` list them; in the `.smw` text a handle is the `H=` of an `ObjTp=Sm` (symbol) or `ObjTp=Sg` (signal) record.
+On your own project, keep your current manifest and lock and choose new output folders. The input handles in `add-or.json` belong to the example. An empty project has neither input. In a copy, set `parent` to your Logic folder, bind inputs to your signals and declare new signals as shown for `either-on`.
+
+In the `.smw` text a handle is the `H=` of an `ObjTp=Sm` (symbol) or `ObjTp=Sg` (signal) record. Over MCP, `program_inspection_page` and `read_symbol` show handles only for programs under the programs root. For a project in your outputs, list Logic symbols with `organize_program` or read the `.smw` with `read_output_artifact`.
 
 To insert a Crestron module, see [First run](FIRST-RUN.md#insert-an-official-module).
 
@@ -97,7 +147,7 @@ To insert a Crestron module, see [First run](FIRST-RUN.md#insert-an-official-mod
 Use the project and build from the previous example to make a [SIMPL Windows archive](FIRST-RUN.md#share-a-program).
 
 ```sh
-simplwin project --store "$STORE" archive and-gate-or handoff --build-result or-build/compile-result.json
+simplwin project --store "$STORE" archive and-gate-or and-gate-handoff --build-result or-build/compile-result.json
 ```
 
 ## Use SIMPL+ libraries
@@ -124,14 +174,35 @@ Keep `.usp` and `.usl` files in CRLF line endings. SIMPL Windows ends a SIMPL+ l
 
 ## Add an Ethernet device
 
+This example adds an Ethernet Intersystem Communications link to another control system. It leaves `address` as `null`, so set it to that system's address in a real program.
+
 ```sh
-simplwin project --store "$STORE" adopt examples/ethernet-room room --installed
-P=room/simplwin.project.json L=room/simplwin.lock.json
-simplwin author device-tree-draft --manifest "$P" --lock "$L" --store "$STORE" --operations examples/ethernet-room/add-peer.json > peer.json
-simplwin author device-tree-apply --manifest "$P" --lock "$L" --store "$STORE" --edit peer.json --output "$PWD/Room-peer.smw" --authorize-write
+simplwin project --store "$STORE" adopt examples/ethernet-room ethernet-room --installed
+P=ethernet-room/simplwin.project.json L=ethernet-room/simplwin.lock.json
+simplwin author device-tree-draft --manifest "$P" --lock "$L" --store "$STORE" --operations examples/ethernet-room/add-peer.json > ethernet-peer.json
+simplwin author device-tree-apply --manifest "$P" --lock "$L" --store "$STORE" --edit ethernet-peer.json --output "$PWD/ethernet-peer.smw" --authorize-write
 ```
 
-`device-tree-plan --edit peer.json` previews it. For a second edit, adopt the example into a new project with `--entrypoint-source "$PWD/Room-peer.smw"`. `simplwin catalog lookup --store "$STORE" DM-NVX-384` checks a model against the device database.
+`device-tree-plan --edit ethernet-peer.json` previews it. To build the edit or make another, adopt the example into a new project with `--entrypoint-source "$PWD/ethernet-peer.smw"` and use that project's manifest and lock.
+
+For your own project, skip the first two lines. Edit a copy of `add-peer.json` with a free `ip_id` and your own names, then adopt your original `.smw` instead of the example.
+
+`simplwin catalog lookup --store "$STORE" DM-NVX-384` checks a model against the device database.
+
+The catalog writes the operation for another device. Search for it, then put a result whose `insertable` is true into `describe.json`:
+
+```sh
+simplwin catalog library --store "$STORE" --kind device "TCP/IP Client"
+simplwin catalog library --store "$STORE" --request describe.json
+```
+
+```json
+{"action": "describe", "library_id": "crestron", "version": "VERSION", "entry_id": "ENTRY", "section": "construction"}
+```
+
+`content_json` holds the `operation`; save it in an array for `--operations`. Fill in `ip_id`, the signal names and any empty parameter. `pin_cues` names the pins to bind.
+
+For a TCP/IP Client, set `address` to the IP address or hostname of the device it connects to, for example `"192.0.2.50"`. Set the port parameter to that device's port, written as a constant such as `41794d`. If `address` stays `null`, the program saves the default from the device database, or `127.0.0.1` when there is none.
 
 ## Build a SIMPL# library
 
@@ -222,6 +293,162 @@ simplwin session diagnose "$PROCESSOR" --slot 1 --known-hosts known_hosts --cred
 ```
 
 Through MCP, use `field_open`, `field_probe` and `field_close` to read a running program. Each write needs operator approval, `authorize_live=true` and `acknowledge_unverified_source=true`. The source you supply may differ from the program on the processor.
+
+## Read Crestron Home logs
+
+Did the keypad press or the scheduled event show up at 6 pm? Start with a saved log. Keep the processor filenames, `YYYY-MM-DD.log` for the current log and `Log-YYYY-MM-DD.bac` for an archive.
+
+```sh
+simplwin home log-read saved-logs --date 2026-12-21 --since 17:59 --until 18:01
+simplwin home log-read saved-logs --kind scene-recall --contains Evening
+simplwin home log-read saved-logs --kind other --contains '|Warning|'
+```
+
+A `macro` row marks a start. Look for `macro-step` and `macro-finished` to check what else Home recorded. An unnamed macro has `name: null`. Shade scene recalls carry `subsystem: "Shades"`.
+
+For a live read, `log-fetch` reads `/rm/SeawolfDiagnostic` over SFTP. It needs a pinned host key and an authorized console login. Use `--output` to keep a private, redacted copy and search it without another login.
+
+```sh
+simplwin home log-fetch --host "$PROCESSOR" --known-hosts known_hosts --credential-file console.env \
+    --from-date 2026-12-20 --to-date 2026-12-22 --output home-logs
+simplwin home log-read home-logs --kind error --newest-first --limit 20
+```
+
+| Filter | Meaning |
+|---|---|
+| `--list` | List retained files and ages without reading records. |
+| `--today`, `--date` | The newest current log or one or more named days. Fetch defaults to the current log. Saved reads default to all captured days. |
+| `--from-date`, `--to-date` | An inclusive range of up to 31 days. |
+| `--since`, `--until` | Processor-local `HH:MM[:SS]` on each day, or `YYYY-MM-DDTHH:MM[:SS]` to cross midnight. |
+| `--kind` | Repeat to combine kinds. The default includes `schedule-registered`, `schedule-fired`, `button`, `macro`, `macro-step`, `macro-finished`, `scene-recall` and `error`. Use `timeline` to include trace records too. Request `other` separately. |
+| `--contains`, `--limit`, `--offset`, `--newest-first` | Search redacted lines. Pages default to 50 records, up to 200 or 48 KiB of records. Continue with `next_offset`. |
+
+In MCP, use `field_home_log` once through the [authorized field route](../src/mcp_server/README.md#sign-in). No SIMPL program or slot is required. Verify an unknown host fingerprint independently before passing it as `accept_host_key`. Use `home_log_read` with the returned `call_id` for later pages or give it a saved `path` under the programs root.
+
+```json
+{"tool": "field_home_log", "arguments": {"host": "processor.example", "since": "17:59", "until": "18:01"}}
+{"tool": "home_log_read", "arguments": {"call_id": "0123456789abcdef0123456789abcdef", "kinds": ["schedule-fired", "macro-step"]}}
+{"tool": "home_log_read", "arguments": {"call_id": "0123456789abcdef0123456789abcdef", "file_name": "2026-12-21.log", "offset": 0}}
+```
+
+- Use `file_name` with `call_id`, `offset` and `limit` to page the retained redacted lines, including events the parser did not recognize. A capture keeps the selected days, even when a time or kind filter returns no matches.
+- A registration gives the computed trigger time. The reader preserves signed event IDs as logged. Look for `schedule-fired` to confirm a trigger. A logged command alone cannot confirm device motion or what caused the command.
+- Check `selected_dates`, `missing_dates`, `not_captured_dates`, file ages and `complete_read`. The reader takes at most the last 8 MiB per file and 32 MiB total. It skips an unfinished last line and flags backward clock jumps over a minute. Read the whole day if the clock makes a time window ambiguous.
+- For events just after midnight, include the preceding archive, for example `--since 2026-12-20T23:59 --until 2026-12-21T00:01`. Home can finish writing the old file after midnight. If an archive ends with an ordered run of 00:00 records starting within two minutes of the last record before midnight, `archive_rollovers` identifies the first line assigned to the next day. The file and line numbers stay unchanged.
+- `unparsed_lines` counts physical lines, including omitted continuations. One multiline message can account for many of them. Check `redacted_unclassified_lines` and try `--kind other` before ruling out an event. Oversized records are omitted. Pattern redaction can miss secrets, and names and activity can be sensitive. Keep captures private.
+
+### Trace Home logic
+
+Start with `--kind timeline` to see inputs, decisions and actions in log order. In MCP, pass `"kinds": ["timeline"]` to either Home log tool. Narrow the time window first. A text filter for a scene name can hide the button press or IF result.
+
+```sh
+simplwin home log-read home-logs --kind timeline --since 17:59 --until 18:01
+simplwin home log-read home-logs --kind condition --trace-details --newest-first --limit 10
+```
+
+If a button and schedule both appear at 6 pm, check the keypad ID, button and action, then the `event_id` on `schedule-fired`. Look up the matching schedule registration. The records have no shared ID linking either input to the next scene recall. Report both observations and leave the caller unknown.
+
+Use `--kind trace` for just the kinds below or request individual kinds. Each trace row gives the file, line and processor time. It omits the message text. `--contains` still searches the redacted line.
+
+**For private troubleshooting**, `--trace-details` or `trace_details=true` adds names, values and targets. It selects `trace` if you give no kinds. For example, a false IF might show `name="Source"`, `current_value="Radio"` and `expected_value="TV"`. This explains the failed comparison. Check the following operations separately. Keep the output private even after redaction.
+
+| Kind | What the line establishes |
+|---|---|
+| `event-logic` | Home triggered logic for Media Zone or Video Endpoint On/Off, or `native:eventCurrentVideoSourceChanged`. |
+| `condition` | Home logged a Boolean `result` for an IF with the `Equal` operator. |
+| `operation-attempt` | Home tried the named `operation_id`. |
+| `operation-executed` | Home logged execution of that operation. The device response is unknown. |
+| `room-dnd` | The room's `room_id` and new Do Not Disturb `value`. |
+| `room-state-event` | The keypad bridge logged `RoomStateChanged`. This message has no room ID, property or new value. |
+| `callback` | A subscription fired. `local_stamp` preserves the timestamp in the message. The callback can belong to another subscription. |
+| `event-ref` | The log names `native:eventDoNotDisturbChanged`. |
+| `feedback-ref` | The log names `native:fbDoNotDisturb`. The reference carries no value. |
+
+The reader recognizes native `Route`, `PowerOff`, `fbSource`, `fbVideoSource`, `fbDoNotDisturb` and `SetDoNotDisturbTrue`/`False` operation lines. In detail mode, `target` names the event target, `room` names a room and `target_type` identifies a class. A class can describe several devices. A `Route` attempt can give a numeric `source_argument` as written. Check `truncated_fields` before comparing long names.
+
+On a CP4-R bench, one room change produced two callbacks with both listeners active and none with both removed. Count `room-dnd` rows for reported changes. The lines have no shared event ID. `trace.caller` stays `null` even when a button press appears in the same second.
+
+Logs can lag or omit activity. `trace.unclassified_matches` counts unrecognized lines with trace phrases in the selected window. Search `--kind other` separately to inspect those lines and original trace messages.
+
+### Watch a Home log
+
+Start the watch before reproducing the problem. Wait for `ready`, then try the button. By default the reader uses only SFTP and sends no console commands. It starts no subscriptions and changes no logging settings.
+
+```sh
+simplwin home log-fetch --host "$PROCESSOR" --known-hosts known_hosts --credential-file console.env \
+    --watch-seconds 30 --kind timeline --stream --output button-test
+simplwin home log-read button-test --kind timeline --trace-details
+```
+
+`--stream` prints JSON Lines with `ready`, up to one page of matching `record` entries and a final `summary`. Check for the summary and exit code 0 before treating the watch as complete. Omit `--stream` for one report at the end. Use a new `--output` folder to keep all complete redacted lines, including unmatched lines, for later filters and pages.
+
+- Watch for 1–60 seconds, up to 1 MiB of appended bytes. The reader polls about once a second. A detected rotation, rewrite, lost read or overflow stops the watch. It checks the last 128 bytes across polls, so a rewrite that preserves those bytes can escape detection.
+- The watch skips an unfinished line at the start and flags incomplete ends. Line numbers start at 1 in the capture. Use date and time filters, `--offset` and `--newest-first` on the saved copy.
+- **A quiet watch does not rule out activity.** Home can append older events in a batch. `time` is the processor clock. `observed_after_ms` measures when the reader saw a complete line. Check `watch.appended_bytes`, `complete_lines` and `batches` to distinguish a quiet file from a filter that matched nothing. `complete_read` describes the bytes read. It cannot guarantee Home has written every event.
+
+In MCP, `field_home_log(host=…, watch_seconds=30, kinds=["timeline"])` returns when the watch ends. Use `home_log_read(call_id=…, kinds=["timeline"], trace_details=true)` to inspect the same capture without reconnecting.
+
+### Request a current log update
+
+Home can buffer events for longer than a watch. If Program 0 command support is already enabled and you have permission to use the console, add `--refresh-log` to a current log read or watch.
+
+```sh
+simplwin home log-fetch --host "$PROCESSOR" --known-hosts known_hosts --credential-file console.env \
+    --kind timeline --watch-seconds 15 --refresh-log --stream --output scene-test
+```
+
+The reader requests one filtered log listing on the same SSH connection before a snapshot or after the watch interval, just before its final poll. Home may then write pending records to the file. The reader always gets the events from SFTP. It sends no search terms to the console, saves no console reply and never enables command support.
+
+Check `source.refresh_log` for `acknowledged`. The watch reports when it began the request, including file checks, in `watch.refresh_after_ms`. Acknowledgement confirms the listing request. It cannot prove every event reached disk or happened during the watch. On a CP4-R bench, one watch saw no new bytes for a minute. A later watch received records from both trials in one batch.
+
+Use refresh only on the current file. Omit `--list` and dated filters. An unconfirmed request stops the read without a new capture. Check the connection and controller settings before trying again. For passive reading, omit `--refresh-log`. In MCP, `refresh_log=true` requires a [separate target grant](../src/mcp_server/README.md#crestron-home-logs).
+
+### Read a saved Home console transcript
+
+If you already have timestamped Home console output, save one processor day as `YYYY-MM-DD.log` using its actual date. Keep the file private. It can include unrelated console traffic and credentials.
+
+```sh
+simplwin home log-read 2026-01-02.log --console --trace-details
+```
+
+In MCP use `home_log_read(path="2026-01-02.log", console=true)`. The offline reader recognizes a subset of Home `[INFO]` traces and skips unrelated text. Direct console lines preserve milliseconds. A saved `[app] [INFO]` listing can print `.000` for every event. Those rows have `console_format: "application-list"` and whole-second times. Two copies of the same event in a mixed transcript count as two rows.
+
+The reader refuses a recognized trace dated differently from the filename. Use the daily diagnostic log for button, schedule, scene and IF records.
+
+## Search a Crestron Home Setup map
+
+A Setup map is a JSON file you write while you look through Crestron Home Setup. It records what each button, schedule and event runs, with the steps inside each Quick Action, sequence and scene. SimplWinCLI searches the file offline. It contacts no processor and cannot read a Home backup.
+
+Try three questions on the example. What could run the Kitchen's Evening scene? What does Kitchen Button 2 run? What changed between two visits?
+
+```sh
+simplwin home map-callers examples/home-setup-map/first-visit.json --label Evening --room Kitchen
+simplwin home map-actions examples/home-setup-map/first-visit.json button-kitchen-2
+simplwin home map-diff examples/home-setup-map/first-visit.json examples/home-setup-map/second-visit.json
+```
+
+The first answer shows two ways in. The Sunset schedule recalls the scene if the dusk sensor is Dark. Kitchen Button 2 runs the Evening Quick Action, which recalls it after 5 seconds. `exhaustive` is `false` because nobody looked at Events, so something else could run the scene too. `gaps` gives the first things missing, and `map-gaps` lists every one. The comparison shows Button 2 running Goodnight on the second visit.
+
+**Labels repeat in Home.** The example has three items called Evening. If a label matches several items, the trace stops and lists their IDs. Use one of those IDs or add `--kind` or `--room`. When a log row gives a `scene_id` or `event_id`, look up its item in the map.
+
+```sh
+simplwin home map-items examples/home-setup-map/first-visit.json --native-id 45
+simplwin home map-gaps examples/home-setup-map/first-visit.json
+```
+
+`unrecorded_count` says how many items might match but have no ID or room in the map. A reply holds up to 50 rows, or 200 with `--limit 200`. Pass its `next_offset` as `--offset` for the next page. Each row cites the `evidence` you listed in the map.
+
+The map shows what was configured when you recorded it. Read the [log timeline](#trace-home-logic) to see what Home did. Neither one proves which trigger ran a scene.
+
+In MCP, use `home_map_read(path, view="callers", label="Evening", room="Kitchen")` and `home_map_diff(before, after)` with maps under the programs root.
+
+### Record your own map
+
+1. Copy the [example](../examples/home-setup-map/first-visit.json) and set `origin` to `setup-observation`. The [schema](../src/simplwin_home/schemas/home-setup-map-v1.schema.json) describes every field.
+2. Give each item an ID. Keep the IDs and the `system` name the same in your next map. Record a press and a hold of one button as two items.
+3. Set `coverage` to `complete` only when you saw everything in that section or item. Otherwise use `partial` or `not-observed`.
+4. If Setup shows a name and you cannot tell which item it means, use `target_label`. Record a step you cannot classify as `unknown`.
+5. Keep the file private. Leave out codes and passwords.
 
 ## Touch panels
 

@@ -38,7 +38,8 @@ ROUTES: dict[str, dict[str, Any]] = {
         "tools": (
             "discover_programs", "program_inspection_page", "describe_program", "read_program",
             "read_symbol", "search_signals", "resolve_signal", "trace_signal",
-            "program_config_report", "device_endpoints", "lint_program",
+            "program_config_report", "device_endpoints", "lint_program", "home_log_read",
+            "home_map_read", "home_map_diff",
         ),
         "use": (
             (("discover_programs",), "discover_programs(query=<job name>) returns handles for "
@@ -46,19 +47,23 @@ ROUTES: dict[str, dict[str, Any]] = {
             (("program_inspection_page",), "program_inspection_page gives bounded summaries."),
             (("read_program", "trace_signal"), "read_program reads a subtree and trace_signal "
              "walks a signal."),
+            (("home_log_read",), "home_log_read(path) filters saved Crestron Home logs."),
+            (("home_map_read", "home_map_diff"), "home_map_read(path, view) shows configured callers and "
+             "actions in a hand-recorded Home Setup map. home_map_diff compares two maps."),
         ),
     },
     "author": {
         "purpose": "Reuse catalog parts and edit a program.",
         "operation": "edit-build",
         "tools": (
-            "catalog_library_search", "catalog_library_describe", "adopt_program_project",
+            "catalog_library_search", "catalog_library_describe", "create_program_project", "adopt_program_project",
             "catalog_search_stock_symbol", "draft_device_tree_edit", "apply_device_tree_edit",
             "draft_program_edit_intent", "apply_program_edit_intent", "bundle_program_edit_intent",
             "plan_room_template", "apply_room_template", "organize_program",
         ),
         "use": (
             (("organize_program",), "Read simpl://programming-standards before authoring logic."),
+            (("create_program_project",), "For a new program use create_program_project(model, output_name, authorize_write=true)."),
             (("adopt_program_project",), "adopt_program_project(program, output_name) locks a copy "
              "with its own modules and the stock symbols."),
             (("catalog_search_stock_symbol",), "catalog_search_stock_symbol gives the canonical_name "
@@ -70,8 +75,9 @@ ROUTES: dict[str, dict[str, Any]] = {
              "draft_program_edit_intent, then apply_program_edit_intent to publish only the edited "
              ".smw, or bundle_program_edit_intent to apply, build once and publish a bundle with "
              "the built artifacts."),
-            (("apply_device_tree_edit",), "Apply the whole batch with the draft/apply edit tools "
-             "before building."),
+            (("apply_device_tree_edit", "adopt_program_project"), "Apply the whole batch with the draft/apply "
+             "edit tools. Before building, adopt the original program again with the saved .smw as "
+             "entrypoint_source."),
             ((), "Prefer stock symbols and existing modules to new SIMPL+."),
         ),
     },
@@ -83,8 +89,8 @@ ROUTES: dict[str, dict[str, Any]] = {
             "prepare_ir_inputs", "create_program_archive",
         ),
         "use": (
-            (("compile_native_project",), "compile_native_project builds the locked project "
-             "adopt_program_project returned."),
+            (("compile_native_project",), "compile_native_project builds the locked project whose manifest "
+             "and lock you pass. Use the exact paths returned for the current revision."),
             (("compile_native_candidate",), "compile_native_candidate rebuilds a bundle from "
              "bundle_program_edit_intent."),
             (("create_program_archive",), "create_program_archive writes an editable SIMPL Windows "
@@ -92,14 +98,16 @@ ROUTES: dict[str, dict[str, Any]] = {
         ),
     },
     "field": {
-        "purpose": "Read and stimulate named signals on a running processor.",
+        "purpose": "Debug a running SIMPL program or read Crestron Home logs.",
         "operation": "field-live",
-        "tools": ("field_open", "field_probe", "field_close"),
+        "tools": ("field_open", "field_probe", "field_close", "field_home_log"),
         "use": (
             (("field_open", "field_probe", "field_close"), "field_open(host, slot, program[, node]) "
              "with the running program's SMW and SIG, then field_probe(read=[...]) on that "
              "session, then field_close. No compile, upload, project lock or deployment record "
              "is needed."),
+            (("field_home_log",), "For Home use field_home_log(host[, node]) once, then page the "
+             "saved log by call_id. No program or slot is needed."),
         ),
     },
     "deploy": {
@@ -253,10 +261,13 @@ _JOBS = (
     ("Troubleshoot a running processor", ("field",), (
         (("server_connection_info",), "server_connection_info: confirm the field route and "
          "whether node is required."),
+        (("field_home_log",), "For Crestron Home, field_home_log(host[, node]) captures logs in one login. "
+         "Use kinds=[\"timeline\"] to see buttons, fired schedules, IF results and actions together. "
+         "Use watch_seconds=30 for new lines only. A quiet file can mean delayed writes. Page by call_id."),
         (("field_open",), "field_open(host, slot, program) with the SMW and SIG of the program "
          "that is running. An unknown host key returns its fingerprint; confirm the target, "
          "then repeat with accept_host_key."),
-        ((), "Compare the returned observed program identity with the program you supplied."),
+        (("field_open",), "Compare the returned observed program identity with the program you supplied."),
         (("field_probe",), "field_probe(session_id, read=[names]) for values. Stimulus needs "
          "both authorize_live=true and acknowledge_unverified_source=true. Check "
          "the restoration result. Restoring a signal does not undo a physical effect."),
@@ -265,6 +276,15 @@ _JOBS = (
     )),
     ("Understand a program or find a signal", ("inspect",), (
         (("discover_programs",), "discover_programs(query) for a handle."),
+        (("home_log_read",), "For Crestron Home use home_log_read(path=...) for a saved log or "
+         "home_log_read(call_id=...) to page a permitted capture without reconnecting. "
+         "Use kinds=['trace'] for logic and operations. In private, trace_details=true adds IF values and targets. "
+         "Timing alone cannot identify the caller or confirm a device responded."),
+        (("home_map_read", "home_map_diff"), "If the user has a hand-recorded Home Setup map, ask for "
+         "its path under the programs root. home_map_read(path=..., view='callers', label=...) lists what "
+         "is configured to run a scene and view='actions' what a button runs. Look up a logged scene_id "
+         "with native_id=... and report the gaps when exhaustive is false. "
+         "home_map_diff(before=..., after=...) lists changes between two maps."),
         (("program_inspection_page",), "program_inspection_page(program, section) for bounded "
          "summaries; follow cursors until collection_complete."),
         (("read_program", "read_symbol", "trace_signal"), "read_program for a subtree, "
@@ -276,14 +296,25 @@ _JOBS = (
         (("catalog_library_search", "catalog_library_describe"), "For a library part, "
          "catalog_library_search, and catalog_library_describe(section=\"construction\") if "
          "it is unfamiliar."),
-        (("adopt_program_project",), "adopt_program_project creates the locked copy; keep its "
-         "manifest and lock for every later call. Add library_entries only for a library part."),
+        (("create_program_project",), "For a new program, create_program_project makes an empty "
+         "locked project for a processor model. Keep the program path it returns for later adoptions."),
+        (("adopt_program_project",), "For an existing program or a library part, adopt_program_project "
+         "creates the locked copy. Add library_entries only for a library part."),
+        ((), "Pass each manifest and lock exactly as returned. A relative path is tried under the "
+         "programs root first and can open another job."),
+        (("program_inspection_page", "read_symbol", "organize_program"), "program_inspection_page and "
+         "read_symbol read only programs under the programs root. For a project in your outputs, "
+         "organize_program lists Logic symbols by handle."),
         ((), "Draft and apply the whole batch with the device-tree or edit-intent tools. A "
          "separate plan call is only for a preview or a named finding."),
+        (("adopt_program_project",), "Apply saves a separate .smw and leaves the project unchanged. To "
+         "build it or edit it again, call adopt_program_project with the original program, that .smw "
+         "as entrypoint_source and a new output_name. Then use the manifest and lock it returns."),
     )),
     ("Build", ("build",), (
         (("compile_native_project",), "compile_native_project once for the locked project, or "
-         "compile_native_candidate for a published edit bundle. Apply alone publishes a .smw."),
+         "compile_native_candidate for a published edit bundle. Apply alone publishes a .smw, which "
+         "must be adopted before it can be built."),
         (("explain_call",), "Read terminal.status. On failure read terminal.reason_code and "
          "terminal.stage, then explain_call(call_id, section=...) for the detail. Change the "
          "implicated input before building again."),

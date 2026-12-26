@@ -1,4 +1,4 @@
-"""The request-scoped principal and its corpus and output scopes; every function is a no-op when none is bound."""
+"""Request-scoped principal, corpus, output and live target checks."""
 
 from __future__ import annotations
 
@@ -60,9 +60,12 @@ class AccessContext:
     def note_output(self, name: str) -> None:
         self._record(self.outputs, str(name))
 
-    def require_target(self, host: str) -> str:
+    def require_target(self, host: str, *, home_logs: bool = False, home_log_refresh: bool = False) -> str:
         host = str(host).strip()
-        if not self.principal.grant.permits_target(host):
+        grant = self.principal.grant
+        allowed = (grant.permits_home_logs(host, refresh=home_log_refresh)
+                   if home_logs or home_log_refresh else grant.permits_target(host))
+        if not allowed:
             raise AccessDenied(
                 errors.TARGET_NOT_GRANTED,
                 "the requested host is outside this identity's authorized targets",
@@ -166,13 +169,17 @@ def note_output_path(path: Path, name: str) -> Path:
     return path
 
 
-def require_target_host(host: str) -> str:
+def require_target_host(host: str, *, home_logs: bool = False, home_log_refresh: bool = False) -> str:
     """Confine one already-allowlisted host to the granted targets."""
 
     context = current()
     if context is None:
+        if home_log_refresh:
+            raise AccessDenied(errors.TARGET_NOT_GRANTED, "Home log refresh requires an explicit target grant")
         return host
-    return context.require_target(host)
+    if home_log_refresh:
+        return context.require_target(host, home_logs=True, home_log_refresh=True)
+    return context.require_target(host, home_logs=True) if home_logs else context.require_target(host)
 
 
 def require_document_target(path: Path) -> Path:

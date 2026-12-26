@@ -262,7 +262,9 @@ def test_a_fresh_direct_field_client_is_told_its_route_over_real_stdio(tmp_path)
     assert "- build: unavailable (ROUTE-NOT-IN-PROFILE)." in instructions
     assert named_tools(instructions) <= tools and named_tools(guide) <= tools
     assert connection["routes"]["field"]["available"] is True
-    assert connection["routes"]["field"]["tools"] == ["field_open", "field_probe", "field_close"]
+    assert connection["routes"]["field"]["tools"] == ["field_open", "field_probe", "field_close", "field_home_log"]
+    assert "home_log_read" in connection["routes"]["inspect"]["tools"]
+    assert "field_home_log" in instructions and "home_log_read" in guide
     assert connection["client_inventory"]["consistent"] is True
     assert "fixture-password" not in json.dumps(connection) + instructions + guide
 

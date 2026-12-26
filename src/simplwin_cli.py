@@ -19,7 +19,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "  build       locked native SMW and SIMPL# builds\n"
             "  discover    find Crestron devices by local broadcast or IPv4 unicast\n"
             "  deploy      pinned target inspection, fresh-build and transactional deployment\n"
-            "  home        validate Home corpora and build locked Linux Home packages\n"
+            "  home        build Crestron Home packages, check devices, read logs and search Setup maps\n"
             "  capability  native capability kernel and route inspection\n"
             "  ir          inspect, resolve and diagnose infrared drivers\n"
             "  toolchain   prepare exact IR and managed (USH/CLZ) input locks\n"

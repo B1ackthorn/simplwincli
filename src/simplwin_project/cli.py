@@ -21,10 +21,13 @@ from .resolver import ProjectResolver
 
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(
-        prog="simplwin project", description="Adopt a program as a locked project, check it, save it and export it."
+        prog="simplwin project", description="Create or adopt a program as a locked project, check it, save it and export it."
     )
     root.add_argument("--store", type=Path, required=True, help=cli_help.STORE)
     commands = root.add_subparsers(dest="command", required=True)
+    create = commands.add_parser("create", help="start an empty, build-checked project from an installed processor model")
+    create.add_argument("model", help="exact processor model in the installed database, such as CP4N")
+    create.add_argument("destination", type=Path, help="new project folder whose name also names the program")
     resolve = commands.add_parser("resolve", help="write the lock for a project from the assets in --store")
     resolve.add_argument("manifest", type=Path, help=cli_help.MANIFEST)
     resolve.add_argument("--output", type=Path, required=True, help="the simplwin.lock.json to create; an existing file is refused")
@@ -249,6 +252,13 @@ def _archive_program(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "create":
+        from simplwin_authoring.new_project import create_program_project
+
+        try:
+            return _print(create_program_project(args.model, args.destination, args.store))
+        except (OSError, ValueError, RuntimeError, AssetStoreError) as exc:
+            return _refuse("project-create-refusal", exc, code=getattr(exc, "code", None))
     if args.command == "organize":
         from simplwin_authoring.organize import organize_program, read_layout
 

@@ -129,7 +129,7 @@ FIELD_ONLY_TOOLS = frozenset({
     "server_release_identity", "server_connection_info", "controller_capabilities", "controller_route",
     "field_open", "field_probe", "field_close", "discover_programs", "describe_program", "read_program",
     "read_symbol", "search_signals", "resolve_signal", "get_signal_map", "trace_signal", "read_output_artifact",
-    "explain_call",
+    "explain_call", "home_log_read", "field_home_log", "home_map_read", "home_map_diff",
 })
 
 #: Withdrawn tools must also disappear from connection guidance.
@@ -1018,6 +1018,31 @@ def _program_source(text: str) -> tuple[Path, bool]:
     return _project_file(text.strip(), suffixes=(".smw",))[0], False
 
 
+def _adoption_program(text: str) -> Path:
+    """Adoption takes in the files beside the program, so an output qualifies only as its project's locked entry point."""
+
+    text = text.strip()
+    if identity.is_program_handle(text):
+        return _resolve_reference(text, suffixes=(".smw",))[0]
+    program, from_outputs = _project_file(text, suffixes=(".smw",))
+    if from_outputs:
+        from simplwin_project import ProjectLock, ProjectManifest, validate_project_lock_identity
+
+        project = program.parent.parent
+        try:
+            manifest, lock = (_safe_output_file(str(project / name), suffixes=(".json",))
+                              for name in ("simplwin.project.json", "simplwin.lock.json"))
+            locked = validate_project_lock_identity(ProjectManifest.load(manifest), ProjectLock.load(lock), project)
+        except ValueError:
+            locked = {}
+        if program.relative_to(project).as_posix() not in locked:
+            raise ValueError(
+                "an output program must be the unchanged entry point of a locked project in your outputs; pass the "
+                "`program` that create_program_project returned, and an edited .smw as `entrypoint_source`"
+            )
+    return program
+
+
 def _locked_project(
     project_manifest: str | None, project_lock: str | None, *, invalid: str | None = None,
 ) -> tuple[Path | None, Path | None, Path]:
@@ -1453,6 +1478,11 @@ def server_connection_info(client_tools: SkipValidation[list[str] | None] = None
             next_step += " field.direct_hosts lists the hosts this server may open."
     else:
         next_step = f"Use field_open with the {route_name} site node, host, slot and program."
+    routes = _connection_routes()
+    if authorized and "field_open" not in routes["field"]["tools"]:
+        next_step = routes["field"]["next"]
+    elif routes["field"]["available"] and "field_home_log" in routes["field"]["tools"]:
+        next_step += " For Crestron Home use field_home_log with the host and the same route, without a program or slot."
     report = {
         "schema_version": "simplwin.mcp-connection/v1",
         "release": dict(SOURCE_IDENTITY),
@@ -1460,11 +1490,11 @@ def server_connection_info(client_tools: SkipValidation[list[str] | None] = None
         "subject": context.principal.subject if context else "local-operator",
         "operations": operations,
         "targets": [target.to_dict() for target in context.principal.grant.targets] if context else [],
-        "routes": _connection_routes(),
+        "routes": routes,
         "crestron_database": _crestron_database(),
         "field": {**configured, "authorized": authorized,
                   "available": configured["enabled"] and authorized,
-                  "tools": ["field_open", "field_probe", "field_close"] if authorized else [],
+                  "tools": routes["field"]["tools"] if authorized else [],
                   "next": next_step},
         "guides": {"start": "simpl://start", "diagnose": "simpl://diagnose",
                    "failed_call": "explain_call(call_id)"},
@@ -1714,6 +1744,215 @@ def field_close(host: str, slot: int, session_id: str) -> dict[str, Any]:
     """Close this client's field SSH session and retain its diagnostic transcript."""
     _field_target(host, slot)
     return _field_sessions().close(session_id, owner=_field_owner(), host=host, slot=slot)
+
+
+def _home_log_capture(call_id: str) -> Path:
+    from mcp_server import receipts
+    from mcp_server.access.errors import OPERATION_NOT_GRANTED
+    from simplwin_home.logs import CAPTURE_FILE
+
+    context = access.current()
+    if context and not context.principal.grant.permits_operation(access.FIELD_LIVE):
+        raise access.AccessDenied(OPERATION_NOT_GRANTED, "reopening processor logs requires field-live")
+    root = _existing_output_root()
+    folder = root / f"home-logs-{call_id}" if root and receipts.valid_call_id(call_id) else None
+    if folder is None or folder.is_symlink() or not (folder / CAPTURE_FILE).is_file():
+        raise ValueError("LOG-CAPTURE-NOT-FOUND: give a call_id field_home_log returned to this caller")
+    return folder
+
+
+@mcp.tool()
+def home_log_read(
+    call_id: str | None = None, path: str | None = None, file_name: str | None = None, today: StrictBool = False,
+    dates: list[str] | None = None, from_date: str | None = None, to_date: str | None = None,
+    since: str | None = None, until: str | None = None, kinds: list[str] | None = None,
+    contains: str | None = None, limit: StrictInt = 50, offset: StrictInt = 0,
+    newest_first: StrictBool = False, list_only: StrictBool = False, trace_details: StrictBool = False,
+    console: StrictBool = False,
+) -> dict[str, Any]:
+    """Search saved Crestron Home logs for schedules, buttons, macros, scenes, errors or trace records. Contacts nothing.
+
+    Give either `call_id` from `field_home_log` or `path` under the programs root.
+    For every redacted line in a capture use call_id, file_name, offset and limit alone.
+    Dates are YYYY-MM-DD (`dates`, or `from_date` with
+    `to_date`); `since`/`until` are HH:MM[:SS] or YYYY-MM-DDTHH:MM[:SS] in processor local
+    time. Default kinds are schedule-registered, schedule-fired, button, macro, macro-step,
+    macro-finished, scene-recall and error. Use kinds=["timeline"] for the default
+    events plus trace in log order. Use other for unclassified lines.
+    `kinds=["trace"]` combines event-logic, condition (IF result), operation-attempt,
+    operation-executed, room-dnd (Do Not Disturb), room-state-event, callback, event-ref and feedback-ref.
+    For a single saved YYYY-MM-DD.log Home console transcript use path and console=true.
+    It returns recognized INFO traces with milliseconds for console output and whole
+    seconds for application listings. A listing row has console_format="application-list".
+    Use trace_details=true only in private for names, IF operands and route arguments.
+    With no kinds it selects trace. A target type does not identify a specific device.
+    Request individual kinds or mix them with ordinary records. Do not infer the caller
+    from timing or a device response from execution. Page with `offset` from `next_offset`.
+    """
+    from simplwin_home.logs import build_query, read_saved
+
+    if (call_id is None) == (path is None):
+        raise ValueError("choose one of call_id or path")
+    if console and call_id is not None:
+        raise ValueError("console requires a saved transcript path")
+    query = build_query(
+        today=today, dates=dates, from_date=from_date, to_date=to_date, since=since, until=until,
+        kinds=kinds, contains=contains, limit=limit, offset=offset, newest_first=newest_first, trace_details=trace_details,
+        console=console,
+    )
+    if call_id is not None:
+        return read_saved(
+            [_home_log_capture(call_id)], query, list_only=list_only, now=time.time(),
+            authorize_target=lambda host: access.require_target_host(host, home_logs=True), file_name=file_name,
+        )
+    if file_name is not None:
+        raise ValueError("file_name requires call_id")
+
+    def permit(child: Path) -> None:
+        access.require_corpus_path(child, PROGRAMS_ROOT)
+
+    return read_saved([_safe_path(path)], query, list_only=list_only, now=time.time(), permit=permit)
+
+
+def _home_map(path: str) -> Path:
+    try:
+        # Check the grant first. Otherwise a missing file and a file outside the grant refuse differently.
+        target = (PROGRAMS_ROOT / path).resolve()
+        if target.is_relative_to(PROGRAMS_ROOT):
+            access.require_corpus_path(target, PROGRAMS_ROOT)
+        return _safe_path(path, suffixes=(".json",))
+    except access.AccessDenied:
+        raise
+    except (OSError, RuntimeError):
+        # These name the server's absolute path. Python 3.12 raises RuntimeError for a symlink loop.
+        raise ValueError(
+            f"MAP-FILE-ABSENT: no readable map at {path!r:.200} under the programs root. "
+            "Ask the server operator to place it there"
+        ) from None
+
+
+@mcp.tool()
+def home_map_read(
+    path: str, view: Literal["items", "callers", "actions", "gaps"] = "items", item_id: str | None = None,
+    label: str | None = None, kind: str | None = None, room: str | None = None,
+    native_id: str | StrictInt | None = None, limit: StrictInt = 50, offset: StrictInt = 0,
+) -> dict[str, Any]:
+    """Find what is configured to run a Crestron Home scene, or what a button runs, in a saved Setup map. Contacts nothing.
+
+    `path` is a JSON map under the programs root that someone recorded by hand from Home Setup.
+    view="items" lists items or finds them by `item_id`, `label`, `kind`, `room` or `native_id`, an
+    ID that Home displayed or logged such as a scene_id. Kinds are button, schedule, event,
+    quick-action, sequence, scene and device. view="callers" returns each configured step that
+    leads to one item, with its path from the button, schedule or event. view="actions" outlines
+    what one item runs. Both take `item_id`, or a `label` with `kind` or `room` if it repeats.
+    Cite item IDs because labels repeat. `exhaustive` is false when the map leaves something open.
+    Report the `gaps` before saying nothing else runs an item. They stop after the first few, and
+    view="gaps" pages through every one in the map. In a list of items, `unrecorded_count` is how
+    many might match but have no room or native ID recorded. Each row cites `evidence` by ID.
+    The map shows configuration when it was recorded. It cannot identify what ran a scene.
+    Page with `offset` from `next_offset`.
+    """
+    from simplwin_home.setup_queries import read_map
+
+    return read_map(_home_map(path), view, item_id=item_id, label=label, kind=kind, room=room, native_id=native_id,
+                    limit=limit, offset=offset, root=PROGRAMS_ROOT)
+
+
+@mcp.tool()
+def home_map_diff(
+    before: str, after: str, limit: StrictInt = 50, offset: StrictInt = 0,
+) -> dict[str, Any]:
+    """List what changed between two saved Crestron Home Setup maps of one system. Contacts nothing.
+
+    `before` is the older JSON map and `after` the newer one, both under the programs root. Items
+    match by ID. Each change has `before`, `after` and the `evidence` from each map. When
+    `established` is false, one map left that fact open and the difference may come from the
+    recording. A map cannot show who made a change or when. Report the `gaps` when `exhaustive`
+    is false. Page with `offset` from `next_offset`.
+    """
+    from simplwin_home.setup_queries import compare_maps
+
+    older, newer = _home_map(before), _home_map(after)
+    return compare_maps(older, newer, limit=limit, offset=offset, root=PROGRAMS_ROOT)
+
+
+@mcp.tool()
+@_site_description
+def field_home_log(
+    host: str, today: StrictBool = False, dates: list[str] | None = None,
+    from_date: str | None = None, to_date: str | None = None, since: str | None = None,
+    until: str | None = None, kinds: list[str] | None = None, contains: str | None = None,
+    limit: StrictInt = 50, offset: StrictInt = 0, newest_first: StrictBool = False,
+    list_only: StrictBool = False, node: str | None = None,
+    port: StrictInt = 22, accept_host_key: str | None = None, trace_details: StrictBool = False,
+    watch_seconds: StrictInt | None = None, refresh_log: StrictBool = False,
+) -> dict[str, Any]:
+    """Read Crestron Home diagnostic logs in one field session. No program or slot is needed.
+
+    Reads today's log unless dates are given. Use kinds=["timeline"] to see button presses,
+    schedules, scene recalls and trace records together. Use home_log_read filters, including
+    `kinds=["trace"]` for event logic, IF results, native operations, room Do Not
+    Disturb changes and callbacks. Use trace_details=true only in private for names,
+    IF operands and route arguments. Set watch_seconds (1 to 60) to return only lines
+    appended during a bounded watch. It returns when finished and starts no subscriptions.
+    Watch line numbers are relative to the capture. A quiet watch can mean delayed logging.
+    The default uses SFTP only. With an explicit home_log_refresh target grant and Program 0
+    command support already enabled, refresh_log=true requests one filtered console listing
+    before reading the current log or ending a watch. This can surface buffered records.
+    An acknowledgement does not prove all events reached disk. Never change controller
+    settings or retry after an uncertain result.
+    `list_only` returns the available files. Otherwise the reply's `call_id` names a
+    private copy: page it with `home_log_read`, without another login. Omit `node` on a
+    server started with --direct; a remote server needs the site's {text.route_name}
+    `node`. An unknown host key returns its fingerprint: confirm the target, then pass it
+    as `accept_host_key`. After a refused login, do not retry.
+    """
+    from simplwin_controller.field import configuration
+    from simplwin_home.log_fetch import DEADLINE_SECONDS, fetch_logs
+    from simplwin_home.log_watch import validate_fetch
+    from simplwin_home.logs import build_query
+    from simplwin_session.route import bind_route
+    from simplwin_session.transports import connect_field_file_client, validated_ssh_factory
+
+    query = build_query(
+        today=today, dates=dates, from_date=from_date, to_date=to_date, since=since, until=until,
+        kinds=kinds, contains=contains, limit=limit, offset=offset, newest_first=newest_first, trace_details=trace_details,
+    )
+    validate_fetch(query, watch_seconds, list_only=list_only, deadline=DEADLINE_SECONDS, stream=False, refresh=refresh_log)
+    access.require_target_host(host, home_logs=True, home_log_refresh=refresh_log)
+    config = configuration()
+    route = config.route(host, node)
+    if TARGET_POLICIES:
+        _, policy = _host_policy(host)
+        if port != policy.port or node is not None:
+            raise ValueError("use the configured target route and policy port for field access")
+    if not 1 <= port <= 65535:
+        raise ValueError("FIELD-TARGET-INVALID: select a valid SSH port")
+    if accept_host_key is not None and not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", accept_host_key):
+        raise ValueError("FIELD-HOST-KEY-INVALID: accept_host_key must be the displayed SHA256 fingerprint")
+    password = _require_pass()
+    capture = None
+    if not list_only:
+        call_id = _call_id()
+        capture = _new_output(f"home-logs-{call_id}")
+        capture.parent.mkdir(parents=True, exist_ok=True)
+
+    options = dict(username=CRESTRON_USER, password=password, known_hosts=config.known_hosts,
+                   timeout=8.0, route=route, field_host_key=accept_host_key)
+    if refresh_log:
+        connect = validated_ssh_factory(host, port, identity_file=None, field_enrollment=True, **options)
+    else:
+        def connect():
+            return connect_field_file_client(host, port, **options)
+
+    with bind_route(host, route):
+        report = fetch_logs(
+            host=host, port=port, query=query, factory=connect, list_only=list_only,
+            capture=capture, secrets=(password,), watch_seconds=watch_seconds, refresh_log=refresh_log,
+        )
+    if capture is not None:
+        report["call_id"] = call_id
+    return report
 
 
 @mcp.tool()
@@ -2131,6 +2370,29 @@ def preflight_program_modules(
 
 
 @mcp.tool()
+def create_program_project(model: str, output_name: str, authorize_write: StrictBool = False) -> dict[str, Any]:
+    """Create an empty locked project for one installed processor model without an existing program.
+
+    `model` is the exact name in this server's Crestron database, such as "CP4N". A refused
+    name lists near matches. `output_name` is a new folder in your outputs and also names the
+    program. Set `authorize_write=true` to save it. The folder appears only after a native
+    build of the program succeeds. Build files are not kept. Pass the returned `manifest` and
+    `lock` paths unchanged to the edit, organize, build and archive tools. An apply tool saves
+    a separate `.smw` and leaves this project empty. To build that edit, pass the returned
+    `program` to `adopt_program_project` with the `.smw` as `entrypoint_source`, then use the
+    `manifest` and `lock` it returns. `unproven` lists values the database does not state.
+    SIMPL Windows may choose others for a new program.
+    """
+    from simplwin_authoring import new_project
+
+    if authorize_write is not True:
+        raise ValueError("create_program_project requires authorize_write=true")
+    return new_project.create_program_project(
+        model, _new_output(output_name), _adopted_store(must_exist=False), installation=ASSET_STORE_ROOT,
+    )
+
+
+@mcp.tool()
 def adopt_program_project(
     program: str,
     output_name: str,
@@ -2156,9 +2418,13 @@ def adopt_program_project(
 ) -> dict[str, Any]:
     """Copy a program into a new locked project in the directory `output_name`; returns what was locked. Nothing is compiled.
 
-    `program` is a `discover_programs` handle or a `.smw` path under the programs folder.
-    Pass `<output_name>/simplwin.project.json` and `<output_name>/simplwin.lock.json` as
-    `project_manifest` and `project_lock` to the edit and build tools. The copy holds the
+    `program` is a `discover_programs` handle, a `.smw` path under the programs folder or the
+    unchanged `program` returned by `create_program_project`. To adopt an edit, keep the
+    original program with its modules as `program`, repeat any `library_entries` and pass the
+    edited file as `entrypoint_source`. Organized and bundled copies may lack those modules.
+    Pass the returned `manifest` and `lock` paths unchanged as `project_manifest` and
+    `project_lock` to the edit and build tools. A relative path is tried under the programs
+    folder first, so it can open another job with the same folder name. The copy holds the
     program's own modules and, after `simplwin setup` on this server, the stock symbols and
     tables a build needs. Without setup, adoption needs `gates`
     ({"integrity":R,"provenance":R,"license":R}, R "passed" or "not-applicable") and the
@@ -2180,7 +2446,7 @@ def adopt_program_project(
     from simplwin_catalog.shipped_catalogs import shipped_stock_symbol_catalogs
     from simplwin_project.setup import RECEIPT, selected_installation
 
-    smw, _reference, _is_handle = _resolve_reference(str(program), suffixes=(".smw",))
+    smw = _adoption_program(str(program))
     installed_selectors = tables is None and runtime is None
     receipt = ASSET_STORE_ROOT / RECEIPT
     catalog_paths = []
@@ -2875,9 +3141,10 @@ def catalog_search_stock_symbol(
 def catalog_resolve_stock_symbol(project_lock: str, query: str) -> dict[str, Any]:
     """Resolve one stock symbol in the project's locked catalogs; returns its pins with their cue names, and its parameters.
 
-    `project_lock` comes from `adopt_program_project`. `query` is a canonical name (`or-2`)
-    or a decimal code. A display name such as "OR" is refused as ambiguous when several
-    symbols share it; `catalog_search_stock_symbol` lists each one's `canonical_name`.
+    `project_lock` comes from `create_program_project` or `adopt_program_project`. `query` is
+    a canonical name (`or-2`) or a decimal code. A display name such as "OR" is refused as
+    ambiguous when several symbols share it; `catalog_search_stock_symbol` lists each one's
+    `canonical_name`.
     """
 
     _, lock_path, store = _locked_project(None, project_lock)
@@ -3100,7 +3367,9 @@ def draft_device_tree_edit(
     Operations: `import-subtrees` (a donor named {"label": "<donor .smw file name>"} and
     listed in `donor_programs`), `set-ethernet-ip-id`, `set-ethernet-address`,
     `remove-subtrees`, `edit-pins`, `insert-stock-symbol`, `edit-device-parameter`,
-    `set-labels`, `insert-library-component` and `insert-device`.
+    `set-labels`, `insert-library-component` and `insert-device`. To insert a TCP/IP Client,
+    set `address` to the remote device's IP address or hostname. A null `address` saves the
+    device's database default, or 127.0.0.1 if there is none.
     """
 
     payload = _device_tree_payload("draft", project_manifest, project_lock, donor_programs)
@@ -3151,8 +3420,11 @@ def apply_device_tree_edit(
 ) -> dict[str, Any]:
     """Run the `plan_device_tree_edit` checks on a device-tree edit plan and publish the edited program as the new `.smw` file `output_name`; returns the report.
 
-    Pass `authorize_write=true`. An existing file is never replaced. A large report is
-    summarized; read the rest with `plan_device_tree_edit` and the same plan and donors.
+    Pass `authorize_write=true`. An existing file is never replaced and the project stays
+    unchanged. To build the result, adopt the original program again with `entrypoint_source`
+    naming this file, then pass the manifest and lock that adoption returns to
+    `compile_native_project`. Read the rest of a large report with
+    `plan_device_tree_edit` and the same plan and donors.
     """
 
     if authorize_write is not True:
@@ -3303,9 +3575,9 @@ def draft_program_edit_intent(
     Pass the result unchanged as `intent` to `plan_program_edit_intent`,
     `apply_program_edit_intent` or `bundle_program_edit_intent`. `operations` is 1 to 32
     steps applied in order, each with `op`, `step_id` and `operation_id` (lowercase letters,
-    digits and `._/-`). `program_inspection_page` gives handles: section "symbols" lists
-    each symbol's `parent_handle`; "inputs" and "outputs" with `symbol_handle` list its
-    pins' signal handles. `query` is a stock symbol's canonical name (`or-2`) or code;
+    digits and `._/-`). Handles come from `program_inspection_page` for a program under the
+    programs folder, or `organize_program` and the `.smw` text (`H=`) for a project in your
+    outputs. `query` is a stock symbol's canonical name (`or-2`) or code;
     `catalog_resolve_stock_symbol` gives its cue names (`I1`, `O1`) and pin numbers.
 
     A symbol is {"ref":"original","handle":N} or {"ref":"created","step_id":S}. A signal is
@@ -3384,7 +3656,9 @@ def apply_program_edit_intent(
 
     Pass `authorize_write=true` and, as `intent`, the document `draft_program_edit_intent`
     returned. A native build checks the edit but its artifacts are not kept;
-    `bundle_program_edit_intent` publishes them. `provider="ide"` skips that build and
+    `bundle_program_edit_intent` publishes them. To build this file later, adopt the original
+    program again with `entrypoint_source` naming it, then pass the manifest and lock that
+    adoption returns to `compile_native_project`. `provider="ide"` skips the native build and
     leaves compiling to SIMPL Windows. Neither the source program nor an existing output is
     replaced.
     """
@@ -3455,9 +3729,12 @@ def compile_native_project(
 ) -> dict[str, Any]:
     """Build a locked project with the native compiler into the new directory `output_name`; returns `terminal`, `output_dir` and `artifacts`.
 
-    The project is under the programs folder or is one `adopt_program_project` published.
-    `offline=true` refuses inputs that exist only on this server, as an adopted project's
-    do. On a refusal, `terminal.reason_code` and `terminal.next` say what to change.
+    The project is under the programs folder or is one `create_program_project` or
+    `adopt_program_project` published. `offline=true` refuses inputs that exist only on this
+    server, as the inputs of those projects do. Pass the exact manifest and lock paths
+    returned for the current revision. An applied `.smw` is built only after
+    `adopt_program_project` takes it as `entrypoint_source`. On a refusal,
+    `terminal.reason_code` and `terminal.next` say what to change.
     """
 
     with _build_inputs():
@@ -3581,9 +3858,9 @@ def create_program_archive(
 ) -> dict[str, Any]:
     """Write an editable SIMPL Windows ZIP and a separate .smw.ASV recovery copy of a locked program.
 
-    Pass the manifest and lock from `adopt_program_project`, a new `output_name` and
-    `authorize_write=true`. By default the ZIP includes any build files captured at adoption.
-    To use a current build, pass `build_result_path="<build output>/compile-result.json"`
+    Pass the manifest and lock from `create_program_project` or `adopt_program_project`, a new
+    `output_name` and `authorize_write=true`. By default the ZIP includes any build files
+    captured at adoption. To use a current build, pass `build_result_path="<build output>/compile-result.json"`
     from `compile_native_project`. Only use `allow_integrity_errors=true` after reviewing IDE
     severity-3 findings. This tool does not compile. It returns `archive`, `autosave`,
     `sha256`, `autosave_sha256`, `entrypoint` and the list of archive `members`.
@@ -4286,6 +4563,7 @@ def program_inspection_page(
     `parameters` need `symbol_handle` and list its pins with their signal handles.
     `module_instances` needs an exact `module_filename` and lists the UMC instances of that
     file; the list is complete only when `collection_complete` is true. `limit` is 1 to 100.
+    `program` must be under the programs folder.
     """
 
     from simplwin_controller.discovery import INSPECTION_SECTION_REFUSAL, INSPECTION_SECTIONS
@@ -4411,7 +4689,8 @@ def read_symbol(program: str, handle: int) -> str:
     """Full wiring detail for one logic block (symbol handle): its module
     name/version/carriage, parameters (named where resolvable), and every
     wired input/output with the connected signal name, type, and decoded
-    class. `handle` is the number read_program shows as `h<handle>`."""
+    class. `handle` is the number read_program shows as `h<handle>`.
+    `program` must be under the programs folder."""
     resolved = _resolve_program(program)
     smw = resolved["smw"]
     if smw is None:
@@ -4607,7 +4886,7 @@ def lint_program(
     `symbol_library_search_roots`; `splus_managed_lock` with `splus_interface_search_roots`
     from `prepare_managed_inputs`, WARN unless `splus_interface_authority` is
     "operator-attested-authored"; `project_manifest` with `project_lock`, for the project's
-    entrypoint.
+    entrypoint. A `program` in your outputs needs its `project_manifest` and `project_lock`.
     """
 
     if (project_manifest is None) != (project_lock is None):

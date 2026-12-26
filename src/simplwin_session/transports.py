@@ -380,12 +380,44 @@ def connect_ssh_file_client(
     known_hosts_snapshot: bytes,
     timeout: float,
 ) -> SshFileTransport:
+    return _connect_file_client(
+        host, port, username=username, password=password, known_hosts=bytes(known_hosts_snapshot), timeout=timeout,
+    )
+
+
+def connect_field_file_client(
+    host: str,
+    port: int,
+    *,
+    username: str,
+    password: str,
+    known_hosts: Path,
+    timeout: float,
+    route: Route,
+    field_host_key: str | None = None,
+) -> SshFileTransport:
+    """File transfer over the field route, with the same first-contact pinning as the field console."""
+
+    return _connect_file_client(
+        host, port, username=username, password=password, known_hosts=pinned_known_hosts(known_hosts),
+        timeout=timeout, route=route, field_host_key=field_host_key,
+    )
+
+
+def _connect_file_client(
+    host: str, port: int, *, username: str, password: str, known_hosts: bytes | Path, timeout: float,
+    route: Route | None = None, field_host_key: str | None = None,
+) -> SshFileTransport:
     import paramiko
 
     client = paramiko.SSHClient()
     try:
-        _load_host_key_snapshot(client, known_hosts_snapshot)
-        client.set_missing_host_key_policy(paramiko.RejectPolicy())
+        if isinstance(known_hosts, bytes):
+            _load_host_key_snapshot(client, known_hosts)
+            client.set_missing_host_key_policy(paramiko.RejectPolicy())
+        else:
+            client.load_host_keys(str(known_hosts))
+            client.set_missing_host_key_policy(_field_pin_policy(known_hosts, field_host_key))
         ledgered_connect(
             client,
             host,
@@ -393,6 +425,7 @@ def connect_ssh_file_client(
             username=username,
             operation="file transfer",
             timeout=timeout,
+            route=route,
             password=password,
             look_for_keys=False,
             allow_agent=False,

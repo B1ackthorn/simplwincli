@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 import json
 import re
 from typing import Any, Mapping, Sequence
 
+from .device_cues import _series
 from .device_generation import parse_tio
 
 DEVICE_OBJECT = "IoDevice"
@@ -17,7 +19,16 @@ _OCCUPY = re.compile(r"Occupy\d+")
 _SIGNAL_TYPE = re.compile(r"(Input|Output)(?:List([23]))?SigType\d+")
 _PIN = re.compile(r"([IO])([1-9][0-9]*)")
 _SLOT_PROPERTY = re.compile(r"Property[1-9][0-9]*")
+_RANGE = re.compile(r"-?[\d.]+\s*-\s*-?[\d.]+")
+_SYMBOL_CODE = re.compile(r"SymbolCode\d*")
+_REPORTED_SIZE = re.compile(r"Report(MaxVariable(?:Input|Output)s(?:List[23])?)")
+_SYMBOL_DEVICES = re.compile(rb"^[ \t]*DeviceCode[ \t]*=([^\r\n]*)", re.M)
+#: The compiler environments number a 3-Series control system's generation 6 and a 4-Series one's 7. A device may name a
+#: symbol per generation; the compiler reads such keys from the newest generation down to the unsuffixed one.
+SYMBOL_GENERATIONS = (("6", "5", ""), ("7", "6", "5", ""))
 _GROUP_MARKERS = ("[~begingroup~]", "[~endgroup~]")
+#: What opens the cue of a position that is no pin: a spacer, a group marker or a reserved position.
+_NO_PIN = ("[~", "[reserved]")
 LIST_TYPES = ("digital", "analog", "serial")
 DEFAULT_MASK = "255.255.255.0"
 DEFAULT_ADDRESS = "127.0.0.1"
@@ -29,6 +40,8 @@ SERIAL_TRANSPORT = "COM"
 PORT_FIELDS = (("Ptl", "Protocol"), ("Tis", None), ("BRt", "Baud"), ("Pty", "Parity"), ("SBt", "Stopbits"),
                ("DBt", "Databits"), ("hHs", "HWHandshaking"), ("sHs", "SWHandshaking"))
 PORT_UNBOUNDED = {"Tis": ("1", "2")}
+#: The slot setting range that a constant literal covers.
+CONSTANT_RANGE = "0-65535"
 EXPANDING_PARAMETERS = "expand_parameters_with_total_inputs_and_outputs"
 MAX_SLOTS = 4096
 MAX_TREE_DEPTH = 8
@@ -53,12 +66,24 @@ class DeviceDefinitions:
     slots: Mapping[str, Sequence[Mapping[str, str]]] = field(default_factory=dict)
     device_names: Mapping[str, Sequence[int]] = field(default_factory=dict)
     parameter_defaults: Mapping[str, str] = field(default_factory=dict)
+    #: The devices some symbol names; None when that is unknown, and then no device counts as having no symbol.
+    symbol_devices: frozenset[int] | None = None
+
+    @cached_property
+    def occupants(self) -> Mapping[str, frozenset[int]]:
+        """The devices each slot class admits."""
+
+        found: dict[str, set[int]] = {}
+        for code, device in self.devices.items():
+            for kind in _occupied(device):
+                found.setdefault(kind, set()).add(code)
+        return {kind: frozenset(codes) for kind, codes in found.items()}
 
     @classmethod
     def from_tables(cls, device_table: bytes, symbol_table: bytes) -> "DeviceDefinitions":
-        def by_code(data: bytes, kind: str) -> dict[int, Mapping[str, str]]:
+        def by_code(blocks: Sequence[Mapping[str, str]], kind: str) -> dict[int, Mapping[str, str]]:
             found: dict[int, Mapping[str, str]] = {}
-            for block in parse_tio(data):
+            for block in blocks:
                 code = block.get("Code", "")
                 if block.get("ObjTp") == kind and code.isdigit():
                     found.setdefault(int(code), block)
@@ -70,18 +95,25 @@ class DeviceDefinitions:
                 raise DeviceConstructionError("DEVICE-TABLE-RELEASE", "a definition table states no release")
             return stated[1].decode("ascii")
 
-        devices = by_code(device_table, DEVICE_OBJECT)
+        device_blocks, symbol_blocks = parse_tio(device_table), parse_tio(symbol_table)
+        devices = by_code(device_blocks, DEVICE_OBJECT)
         slots: dict[str, list[Mapping[str, str]]] = {}
-        for block in parse_tio(device_table):
+        for block in device_blocks:
             if block.get("ObjTp") == SLOT_OBJECT and block.get("Name"):
                 slots.setdefault(block["Name"], []).append(block)
         names: dict[str, list[int]] = {}
         for code, block in devices.items():
             names.setdefault(block.get("Name", ""), []).append(code)
-        defaults = {block["H"]: block["DV"] for block in parse_tio(symbol_table)
+        defaults = {block["H"]: block["DV"] for block in symbol_blocks
                     if block.get("ObjTp") == PARAMETER_OBJECT and "H" in block and "DV" in block}
-        return cls(devices, by_code(symbol_table, SYMBOL_OBJECT), release(device_table), release(symbol_table),
-                   slots, names, defaults)
+        return cls(devices, by_code(symbol_blocks, SYMBOL_OBJECT), release(device_table), release(symbol_table),
+                   slots, names, defaults, devices_named_by_symbols(symbol_table))
+
+
+def devices_named_by_symbols(symbol_table: bytes) -> frozenset[int]:
+    """A symbol may name several devices, separated by commas. Read without parsing the table, which a device search avoids."""
+
+    return frozenset(int(code) for stated in _SYMBOL_DEVICES.findall(symbol_table) for code in re.findall(rb"\d+", stated)) - {0}
 
 
 @dataclass(frozen=True)
@@ -139,6 +171,33 @@ def parameter_cues(symbol: Mapping[str, str], keys: Sequence[str]) -> dict[str, 
     return {key: symbol[f"ParamCue{key[1:]}"] for key in keys if f"ParamCue{key[1:]}" in symbol}
 
 
+def constant_parameters(symbol: Mapping[str, str], count: int) -> dict[str, str]:
+    """The cue of each parameter typed as a constant. The last declared type covers the parameters after it."""
+
+    found, kind = {}, None
+    for number in range(1, count + 1):
+        kind = symbol.get(f"ParamSigType{number}", kind)
+        if kind == "Constant":
+            found[f"P{number}"] = symbol.get(f"ParamCue{number}", "")
+    return found
+
+
+def pin_cues(symbol: Mapping[str, str], inputs: Sequence[int], outputs: Sequence[int]) -> dict[str, str]:
+    """The pins that lists of these sizes name. A cue names the positions after it too, up to the next one stated."""
+
+    found = {}
+    for direction, sizes in (("Input", inputs), ("Output", outputs)):
+        before = 0
+        for position, size in enumerate(sizes):
+            stem = f"{direction}{'' if position == 0 else f'List{position + 1}'}Cue"
+            stated = {int(key[len(stem):]): cue for key, cue in symbol.items()
+                      if key.startswith(stem) and key[len(stem):].isdigit()}
+            found.update((f"{direction[0]}{index}", cue) for index, cue in enumerate(_series(stated, size, ""), before + 1)
+                         if cue and not cue.casefold().startswith(_NO_PIN))
+            before += size
+    return found
+
+
 def _check_parameters(definitions: DeviceDefinitions, symbol: Mapping[str, str], count: int,
                       stated: Mapping[str, str], label: str, path: tuple[int, ...]) -> None:
     expected = {f"P{n}": definitions.parameter_defaults.get(symbol.get(f"Pp{n}", ""), "") for n in range(1, count + 1)}
@@ -159,6 +218,16 @@ def _size_range(definition: Mapping[str, str], direction: str, position: int) ->
     return f"{low or 0}-{high}" if high is not None else f"at least {low}"
 
 
+def device_symbol(definitions: DeviceDefinitions, code: int) -> Mapping[str, str] | None:
+    """The symbol a device names for 3-Series and 4-Series control systems alike, or None where the two differ."""
+
+    device = definitions.devices.get(code, {})
+    named = {next((device[f"SymbolCode{suffix}"] for suffix in order if f"SymbolCode{suffix}" in device), "")
+             for order in SYMBOL_GENERATIONS}
+    stated = named.pop() if len(named) == 1 else ""
+    return definitions.symbols.get(int(stated)) if stated.isdigit() else None
+
+
 def _paired_definition(
     definitions: DeviceDefinitions, code: int, *, shared: bool = False,
 ) -> tuple[Mapping[str, str], Mapping[str, str]]:
@@ -167,11 +236,60 @@ def _paired_definition(
     device = definitions.devices.get(code)
     if device is None:
         raise DeviceConstructionError("DEVICE-UNKNOWN", f"the installed device table holds no device {code}")
-    symbol_code = device.get("SymbolCode", "")
-    symbol = definitions.symbols.get(int(symbol_code)) if symbol_code.isdigit() else None
-    if symbol is None or symbol.get("DeviceCode") not in ({str(code), "0"} if shared else {str(code)}):
+    symbol = device_symbol(definitions, code)
+    if symbol is None:
+        raise DeviceConstructionError("DEVICE-SYMBOL", f"device {code} names no one symbol for 3-Series and 4-Series control systems")
+    if symbol.get("DeviceCode") not in ({str(code), "0"} if shared else {str(code)}):
         raise DeviceConstructionError("DEVICE-SYMBOL", f"device {code} and its symbol do not name each other")
+    if _reports_other_sizes(symbol):
+        raise DeviceConstructionError("DEVICE-LIST-SIZE", f"the symbol of device {code} reports list sizes other than those it declares")
     return device, symbol
+
+
+def _reports_other_sizes(symbol: Mapping[str, str]) -> bool:
+    """A symbol may report a list size beside the one it declares. Where the two differ, nothing says which one the editor saves."""
+
+    return any(
+        stated is not None and value != symbol.get(stated[1])
+        for stated, value in ((_REPORTED_SIZE.fullmatch(key), value) for key, value in symbol.items()))
+
+
+def _names_symbol(device: Mapping[str, str]) -> bool:
+    return any(value not in {"", "0"} for key, value in device.items() if _SYMBOL_CODE.fullmatch(key))
+
+
+def _child_symbol(definitions: DeviceDefinitions, code: int) -> Mapping[str, str] | None:
+    """A fixed child's symbol, or None for a device that names none, that no symbol names and that holds no slots."""
+
+    if (_names_symbol(definitions.devices[code]) or definitions.symbol_devices is None
+            or code in definitions.symbol_devices):
+        return _paired_definition(definitions, code, shared=True)[1]
+    if declares_slots(definitions, code):
+        raise DeviceConstructionError("DEVICE-SYMBOL", f"device {code} holds slots and has no symbol to hold their devices' symbols")
+    return None
+
+
+def fixed_child(definitions: DeviceDefinitions, device: Mapping[str, str], number: int, kind: str) -> str | None:
+    """The device a slot holds with nothing to choose: its fixed one, or a default one without a symbol, which no operation
+    could state, unless the slot class also admits another device.
+
+    A run of slots of a fixed class states its device once: a slot that states nothing holds the device of the one before.
+    """
+
+    first = number
+    closed = any(slot.get("Fixed") == "Yes" for slot in definitions.slots.get(kind, ()))
+    while closed and first > 1 and not any(f"{key}{first}" in device for key in ("Expand", "Fixed", "DefDev")):
+        first -= 1
+    fixed, default = device.get(f"Fixed{first}"), device.get(f"DefDev{number}")
+    if closed and fixed is None and default is None:
+        raise DeviceConstructionError(
+            "DEVICE-SLOT-OCCUPANT", f"device {device.get('Code')} states no device for slot {number}, a fixed {kind}")
+    if fixed is not None or default is None:
+        return fixed
+    codes = frozenset(definitions.device_names.get(default, ()))
+    chosen = (not codes or definitions.occupants.get(kind, frozenset()) > codes
+              or any(_names_symbol(definitions.devices[code]) for code in codes))
+    return None if chosen else default
 
 
 def _retyped(symbol: Mapping[str, str]) -> bool:
@@ -331,6 +449,8 @@ class SlotConstruction:
 
 @dataclass(frozen=True)
 class DeviceNodeConstruction:
+    """``symbol`` is empty for a device the definitions give none."""
+
     path: tuple[int, ...]
     device: tuple[tuple[str, str], ...]
     symbol: tuple[tuple[str, str], ...]
@@ -433,12 +553,19 @@ def _declared_slots(device: Mapping[str, str], label: str) -> list[tuple[int, st
     return slots
 
 
-def _port_record(slot: Mapping[str, str], stated: Mapping[str, str], label: str) -> tuple[tuple[str, str], ...]:
-    properties: dict[str, list[str]] = {}
+def _slot_settings(slot: Mapping[str, str]) -> dict[str, list[str]]:
+    """Each setting of a slot class: its default, then the values it takes."""
+
+    settings: dict[str, list[str]] = {}
     for key, value in slot.items():
         if _SLOT_PROPERTY.fullmatch(key):
             name, _, rest = value.partition(",")
-            properties[name] = rest.split(",")
+            settings[name] = rest.split(",")
+    return settings
+
+
+def _port_record(slot: Mapping[str, str], stated: Mapping[str, str], label: str) -> tuple[tuple[str, str], ...]:
+    properties = _slot_settings(slot)
     fields: list[tuple[str, str]] = [("ObjTp", "Cm")]
     known = set()
     for name, bound in PORT_FIELDS:
@@ -456,6 +583,22 @@ def _port_record(slot: Mapping[str, str], stated: Mapping[str, str], label: str)
     if set(stated) - known:
         raise DeviceConstructionError("DEVICE-PORT-SETTING", f"{label} has no setting {sorted(set(stated) - known)}")
     return tuple(fields)
+
+
+def _check_unsymbolled(slot: Mapping[str, str], parent: Mapping[str, str], name: str, chosen: NodeChoices, label: str) -> None:
+    """Without a symbol a device states none of its slot's settings, so each must take one value only or be a range that a
+    constant of the same name on its parent states."""
+
+    if chosen != NodeChoices(chosen.name):
+        raise DeviceConstructionError("DEVICE-SYMBOL", f"the {name} at {label} has no symbol: state no lists, pins or parameters for it")
+    declared = parent.get("NumFixedParams", "0")
+    stated = set(constant_parameters(parent, int(declared) if declared.isdigit() else 0).values())
+    unstated = sorted(
+        setting for setting, (default, *allowed) in _slot_settings(slot).items()
+        if set(filter(None, allowed)) - {default}
+        or (_RANGE.match(default) and not (default == CONSTANT_RANGE and setting in stated)))
+    if unstated:
+        raise DeviceConstructionError("DEVICE-PORT-SETTING", f"the {name} at {label} has no symbol to state {', '.join(unstated)} with")
 
 
 def construct_device_tree(
@@ -487,7 +630,7 @@ def construct_device_tree(
         return found[0]
 
     def node(
-        device: Mapping[str, str], symbol: Mapping[str, str], path: tuple[int, ...], name: str, slot_code: str | None,
+        device: Mapping[str, str], symbol: Mapping[str, str] | None, path: tuple[int, ...], name: str, slot_code: str | None,
         address: str, choices: NodeChoices, records: Mapping[str, tuple[tuple[str, str], ...]],
     ) -> DeviceNodeConstruction:
         label = "the device" if not path else "slot " + "/".join(map(str, path))
@@ -501,16 +644,18 @@ def construct_device_tree(
             here = (*path, number)
             where = "slot " + "/".join(map(str, here))
             slot = slot_definition(kind, where)
-            fixed, occupant = device.get(f"Fixed{number}"), None
+            fixed, occupant = fixed_child(definitions, device, number, kind), None
             slot_address = f"{number:02d}"
             if fixed is not None:
                 codes = definitions.device_names.get(fixed, ())
                 if len(codes) != 1:
                     raise DeviceConstructionError("DEVICE-CHILD-UNRESOLVED", f"{where} names {fixed!r}, which {len(codes)} devices answer")
-                child, child_symbol = _paired_definition(definitions, codes[0], shared=True)
+                child, child_symbol = definitions.devices[codes[0]], _child_symbol(definitions, codes[0])
                 if kind not in _occupied(child):
                     raise DeviceConstructionError("DEVICE-SLOT-INCOMPATIBLE", f"a {fixed} does not occupy the {kind} at {where}")
                 chosen = children.get(here, NodeChoices())
+                if child_symbol is None:
+                    _check_unsymbolled(slot, symbol or {}, fixed, chosen, where)
                 occupant = node(child, child_symbol, here, chosen.name or child.get("InstanceName") or child["Name"],
                                 slot["Code"], slot_address, chosen, {})
             elif kind not in RESERVED_SLOTS:
@@ -544,7 +689,7 @@ def construct_device_tree(
         if "CDSProdLine" in device:
             fields.append(("ProdLine", device["CDSProdLine"]))
         comment = root.comment if not path and root.comment is not None else name
-        symbol_fields, pin_types = _tree_symbol(definitions, symbol, comment, choices, label, path)
+        symbol_fields, pin_types = ((), {}) if symbol is None else _tree_symbol(definitions, symbol, comment, choices, label, path)
         return DeviceNodeConstruction(path, tuple(fields), symbol_fields, records, pin_types, tuple(built))
 
     description = [("Whc", "3"), ("Mnf", "Crestron"), ("Mdl", device.get("Name", root.model))]

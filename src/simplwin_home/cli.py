@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import time
 from typing import Sequence
 
 from simplwin_assets import AssetStoreError, SourceError
@@ -18,14 +19,90 @@ from .diagnostics import (
 )
 from .importer import HomeImportError, handoff_home_import, plan_home_import
 from .extension import fetch_extension_packages
+from .logs import DEFAULT_LIMIT, KINDS, MAX_LIMIT, HomeLogError, build_query, read_saved
 from .project_build import build_locked_home_project, discover_home_toolchain
 from .ui_definition import UiDefinitionError, lint_ui_definition, load_vocabulary
+
+
+def _add_log_filters(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--today", action="store_true", help="only the newest current log")
+    command.add_argument("--date", action="append", dest="dates", help="a log date, YYYY-MM-DD; repeat for more")
+    command.add_argument("--from-date", help="first date of a range; needs --to-date")
+    command.add_argument("--to-date", help="last date of a range, within 31 days of --from-date")
+    command.add_argument("--since", help="HH:MM[:SS] or YYYY-MM-DDTHH:MM[:SS] in processor local time")
+    command.add_argument("--until", help="inclusive end, written like --since")
+    command.add_argument(
+        "--kind", action="append", dest="kinds", choices=KINDS, metavar="KIND",
+        help="repeat to combine %(choices)s. Use trace for event logic, IF results, native operations, "
+             "Do Not Disturb changes and callbacks. Use timeline for the default records and trace together",
+    )
+    command.add_argument(
+        "--trace-details", action="store_true",
+        help="include private trace labels, IF values and route arguments. Selects trace if no kind is given",
+    )
+    command.add_argument("--contains", help="keep records whose redacted line contains this text")
+    command.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"records to return, 1 to {MAX_LIMIT}")
+    command.add_argument("--offset", type=int, default=0, help="records to skip; pass the reply's next_offset")
+    command.add_argument("--newest-first", action="store_true", help="page back from the latest record")
+    command.add_argument(
+        "--list", action="store_true", dest="list_only", help="list the log files without reading their records",
+    )
+
+
+def _log_query(args: argparse.Namespace):
+    return build_query(
+        today=args.today, dates=args.dates, from_date=args.from_date, to_date=args.to_date, since=args.since,
+        until=args.until, kinds=args.kinds, contains=args.contains, limit=args.limit, offset=args.offset,
+        newest_first=args.newest_first, trace_details=args.trace_details, console=getattr(args, "console", False),
+    )
+
+
+def _fetch_logs(args: argparse.Namespace) -> dict:
+    from simplwin_session.credentials import read_credential_file
+    from simplwin_session.diagnostics import _password
+    from simplwin_session.transports import pinned_known_hosts, validated_sftp_factory, validated_ssh_factory
+
+    from .log_fetch import fetch_logs
+    from .log_watch import validate_fetch
+
+    query = _log_query(args)
+    if not 1 <= args.timeout <= 60 or not 1 <= args.deadline <= 600:
+        raise ValueError("--timeout is 1 to 60 seconds and --deadline 1 to 600")
+    validate_fetch(query, args.watch_seconds, list_only=args.list_only, deadline=args.deadline, stream=args.stream,
+                   refresh=args.refresh_log)
+    username = args.username
+    if args.credential_file is not None:
+        file_username, password = read_credential_file(args.credential_file)
+        username = file_username or username
+    else:
+        password = _password(args.credential_ref)
+    if not username:
+        raise ValueError("supply a username in the credential file or with --username")
+    if args.refresh_log:
+        factory = validated_ssh_factory(
+            args.host, args.port, username=username, password=password, identity_file=None,
+            known_hosts=args.known_hosts, timeout=args.timeout,
+        )
+    else:
+        factory = validated_sftp_factory(
+            args.host, args.port, username=username, password=password,
+            known_hosts_snapshot=pinned_known_hosts(args.known_hosts).read_bytes(), timeout=args.timeout,
+        )
+    return fetch_logs(
+        host=args.host, port=args.port, query=query, factory=factory, list_only=args.list_only,
+        capture=args.output, secrets=(password,), lease_dir=args.lease_dir, deadline_seconds=args.deadline,
+        watch_seconds=args.watch_seconds, emit=_stream_event if args.stream else None, refresh_log=args.refresh_log,
+    )
+
+
+def _stream_event(event: dict) -> None:
+    print(json.dumps(event, sort_keys=True), flush=True)
 
 
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(
         prog="simplwin home",
-        description="Check, build and hand off Crestron Home drivers and extensions.",
+        description="Build and hand off Crestron Home drivers and extensions, check devices, read logs and search Setup maps.",
     )
     commands = root.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate-corpus", help="check a Home driver checkout against its pinned corpus file")
@@ -108,6 +185,65 @@ def parser() -> argparse.ArgumentParser:
     diagnostics.add_argument(
         "--max-response-bytes", type=int, default=DEFAULT_MAX_RESPONSE_BYTES, help="largest reply accepted, in bytes"
     )
+    log_read = commands.add_parser(
+        "log-read", help="read saved Home diagnostic logs or a saved capture; contacts nothing",
+    )
+    log_read.add_argument(
+        "paths", type=Path, nargs="+",
+        help="YYYY-MM-DD.log or Log-YYYY-MM-DD.bac files, folders of them, or one capture folder",
+    )
+    log_read.add_argument(
+        "--console", action="store_true",
+        help="read recognized Home trace messages from one saved YYYY-MM-DD.log console transcript",
+    )
+    _add_log_filters(log_read)
+    log_fetch = commands.add_parser(
+        "log-fetch", help="read a Home processor's diagnostic logs over SFTP, today's by default; changes nothing on it",
+    )
+    log_fetch.add_argument("--host", required=True, help="the Home processor's address")
+    log_fetch.add_argument("--port", type=int, default=22, help="the processor's SSH port")
+    log_fetch.add_argument("--known-hosts", type=Path, required=True, help=cli_help.KNOWN_HOSTS)
+    log_fetch.add_argument("--username", help="console user, unless the credential file names one")
+    log_auth = log_fetch.add_mutually_exclusive_group(required=True)
+    log_auth.add_argument("--credential-ref", help=cli_help.CREDENTIAL_REF)
+    log_auth.add_argument("--credential-file", type=Path, help=cli_help.CREDENTIAL_FILE)
+    log_fetch.add_argument(
+        "--output", type=Path, help="new owner-only folder keeping the redacted lines, to page again without a login",
+    )
+    log_fetch.add_argument("--timeout", type=float, default=20.0, help="seconds each SSH handshake phase may take, 1 to 60")
+    log_fetch.add_argument("--deadline", type=float, default=120.0, help="seconds for SFTP after login, 1 to 600")
+    log_fetch.add_argument("--lease-dir", help=cli_help.LEASE_DIR)
+    log_fetch.add_argument(
+        "--watch-seconds", type=int, help="follow only new lines for 1 to 60 seconds in one read-only session",
+    )
+    log_fetch.add_argument(
+        "--refresh-log", action="store_true",
+        help="ask Home once for a filtered console listing before reading the current log or ending a watch. "
+             "Requires Program 0 command support already on. Acknowledgement cannot guarantee a flush.",
+    )
+    log_fetch.add_argument(
+        "--stream", action="store_true",
+        help="during a watch print ready, matching records up to the page limit, then a summary as JSON Lines",
+    )
+    _add_log_filters(log_fetch)
+    map_items = commands.add_parser("map-items", help="list or find items in a saved Setup map")
+    map_callers = commands.add_parser("map-callers", help="show what is configured to run an item in a saved Setup map")
+    map_actions = commands.add_parser("map-actions", help="show what an item in a saved Setup map is configured to run")
+    map_gaps = commands.add_parser("map-gaps", help="list everything a saved Setup map leaves open")
+    for command in (map_items, map_callers, map_actions, map_gaps):
+        command.add_argument("map", type=Path, help="a JSON map someone recorded from Home Setup")
+    for command in (map_items, map_callers, map_actions):
+        command.add_argument("item", nargs="?", help="the item's ID in the map")
+        command.add_argument("--label", help="the item's name as Setup shows it, in any letter case")
+        command.add_argument("--kind", help="button, schedule, event, quick-action, sequence, scene or device")
+        command.add_argument("--room", help="the item's room, to tell repeated names apart")
+    map_items.add_argument("--native-id", metavar="ID", help="an ID that Home displayed or logged, such as a scene_id")
+    map_diff = commands.add_parser("map-diff", help="show what changed between two saved Setup maps of one system")
+    map_diff.add_argument("before", type=Path, help="the older map")
+    map_diff.add_argument("after", type=Path, help="the newer map")
+    for command in (map_items, map_callers, map_actions, map_gaps, map_diff):
+        command.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"rows to return, 1 to {MAX_LIMIT}")
+        command.add_argument("--offset", type=int, default=0, help="rows to skip. Pass the reply's next_offset")
     return root
 
 
@@ -202,4 +338,40 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(json.dumps(report, indent=2, sort_keys=True))
         return {"ok": 0, "partial": 1, "malformed": 2, "size_limit": 3, "error": 4}.get(report["status"], 4)
+    if args.command in {"log-read", "log-fetch"}:
+        try:
+            if args.command == "log-read":
+                report = read_saved(args.paths, _log_query(args), list_only=args.list_only, now=time.time())
+            else:
+                report = _fetch_logs(args)
+        except HomeLogError as exc:
+            print(f"home {args.command} refused ({exc.code}): {exc.message}", file=sys.stderr)
+            return 2
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"home {args.command} refused: {exc}", file=sys.stderr)
+            return 2
+        if args.command == "log-fetch" and args.stream:
+            report.pop("records")
+            _stream_event({"type": "summary", "report": report})
+        else:
+            print(json.dumps(report, indent=2, sort_keys=True))
+        return 0
+    if args.command in {"map-items", "map-callers", "map-actions", "map-gaps", "map-diff"}:
+        from .setup_queries import HomeMapError, compare_maps, read_map
+
+        try:
+            if args.command == "map-diff":
+                report = compare_maps(args.before, args.after, limit=args.limit, offset=args.offset)
+            elif args.command == "map-gaps":
+                report = read_map(args.map, "gaps", limit=args.limit, offset=args.offset)
+            else:
+                report = read_map(
+                    args.map, args.command.removeprefix("map-"), item_id=args.item, label=args.label, kind=args.kind,
+                    room=args.room, native_id=getattr(args, "native_id", None), limit=args.limit, offset=args.offset,
+                )
+        except HomeMapError as exc:
+            print(f"home {args.command} refused ({exc.code}): {exc.message}", file=sys.stderr)
+            return 2
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 0
     raise AssertionError(args.command)

@@ -74,14 +74,20 @@ def normalize_corpus_prefix(value: object) -> str:
 class TargetGrant:
     host: str
     slots: frozenset[int]
+    home_logs: bool = False
+    home_log_refresh: bool = False
 
     def __post_init__(self) -> None:
         _require(
             self.host == "*" or bool(_HOST.fullmatch(self.host)),
             f"target host is not a bounded host label: {self.host!r}",
         )
+        _require(type(self.home_logs) is bool, "home_logs must be a boolean")
+        _require(type(self.home_log_refresh) is bool, "home_log_refresh must be a boolean")
+        _require(not self.home_log_refresh or self.home_logs, "home_log_refresh requires home_logs on the same host")
+        _require(not self.home_logs or self.host != "*", "Home logs require an explicit host")
         _require(
-            0 < len(self.slots) <= MAX_SLOTS_PER_TARGET,
+            (self.home_logs or len(self.slots) > 0) and len(self.slots) <= MAX_SLOTS_PER_TARGET,
             f"target {self.host!r} must name between one slot and the bounded maximum",
         )
         _require(
@@ -96,18 +102,24 @@ class TargetGrant:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return {"host": self.host, "slots": sorted(self.slots)}
+        target = {"host": self.host, "slots": sorted(self.slots)}
+        if self.home_logs:
+            target["home_logs"] = True
+        if self.home_log_refresh:
+            target["home_log_refresh"] = True
+        return target
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> "TargetGrant":
         _require(isinstance(value, Mapping), "target must be an object")
         missing = sorted(_TARGET_FIELDS - set(value))
         _require(not missing, f"target is missing required fields: {missing}")
-        unexpected = sorted(set(value) - _TARGET_FIELDS)
+        unexpected = sorted(set(value) - _TARGET_FIELDS - {"home_logs", "home_log_refresh"})
         _require(not unexpected, f"target carries unexpected fields: {unexpected}")
         slots = _int_sequence(value["slots"], "slots")
         _require(len(set(slots)) == len(slots), "target slots must be distinct")
-        return cls(host=str(value["host"]).strip(), slots=frozenset(slots))
+        return cls(host=str(value["host"]).strip(), slots=frozenset(slots), home_logs=value.get("home_logs", False),
+                   home_log_refresh=value.get("home_log_refresh", False))
 
 
 @dataclass(frozen=True)
@@ -155,6 +167,8 @@ class AccessGrant:
             _require(
                 bool(self.targets), "a live grant must name at least one target"
             )
+        if any(target.home_logs for target in self.targets):
+            _require(FIELD_LIVE in self.operations, "Home logs require field-live")
         if any(target.host == "*" for target in self.targets):
             _require(FIELD_LIVE in self.operations and BENCH_LIVE not in self.operations,
                      "wildcard targets require field-live without deployment authority")
@@ -183,6 +197,10 @@ class AccessGrant:
             if target.host == wanted or target.host == "*":
                 return target.slots
         return frozenset()
+
+    def permits_home_logs(self, host: str, *, refresh: bool = False) -> bool:
+        return any(target.host == host and target.home_logs and (not refresh or target.home_log_refresh)
+                   for target in self.targets)
 
     def permits_target(self, host: str) -> bool:
         return bool(self.slots_for(host))

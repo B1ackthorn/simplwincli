@@ -375,15 +375,19 @@ class _IndexedSymbols(dict):
 _device_tables: dict[tuple[str, str], Any] = {}
 
 
-def _device_choices(store: AssetStore, descriptor: AssetDescriptor, entry: Mapping[str, Any]) -> tuple[list[str], Any]:
-    """The Ethernet slots the route places the device in with the least choices of the first, or its refusal."""
+def _device_choices(
+    store: AssetStore, descriptor: AssetDescriptor, entry: Mapping[str, Any],
+) -> tuple[list[str], Any, Mapping[str, str]]:
+    """The Ethernet slots the route places the device in with the least choices of the first, or its refusal, and the
+    symbol it inserts. The index names the unsuffixed one, whose code and pins may differ."""
 
     from dataclasses import replace
 
     from smw_parser.bounded_io import read_verified
     from smw_parser.device_tree import SLOT_FAMILIES
 
-    from .device_construction import PARAMETER_OBJECT, DeviceConstructionError, DeviceDefinitions, least_device_choices
+    from .device_construction import (PARAMETER_OBJECT, DeviceConstructionError, DeviceDefinitions, device_symbol,
+                                      devices_named_by_symbols, least_device_choices)
 
     key = (str(store.root), descriptor.sha256)
     with _verification_lock:
@@ -401,12 +405,14 @@ def _device_choices(store: AssetStore, descriptor: AssetDescriptor, entry: Mappi
             definitions = DeviceDefinitions.from_tables(devices, b"RelVrs=index\n" + parameters)
             if len(_device_tables) >= 4:
                 _device_tables.pop(next(iter(_device_tables)))
-            _device_tables[key] = replace(definitions, symbols=_IndexedSymbols(store, descriptor))
+            _device_tables[key] = replace(definitions, symbols=_IndexedSymbols(store, descriptor),
+                                          symbol_devices=devices_named_by_symbols(symbols))
         definitions = _device_tables[key]
-    code, smc = str(entry["definition"]["device_code"]), str(entry["definition"]["smc"])
+    code = str(entry["definition"]["device_code"])
     code = int(code) if code.isdigit() else 0
     name = entry["summary"]["name"]
-    model = (smc.isdigit() and definitions.symbols.get(int(smc)) or {}).get("Name", name)
+    symbol = device_symbol(definitions, code) or {}
+    model = symbol.get("Name", name)
     device = definitions.devices.get(code, {})
     placed, refusals, least = [], [], None
     for slot in sorted(slot for slot, (family, _) in SLOT_FAMILIES.items() if family == "ethernet"):
@@ -417,31 +423,32 @@ def _device_choices(store: AssetStore, descriptor: AssetDescriptor, entry: Mappi
             continue
         placed.append(slot)
         least = least or found
-    return placed, least or min(refusals, key=lambda item: (item[0], str(item[1])))[1]
+    return placed, least or min(refusals, key=lambda item: (item[0], str(item[1])))[1], symbol
 
 
-def _device_insertion(store: AssetStore, descriptor: AssetDescriptor, entry: Mapping[str, Any]) -> tuple[bool, str]:
-    placed, least = _device_choices(store, descriptor, entry)
+def _device_insertion(
+    store: AssetStore, descriptor: AssetDescriptor, entry: Mapping[str, Any],
+) -> tuple[bool, str, Mapping[str, str]]:
+    placed, least, symbol = _device_choices(store, descriptor, entry)
     if not placed:
-        return False, str(least)
+        return False, str(least), symbol
     model = least[0].model
     return True, f"insert-device at a {' or '.join(placed)} IP-ID" + (
-        f" as model {model!r}" if model != entry["summary"]["name"] else "")
+        f" as model {model!r}" if model != entry["summary"]["name"] else ""), symbol
 
 
 def _device_construction(store: AssetStore, descriptor: AssetDescriptor, entry: Mapping[str, Any]) -> dict[str, Any]:
     from simplwin_authoring.contracts import (_DEVICE_TREE_NOTES, DeviceNodeChoicesV20, InsertDeviceOperationV20,
                                               StockPinBindingV17)
 
-    from .device_construction import parameter_cues
+    from .device_construction import parameter_cues, pin_cues
 
-    placed, least = _device_choices(store, descriptor, entry)
+    placed, least, symbol = _device_choices(store, descriptor, entry)
     if not placed:
         return {"supported": False, "code": least.code, "reason": str(least)}
     root, children, slots, pin_types = least
-    smc = str(entry["definition"]["smc"])
-    symbols = _device_tables[(str(store.root), descriptor.sha256)].symbols
-    cues = parameter_cues((smc.isdigit() and symbols.get(int(smc))) or {}, list(root.parameters))
+    named = {"parameter_cues": parameter_cues(symbol, list(root.parameters)),
+             "pin_cues": pin_cues(symbol, root.inputs, root.outputs)}
     pins = {side: {key: StockPinBindingV17("", kind) for key, kind in pin_types.items() if key[0] == side[0].upper()}
             for side in ("inputs", "outputs")}
     operation = InsertDeviceOperationV20(
@@ -449,9 +456,10 @@ def _device_construction(store: AssetStore, descriptor: AssetDescriptor, entry: 
         pins["outputs"], root.parameters, tuple(root.records), None,
         {path: DeviceNodeChoicesV20(None, node.inputs, node.outputs, {}, {}, node.parameters)
          for path, node in children.items()}, slots)
-    return {"supported": True, "operation": operation.to_dict(), **({"parameter_cues": cues} if cues else {}),
-            "note": "Put in ip_id, each signal name and a value for an empty parameter; the list sizes are the "
-                    "least the device takes. "
+    return {"supported": True, "smc": symbol["Code"], "operation": operation.to_dict(),
+            **{key: cues for key, cues in named.items() if cues},
+            "note": "Fill in ip_id, signal names and empty parameters. List sizes start at the minimum. "
+                    "Set address for a remote host. Null uses the device default or 127.0.0.1. "
                     + _DEVICE_TREE_NOTES["insert-device"]}
 
 
@@ -469,7 +477,9 @@ def _construction_summary(store: AssetStore, descriptor: AssetDescriptor, summar
         return summary
     entry = _entry(store, descriptor, summary["entry_id"])
     if summary["kind"] == "device":
-        insertable, reason = _device_insertion(store, descriptor, entry)
+        insertable, reason, symbol = _device_insertion(store, descriptor, entry)
+        if insertable:
+            summary = {**summary, "identifiers": {**summary["identifiers"], "smc": symbol["Code"]}}
     elif simplplus:
         insertable, reason = _simplplus_insertion(store, descriptor, entry)
     else:

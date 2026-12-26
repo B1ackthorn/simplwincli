@@ -391,8 +391,12 @@ def _adopt_program_project(
     target_policy: str | Path | None = None,
     rollback: str | Path | None = None,
     truth_table: str | Path | None = None,
+    record_origin: bool = True,
 ) -> dict[str, Any]:
-    """A candidate can supply the entrypoint bytes while dependencies still come from the original job folder."""
+    """A candidate can supply the entrypoint bytes while dependencies still come from the original job folder.
+
+    ``record_origin=False`` is for a generated program, whose staging folder is not where it lives.
+    """
 
     program_path = _regular_file(Path(program).expanduser().absolute(), "program")
     if program_path.suffix.casefold() != ".smw":
@@ -548,7 +552,8 @@ def _adopt_program_project(
             from .ide_archive import adoption_installation, capture, filename, folder_index, inventory_bytes, stage_preferences
             from .splus_outputs import stage_source_origin
 
-            source_origin = stage_source_origin(program_path, Path(staged_drivers), original_source_path=original_source_path)
+            if record_origin:
+                source_origin = stage_source_origin(program_path, Path(staged_drivers), original_source_path=original_source_path)
             try:
                 ini, installed = adoption_installation(program_path, smpwin_ini, library_store, tables)
                 compile_preferences = stage_preferences(program_path, Path(staged_drivers), ini)

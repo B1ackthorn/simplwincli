@@ -45,6 +45,7 @@ class ToolClass:
     #: Local-only tools cannot be granted to authenticated principals.
     local_only: bool = False
     alternatives: tuple[str, ...] = ()
+    home_logs: bool = False
 
     def __post_init__(self) -> None:
         if self.slot not in SLOT_SOURCES:
@@ -78,6 +79,10 @@ TOOL_CLASSES: dict[str, ToolClass] = {
     "field_open": ToolClass(FIELD_LIVE, slot=SLOT_FROM_ARGUMENT),
     "field_probe": ToolClass(FIELD_LIVE, slot=SLOT_FROM_ARGUMENT),
     "field_close": ToolClass(FIELD_LIVE, slot=SLOT_FROM_ARGUMENT),
+    "field_home_log": ToolClass(FIELD_LIVE, home_logs=True),
+    "home_log_read": _read(),
+    "home_map_read": _read(),
+    "home_map_diff": _read(),
     "controller_route": _read(),
     "corpus_query": _read(),
     "corpus_report": _read(),
@@ -137,6 +142,7 @@ TOOL_CLASSES: dict[str, ToolClass] = {
     "scenario_watch_replay": _read(),
     "corpus_index": _build(),
     "resolve_project": _build(),
+    "create_program_project": _build(),
     "adopt_program_project": _build(),
     "prepare_ir_inputs": _build(),
     "prepare_managed_inputs": _build(),

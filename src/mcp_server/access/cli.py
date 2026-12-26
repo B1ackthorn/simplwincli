@@ -17,7 +17,7 @@ from .tokens import PREFIX, McpTokenStore
 
 
 def _target(spec: str) -> dict[str, object]:
-    """`HOST:SLOT[,SLOT...]` -- slots are per target, never a global set."""
+    """A Home log is processor-wide, independent of SIMPL slots."""
 
     host, _, slots = spec.partition(":")
     if not host or not slots:
@@ -25,12 +25,18 @@ def _target(spec: str) -> dict[str, object]:
             f"--target must be HOST:SLOTS, e.g. '192.0.2.100:1', got {spec!r}"
         )
     try:
-        parsed = [int(item) for item in slots.split(",") if item]
+        parts = slots.split(",")
+        parsed = [int(item) for item in parts if item and item not in ("home-logs", "home-log-refresh")]
     except ValueError:
         raise argparse.ArgumentTypeError(
-            f"--target slots must be integers, got {slots!r}"
+            f"--target accepts slot numbers, home-logs or home-logs,home-log-refresh, got {slots!r}"
         ) from None
-    return {"host": host, "slots": parsed}
+    target = {"host": host, "slots": parsed}
+    if "home-logs" in parts:
+        target["home_logs"] = True
+    if "home-log-refresh" in parts:
+        target["home_log_refresh"] = True
+    return target
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,7 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         type=_target,
         metavar="HOST:SLOTS",
-        help="repeatable, e.g. '192.0.2.100:1'",
+        help="repeatable, e.g. '192.0.2.100:1' or '192.0.2.101:home-logs'. Add ,home-log-refresh to permit "
+             "a filtered console log request on that Home host.",
     )
     mint.add_argument("--output-namespace", required=True)
     mint.add_argument("--ttl-days", type=int, default=7)

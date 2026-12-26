@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplwincli.invalid/schemas/home-setup-map-v1.schema.json",
+  "title": "Saved map of observed Crestron Home Setup facts",
+  "description": "SimplWinCLI's own format for what someone saw configured in Crestron Home Setup. It is not a Crestron format, and a saved map is not a decoded Home backup. Record only what Setup showed. Where a fact is not established, say so with target_label, an unknown step, null or a coverage value. A log shows only what ran, so do not build a map from one. Keep maps private and leave out codes and passwords.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "map_id", "origin", "system", "firmware", "observed_at", "evidence",
+    "buttons", "schedules", "events", "quick_actions", "sequences", "scenes", "devices"
+  ],
+  "properties": {
+    "schema_version": {"const": "simplwin.home-setup-map/v1"},
+    "map_id": {"$ref": "#/$defs/id", "description": "A name for this snapshot."},
+    "origin": {
+      "enum": ["synthetic", "setup-observation"],
+      "description": "synthetic marks a made-up example or test. setup-observation marks facts read in the Setup app."
+    },
+    "system": {
+      "$ref": "#/$defs/id",
+      "description": "An alias for the Home system, the same in each of its maps. Only maps of one system can be compared."
+    },
+    "firmware": {
+      "$ref": "#/$defs/text",
+      "description": "The Home version shown when the facts were read. Start a new map after an update."
+    },
+    "observed_at": {"$ref": "#/$defs/time", "description": "When the last fact was read."},
+    "evidence": {
+      "description": "Where the facts came from. Every item cites at least one entry.",
+      "type": "array", "minItems": 1, "maxItems": 200,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "description"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "description": {"$ref": "#/$defs/text", "description": "What was looked at, such as every Quick Action and its steps."},
+          "observed_at": {"$ref": "#/$defs/time", "description": "When it was read, if before the map's own time."},
+          "sha256": {
+            "type": "string", "pattern": "^[0-9a-f]{64}$(?!\\n)",
+            "description": "Digest of a retained screenshot or note."
+          }
+        }
+      }
+    },
+    "buttons": {
+      "$ref": "#/$defs/triggers",
+      "description": "One item for each action of a button, so a press and a hold are two items."
+    },
+    "schedules": {"$ref": "#/$defs/triggers"},
+    "events": {
+      "$ref": "#/$defs/triggers",
+      "description": "Whatever else starts steps, such as a sensor or media event. The map does not record which step or device raises one."
+    },
+    "quick_actions": {"$ref": "#/$defs/programs"},
+    "sequences": {"$ref": "#/$defs/programs"},
+    "scenes": {
+      "type": "object", "additionalProperties": false, "required": ["coverage", "items"],
+      "properties": {
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "label", "coverage", "evidence"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "label": {"$ref": "#/$defs/label"},
+              "room": {"$ref": "#/$defs/text"},
+              "native_ids": {"$ref": "#/$defs/native_ids"},
+              "coverage": {"$ref": "#/$defs/coverage"},
+              "devices": {
+                "description": "What the scene sets, in any order. Leave it out only when coverage is not-observed.",
+                "type": "array", "maxItems": 500,
+                "items": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["setting"], "minProperties": 2, "maxProperties": 2,
+                  "properties": {
+                    "target": {"$ref": "#/$defs/target"},
+                    "target_label": {"$ref": "#/$defs/target_label"},
+                    "setting": {
+                      "anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}],
+                      "description": "The value as shown, or null if it was not seen."
+                    }
+                  }
+                }
+              },
+              "evidence": {"$ref": "#/$defs/evidence_ids"}
+            }
+          }
+        }
+      }
+    },
+    "devices": {
+      "description": "Whatever a step operates, a condition tests or a scene sets, such as a light, shade, sensor, media zone or whole room.",
+      "type": "object", "additionalProperties": false, "required": ["coverage", "items"],
+      "properties": {
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "label", "evidence"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "label": {"$ref": "#/$defs/label"},
+              "room": {"$ref": "#/$defs/text"},
+              "native_ids": {"$ref": "#/$defs/native_ids"},
+              "evidence": {"$ref": "#/$defs/evidence_ids"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Your own stable ID, unique across the whole map. Give the same item the same ID in the next map, even if it was renamed.",
+      "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$(?!\\n)"
+    },
+    "text": {
+      "type": "string", "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+$(?!\\n)"
+    },
+    "label": {
+      "description": "The name Setup shows, or null if it shows none. Labels can repeat, so nothing is linked by label.",
+      "anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]
+    },
+    "time": {
+      "description": "Date and time with Z or a UTC offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})$(?!\\n)"
+    },
+    "coverage": {
+      "description": "complete means all of it was seen. partial means some may be missing. not-observed means nobody looked. On a section it says which items exist. On an item it says how much of its steps or devices was seen.",
+      "enum": ["complete", "partial", "not-observed"]
+    },
+    "native_ids": {
+      "description": "IDs that Home itself displayed or logged for this item, under the names it used, such as scene_id or event_id. Leave it out if none was seen.",
+      "type": "object", "minProperties": 1, "maxProperties": 8,
+      "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$(?!\\n)"},
+      "additionalProperties": {"$ref": "#/$defs/text"}
+    },
+    "evidence_ids": {
+      "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}
+    },
+    "target": {
+      "$ref": "#/$defs/id",
+      "description": "The ID of the item Setup showed. An ID with no item in the map is reported as unresolved."
+    },
+    "target_label": {
+      "$ref": "#/$defs/text",
+      "description": "Use this in place of target when Setup showed only a name and which item it means is not established."
+    },
+    "triggers": {
+      "type": "object", "additionalProperties": false, "required": ["coverage", "items"],
+      "properties": {
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "label", "coverage", "evidence"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "label": {"$ref": "#/$defs/label"},
+              "room": {"$ref": "#/$defs/text"},
+              "fires": {"$ref": "#/$defs/text", "description": "When it fires, as shown, such as Press or Daily at sunset."},
+              "native_ids": {"$ref": "#/$defs/native_ids"},
+              "coverage": {"$ref": "#/$defs/coverage"},
+              "steps": {"$ref": "#/$defs/steps"},
+              "evidence": {"$ref": "#/$defs/evidence_ids"}
+            }
+          }
+        }
+      }
+    },
+    "programs": {
+      "type": "object", "additionalProperties": false, "required": ["coverage", "items"],
+      "properties": {
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "label", "coverage", "evidence"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "label": {"$ref": "#/$defs/label"},
+              "room": {"$ref": "#/$defs/text"},
+              "native_ids": {"$ref": "#/$defs/native_ids"},
+              "coverage": {"$ref": "#/$defs/coverage"},
+              "steps": {"$ref": "#/$defs/steps"},
+              "evidence": {"$ref": "#/$defs/evidence_ids"}
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "description": "In the order Setup shows. Leave it out only when coverage is not-observed. An empty list with complete coverage means nothing is assigned.",
+      "type": "array", "maxItems": 500, "items": {"$ref": "#/$defs/step"}
+    },
+    "step": {
+      "description": "One operation. The single key names it.",
+      "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+      "properties": {
+        "run": {"$ref": "#/$defs/call", "description": "Runs a Quick Action or sequence."},
+        "recall": {"$ref": "#/$defs/call", "description": "Recalls a scene. Record any other use of a scene as unknown."},
+        "operate": {
+          "description": "Operates a device.",
+          "type": "object", "additionalProperties": false,
+          "required": ["operation"], "minProperties": 2, "maxProperties": 2,
+          "properties": {
+            "target": {"$ref": "#/$defs/target"},
+            "target_label": {"$ref": "#/$defs/target_label"},
+            "operation": {"$ref": "#/$defs/text", "description": "The operation and its values as shown. It is not interpreted."}
+          }
+        },
+        "delay": {
+          "type": "object", "additionalProperties": false, "required": ["seconds"],
+          "properties": {"seconds": {"type": "number", "minimum": 0, "maximum": 86400}}
+        },
+        "if": {
+          "description": "A condition with the steps in each branch. Write an ELSE IF as an if inside else.",
+          "type": "object", "additionalProperties": false, "required": ["condition", "tests", "then"],
+          "properties": {
+            "condition": {"$ref": "#/$defs/text", "description": "The condition as shown. It is not evaluated."},
+            "tests": {
+              "description": "The items whose state it reads. [] if it reads none, such as a time of day. null if Setup did not show which.",
+              "type": ["array", "null"], "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/$defs/target"}
+            },
+            "then": {"$ref": "#/$defs/steps"},
+            "else": {"$ref": "#/$defs/steps"}
+          }
+        },
+        "unknown": {
+          "description": "A step Setup showed that none of the operations above describes. It is reported and never followed.",
+          "type": "object", "additionalProperties": false, "required": ["text"], "maxProperties": 2,
+          "properties": {
+            "text": {"$ref": "#/$defs/text", "description": "The step as shown."},
+            "target": {"$ref": "#/$defs/target"},
+            "target_label": {"$ref": "#/$defs/target_label"}
+          }
+        }
+      }
+    },
+    "call": {
+      "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+      "properties": {"target": {"$ref": "#/$defs/target"}, "target_label": {"$ref": "#/$defs/target_label"}}
+    }
+  }
+}

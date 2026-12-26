@@ -644,7 +644,7 @@ def test_every_classified_tool_is_offered_to_some_operation_class():
             token_id="x",
             grant=make_grant(
                 operations=[operation],
-                targets=[{"host": "h", "slots": [1]}],
+                targets=[{"host": "h", "slots": [1], "home_logs": operation == grant_mod.FIELD_LIVE}],
             ),
             expires_utc="2099-01-01T00:00:00Z",
         )

@@ -469,6 +469,39 @@ def test_a_dropped_transport_is_reported_and_refuses_further_commands(tmp_path: 
         actor.close()
 
 
+@pytest.mark.parametrize("failure", [OSError, EOFError, RuntimeError])
+@pytest.mark.parametrize("echo", [False, True])
+def test_failed_write_blocks_transport_operations_until_explicit_reconnect(tmp_path, failure, echo):
+    def interrupted(command):
+        raise failure("untrusted transport detail")
+
+    first = FakeDevice(echo=echo, default_response=interrupted)
+    first.target_identity_sha256 = lambda timeout: pytest.fail("identity probe on failed transport")
+    second = FakeDevice(responses={"ver": "MC4"})
+    devices = iter((first, second))
+    actor = session.open_session(TARGET, lambda: next(devices), operation="test", lease_dir=tmp_path)
+    try:
+        with pytest.raises(session.SessionDisconnected) as refused:
+            actor.run_command("ver")
+        assert "untrusted transport detail" not in str(refused.value)
+        assert actor.disconnected
+        first.inject_raw("MC4>")
+        first.wait_read()
+        with pytest.raises(session.SessionDisconnected):
+            actor.run_command("hostname")
+        with pytest.raises(session.SessionDisconnected):
+            actor.send_line("hostname")
+        with pytest.raises(session.SessionDisconnected):
+            actor.open_sftp()
+        with pytest.raises(session.SessionDisconnected):
+            actor.target_identity_sha256(1.0)
+        assert first.sent == ["ver"] and actor.transport_open_count == 1
+        actor.reconnect(reason="test")
+        assert first.closed and actor.run_command("ver").response.strip() == "MC4"
+    finally:
+        actor.close()
+
+
 def test_reconnect_never_holds_two_connections_to_one_target(tmp_path: Path):
     factory = RecordingFactory(lambda: FakeDevice(responses={"ver": "MC4"}))
     actor = session.open_session(
